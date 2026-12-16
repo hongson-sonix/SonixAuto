@@ -1,5 +1,8 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.15.1
+- **Tự bật khi mở máy chắc hơn**: ngoài lối tắt trong thư mục Khởi động, app tạo thêm 1 tác vụ trong Task Scheduler (Trình lập lịch tác vụ của Windows), 1 phút sau khi đăng nhập thì bật bộ đăng chạy nền. Windows có chặn lối tắt (Trình quản lý tác vụ > Khởi động > Đã tắt) thì app vẫn tự bật. Mỗi lần bật app được ghi vào data\logs\khoi_chay.log để dễ kiểm tra.
+
 ## 2.15.0
 - **Vườn Shopee và Vườn YouTube** làm như TikTok: 4 tab Đăng video, Duyệt & xác nhận, Hàng chờ, Tài khoản & cài đặt. App tải video lên và **hẹn giờ ngay trên kênh**, tới giờ kênh tự đăng, tắt máy vẫn đăng (Shopee hẹn trước tối đa 7 ngày, YouTube 3 ngày). YouTube chỉ bấm Lên lịch khi YouTube báo đã kiểm tra xong. Máy tắt lâu thì tự dời lịch để ngày nào cũng có 1 video. Hết lượt tải lên trong ngày thì tạm nghỉ, không báo lỗi cả loạt.
 - **Kho video chung**: 1 file video đăng nhiều nơi (Shopee, YouTube, Trang, nick Facebook), không chép file. Nguồn: Xưởng Reup, Xưởng Dựng video, nguồn khác, kênh TikTok chọn thêm. Bảng hiện mỗi video đã lên đâu. Đăng xong hết mọi nơi thì tự chuyển sang ĐÃ ĐĂNG HẾT.

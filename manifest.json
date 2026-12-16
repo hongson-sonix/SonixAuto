@@ -1,7 +1,7 @@
 {
- "version": "2.15.0",
- "built_at": "2026-12-12T09:51:22Z",
- "notes": "- **Vườn Shopee và Vườn YouTube** làm như TikTok: 4 tab Đăng video, Duyệt & xác nhận, Hàng chờ, Tài khoản & cài đặt. App tải video lên và **hẹn giờ ngay trên kênh**, tới giờ kênh tự đăng, tắt máy vẫn đăng (Shopee hẹn trước tối đa 7 ngày, YouTube 3 ngày). YouTube chỉ bấm Lên lịch khi YouTube báo đã kiểm tra xong. Máy tắt lâu thì tự dời lịch để ngày nào cũng có 1 video. Hết lượt tải lên trong ngày thì tạm nghỉ, không báo lỗi cả loạt.\n- **Kho video chung**: 1 file video đăng nhiều nơi (Shopee, YouTube, Trang, nick Facebook), không chép file. Nguồn: Xưởng Reup, Xưởng Dựng video, nguồn khác, kênh TikTok chọn thêm. Bảng hiện mỗi video đã lên đâu. Đăng xong hết mọi nơi thì tự chuyển sang ĐÃ ĐĂNG HẾT.\n- **Xưởng Reup** (tìm video Douyin, dịch, lồng tiếng Việt, che phụ đề gốc) có trong bản chính. Chọn đặt tên file tải về: tên app tự đặt hoặc số thứ tự 1, 2, 3.\n- **Facebook**: các Fanpage gom về một hàng, mỗi trang có 6 tab như nick cá nhân (Tổng quan, Đăng bài, Tin nhắn, Reels, Thông báo, Biểu đồ). Trang không có mã kết nối thì đăng Reels và bài bằng nick quản lý Trang, hẹn giờ ngay trên Facebook. Tìm nhóm gợi ý không còn khóa cả trang, tự đợi khi trình duyệt nick đang bận.\n- Thư mục tự tạo đủ cho mọi nền tảng: FACEBOOK/<nick hoặc Trang>, SHOPEE/<tài khoản>, YOUTUBE/<tài khoản>, REUP DOUYIN, KHO VIDEO.\n- **Trang chủ**: thẻ khu biểu tượng nhỏ bên trái, tên khu và tên tab viết in hoa. Công tắc gạt bật/tắt bộ đăng và nút Tắt hẳn tool ngay trên thanh trên cùng. Biểu đồ hoạt động toàn app (đủ 7 phần) kèm bảng **Tiến độ và hiệu quả từng phần**: đã xong, tool sắp làm, chờ duyệt, lỗi, tỷ lệ thành công.\n- **Hướng dẫn trực quan cho người mới**: làm tối nền, chiếu sáng đúng chỗ cần bấm, tự mở từng khu; có Quay lại, Tiếp, Bỏ qua. Tự hiện 1 lần sau khi cập nhật, xem lại bằng nút Hướng dẫn trên cùng.\n- Thông báo Telegram chi tiết theo từng khu, tài khoản, giờ đăng, trạng thái và lý do lỗi; có cả Shopee và YouTube.\n- Hashtag viết theo từng nền tảng (bỏ #reels, #fyp... ở nơi không hợp), có ô hashtag gợi ý trong cài đặt Shopee, YouTube, Facebook.\n- Đổi tên \"Xưởng Dựng Phim\" thành \"Xưởng Dựng video\".",
+ "version": "2.15.1",
+ "built_at": "2026-12-16T14:30:45Z",
+ "notes": "- **Tự bật khi mở máy chắc hơn**: ngoài lối tắt trong thư mục Khởi động, app tạo thêm 1 tác vụ trong Task Scheduler (Trình lập lịch tác vụ của Windows), 1 phút sau khi đăng nhập thì bật bộ đăng chạy nền. Windows có chặn lối tắt (Trình quản lý tác vụ > Khởi động > Đã tắt) thì app vẫn tự bật. Mỗi lần bật app được ghi vào data\\logs\\khoi_chay.log để dễ kiểm tra.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "1a1961b13ae6cdda7d971e4ef27e0308873b17049851c7dbb8df67da05432690",
-   "size": 72091
+   "sha256": "c5d88ee8b49e4a0014e6cfd49c075efe40180979334c1f14ab6467100d46c3ce",
+   "size": 72566
   },
   {
    "path": "HUONG_DAN.md",
@@ -70,12 +70,12 @@
   },
   {
    "path": "SonixDangVideo.pyw",
-   "sha256": "937410662f090102b5dee63bd46416762a77c93da0a4ba7dcfa1ab417d94df39",
-   "size": 3327
+   "sha256": "fab85a103a236496786b72ae76615fe468828019502db2b180f4268d26931a8a",
+   "size": 4412
   },
   {
    "path": "VERSION",
-   "sha256": "c90c3058290761eb1f40ef36a2febaa5a8933a3f473d817f6803f6069def3050",
+   "sha256": "153e5bda2de8752f08e9296dde39977766a00d9d7b5eb1a65aa2a3da5c977cfa",
    "size": 7
   },
   {
@@ -200,8 +200,8 @@
   },
   {
    "path": "core/desktop.py",
-   "sha256": "2ee9277cb6025feba9b52f1f065b0ef19131a5216e5ad616325d09c92947b276",
-   "size": 7981
+   "sha256": "c5e8e71351c86ab3aba44ce7f4aaf410bdeb18563e013ebd3aa6ce4e6daceb2b",
+   "size": 9767
   },
   {
    "path": "core/doi_thu_muc.py",
