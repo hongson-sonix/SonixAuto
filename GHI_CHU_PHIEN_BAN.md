@@ -1,5 +1,8 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.15.3
+- Shopee / YouTube: cửa sổ Chrome bị đóng giữa lúc đăng (lỡ tắt, Chrome tự thoát) thì video về lại hàng chờ và tool tự thử lại (tối đa 3 lần), không báo lỗi ngay.
+
 ## 2.15.2
 - **Shopee / YouTube bị đăng xuất**: app nhận ra trang đăng nhập (trước đây báo lỗi khó hiểu "không chèn được video"). Video không bị đưa vào lỗi mà giữ nguyên trong hàng chờ, tài khoản hiện cần đăng nhập lại; Telegram báo rõ "đã đăng xuất". Bác đăng nhập lại ở Tài khoản, xong là app tự đăng tiếp.
 

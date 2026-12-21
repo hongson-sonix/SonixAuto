@@ -1199,6 +1199,17 @@ def _cho_dang_nhap(S, j, loi):
         pass
 
 
+TRINH_DUYET_DONG = ("has been closed", "Target closed", "Browser closed", "browser has disconnected")
+
+
+def _thu_lai_khi_dong(j, loi) -> bool:
+    """Chrome bị đóng giữa chừng (bác lỡ tắt cửa sổ, Chrome tự thoát): đưa video về hàng chờ, thử lại tối đa 3 lần."""
+    if not any(k in (loi or "") for k in TRINH_DUYET_DONG) or int(j.get("attempts") or 0) >= 3:
+        return False
+    db.update_job(j["id"], status="vq_cho", result="Cửa sổ Chrome bị đóng giữa chừng, tool tự thử lại.")
+    return True
+
+
 def _bo_cho_dang_nhap(pf, name):
     """Đăng nhập lại xong: video đang chờ đăng nhập của tài khoản này được đăng tiếp."""
     with db.conn() as c:
@@ -1310,6 +1321,8 @@ def chay_den_gio(S, log=print):
             ten = PF[j["platform"]]["ten"]
             if not r["ok"] and "đã đăng xuất" in r["loi"]:
                 _cho_dang_nhap(S, j, r["loi"])
+            elif not r["ok"] and _thu_lai_khi_dong(db.get_job(j["id"]), r["loi"]):
+                r["thu_lai"] = True
             elif not r["ok"] and "hết lượt tải" in r["loi"]:
                 _cho_luot(j)
             elif not r["ok"] and YT_CHUA_XONG in r["loi"]:
@@ -1331,6 +1344,8 @@ def chay_den_gio(S, log=print):
         r = dang(S, db.get_job(j["id"]), "dang", log)
         if not r["ok"] and "đã đăng xuất" in r["loi"]:
             _cho_dang_nhap(S, j, r["loi"])
+        elif not r["ok"] and _thu_lai_khi_dong(db.get_job(j["id"]), r["loi"]):
+            r["thu_lai"] = True
         elif not r["ok"] and "hết lượt tải" in r["loi"]:
             _cho_luot(j)
         elif not r["ok"] and YT_CHUA_XONG in r["loi"]:
