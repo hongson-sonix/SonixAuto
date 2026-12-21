@@ -1,7 +1,7 @@
 {
- "version": "2.15.3",
- "built_at": "2026-12-21T07:50:05Z",
- "notes": "- Shopee / YouTube: cửa sổ Chrome bị đóng giữa lúc đăng (lỡ tắt, Chrome tự thoát) thì video về lại hàng chờ và tool tự thử lại (tối đa 3 lần), không báo lỗi ngay.",
+ "version": "2.15.4",
+ "built_at": "2026-12-21T07:56:34Z",
+ "notes": "- Shopee: video nặng hơn 100 MB được tự nén bản nhẹ 1080p (giữ nguyên tiếng) trước khi tải lên. Video 180 MB độ phân giải 1440p làm Chrome sập giữa lúc tải lên Shopee. File gốc giữ nguyên.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "1b0170bc3fac693601b1012edd265b1359f1022418413b54395ac2ad32b4c104",
-   "size": 73178
+   "sha256": "1069223eb854456a0ea73f7a042a5930721ab3bf60d6b77e83aa59c71a213dd1",
+   "size": 73423
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "cedc19aa599d316d60ea6ce67ed6fb57f1924a18b7a48bd56c053142a2d1ba67",
+   "sha256": "14878c90d3757b5a83f70a8e976e09edc3fadc0987e6d8be2b5b060d1a5dd2d0",
    "size": 7
   },
   {
@@ -505,8 +505,8 @@
   },
   {
    "path": "core/vq.py",
-   "sha256": "fb06d46513efab647dffe838b5a3c59af178bf7201e471463a7800b879b17050",
-   "size": 66688
+   "sha256": "54d1775a14bb1a7746c398994bcb67665bbe860e3f8cb45c03f52e06c8636fb3",
+   "size": 68667
   },
   {
    "path": "core/vq_ui.py",

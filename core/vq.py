@@ -8,9 +8,11 @@ Trạng thái video dùng tên riêng (vq_*) để bộ đăng TikTok / Facebook
 Cột dùng lại trong bảng jobs: cart_name = tiêu đề YouTube; caption + hashtags = mô tả.
 """
 import json
+import os
 import random
 import re
 import shutil
+import subprocess
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -886,6 +888,40 @@ def _hen_lich_shopee(page, t):
     return t
 
 
+SHOPEE_NHE_MB = 100  # video nặng hơn thì nén bản nhẹ (1080p) trước khi tải lên: file 180MB 1440p làm Chrome sập giữa chừng
+
+
+def _ban_nhe(path, log=print) -> str:
+    """Video quá nặng -> bản nhẹ 1080 x 1920 (giữ nguyên tiếng) trong data/vq_nhe, dùng lại nếu đã nén. Lỗi thì dùng file gốc."""
+    p = Path(path)
+    try:
+        if p.stat().st_size < SHOPEE_NHE_MB * 1024 * 1024:
+            return str(p)
+        out = DATA_DIR / "vq_nhe" / f"{slug(p.stem)}_{int(p.stat().st_mtime)}.mp4"
+        if out.exists() and out.stat().st_size > 1024 * 1024:
+            return str(out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        for f in out.parent.glob("*.mp4"):  # dọn bản nhẹ cũ quá 3 ngày
+            if time.time() - f.stat().st_mtime > 3 * 86400:
+                f.unlink(missing_ok=True)
+        from .video_utils import _ffmpeg
+        log(f"  - Video nặng {p.stat().st_size // 1048576} MB: nén bản nhẹ 1080p trước khi tải lên Shopee...")
+        tam = out.with_suffix(".tam.mp4")
+        r = subprocess.run([_ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-i", str(p),
+                            "-vf", "scale='min(1080,iw)':-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+                            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(tam)],
+                           capture_output=True, text=True, timeout=1800, creationflags=0x08000000 if os.name == "nt" else 0)
+        if r.returncode or not tam.exists():
+            log("  - Nén lỗi, tải file gốc: " + (r.stderr or "")[-150:])
+            return str(p)
+        tam.replace(out)
+        log(f"  - Bản nhẹ: {out.stat().st_size // 1048576} MB")
+        return str(out)
+    except Exception as e:
+        log(f"  - Không nén được ({str(e)[:100]}), tải file gốc")
+        return str(p)
+
+
 def _dang_shopee(page, a, job, che_do, res, hen=None):
     url = a.get("url") or ""
     page.goto(url if "video-upload" in url else SHOPEE_UP, wait_until="domcontentloaded", timeout=60000)
@@ -900,7 +936,8 @@ def _dang_shopee(page, a, job, che_do, res, hen=None):
     if _het_dang_nhap(page, "shopee"):
         raise VqError("Shopee đã đăng xuất tài khoản này (trang đăng nhập hiện ra). Bác vào Vườn Shopee > Tài khoản, "
                       "bấm «Đăng nhập» của tài khoản này, đăng nhập xong thì app tự đăng lại.")
-    _chon_tep(page, job["video_path"], re.compile(r"Chọn Video|Chọn video|Tải lên|Upload", re.I), "Không chèn được video vào Shopee.")
+    _chon_tep(page, _ban_nhe(job["video_path"]), re.compile(r"Chọn Video|Chọn video|Tải lên|Upload", re.I),
+              "Không chèn được video vào Shopee.")
     for _ in range(150):  # chờ tải xong (tối đa ~10 phút)
         time.sleep(4)
         body = page.evaluate("() => document.body.innerText")

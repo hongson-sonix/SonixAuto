@@ -1,5 +1,8 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.15.4
+- Shopee: video nặng hơn 100 MB được tự nén bản nhẹ 1080p (giữ nguyên tiếng) trước khi tải lên. Video 180 MB độ phân giải 1440p làm Chrome sập giữa lúc tải lên Shopee. File gốc giữ nguyên.
+
 ## 2.15.3
 - Shopee / YouTube: cửa sổ Chrome bị đóng giữa lúc đăng (lỡ tắt, Chrome tự thoát) thì video về lại hàng chờ và tool tự thử lại (tối đa 3 lần), không báo lỗi ngay.
 
