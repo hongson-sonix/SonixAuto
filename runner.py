@@ -842,6 +842,9 @@ def main():
                 job = db.get_job(job["id"]) or job
                 if r.get("ok"):
                     tg_xong(job, "", trang_thai=vq.nhan_trang_thai(job))
+                elif "đã đăng xuất" in (r.get("loi") or ""):
+                    tg_su_co(job, f"{vq.PF[job['platform']]['ten']} đã đăng xuất tài khoản «{job['channel']}»: bác đăng nhập lại, "
+                                  "video vẫn giữ trong hàng chờ, đăng nhập xong app tự đăng tiếp", r["loi"])
                 elif "hết lượt tải" in (r.get("loi") or ""):
                     tg_su_co(job, f"Kênh {vq.PF[job['platform']]['ten']} hết lượt tải lên hôm nay, tool tự thử lại sau {vq.HET_LUOT_GIO} tiếng", r["loi"])
                 else:

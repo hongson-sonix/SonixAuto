@@ -456,7 +456,13 @@ def _het_dang_nhap(page, pf) -> bool:
         return "accounts.google" in u or "signin" in u or "servicelogin" in u
     if pf in ("fbpage", "fbnick"):
         return "/login" in u or "checkpoint" in u or "two_step" in u
-    return "/login" in u or "authenticate" in u or "account/login" in u
+    if any(k in u for k in ("/login", "signin", "sign_in", "authenticate", "/verify", "captcha")):
+        return True
+    try:  # Shopee chuyển sang trang đăng nhập bằng JS, có khi địa chỉ chưa đổi kịp: nhìn ô mật khẩu + nút Đăng nhập
+        return bool(page.locator('input[type="password"]').count()) and not page.locator('input[type="file"]').count() \
+            and bool(page.get_by_text(re.compile(r"^\s*(Đăng nhập|ĐĂNG NHẬP|Log in)\s*$")).count())
+    except Exception:
+        return False
 
 
 def dang_nhap(S, pf, name):
@@ -481,6 +487,7 @@ def dang_nhap(S, pf, name):
     set_acc(S2, pf, name, logged_in=bool(ok), login_at=datetime.now().strftime("%Y-%m-%d %H:%M") if ok else "")
     if ok and acc(S2, pf, name):
         tao_thu_muc(S2, acc(S2, pf, name))
+        _bo_cho_dang_nhap(pf, name)
     return ok
 
 
@@ -630,7 +637,7 @@ def _yt_tai_len(page, a, job, che_do, res):
     page.goto(url, wait_until="domcontentloaded", timeout=60000)
     _pause(5, 8)
     if _het_dang_nhap(page, "youtube"):
-        raise VqError("YouTube đòi đăng nhập lại. Bác bấm «Đăng nhập» của tài khoản này rồi thử lại.")
+        raise VqError("YouTube đã đăng xuất tài khoản này. Bác vào Vườn YouTube > Tài khoản, bấm «Đăng nhập» của tài khoản này, đăng nhập xong thì app tự đăng lại.")
     if "upload" not in page.url:  # Studio không tự mở hộp tải lên -> bấm nút Tạo > Tải video lên
         try:
             page.locator("#create-icon, ytcp-button#create-icon").first.click(timeout=10000)
@@ -703,7 +710,7 @@ def _mo_ban_nhap(page, a, title) -> bool:
     page.goto(base + "/videos/short", wait_until="domcontentloaded", timeout=60000)
     _pause(6, 9)
     if _het_dang_nhap(page, "youtube"):
-        raise VqError("YouTube đòi đăng nhập lại. Bác bấm «Đăng nhập» của tài khoản này rồi thử lại.")
+        raise VqError("YouTube đã đăng xuất tài khoản này. Bác vào Vườn YouTube > Tài khoản, bấm «Đăng nhập» của tài khoản này, đăng nhập xong thì app tự đăng lại.")
     try:
         rows = page.locator("ytcp-video-row").filter(has_text=title[:40]).filter(has_text=re.compile(r"Bản nháp|Draft"))
         if rows.count() == 0:
@@ -884,11 +891,15 @@ def _dang_shopee(page, a, job, che_do, res, hen=None):
     page.goto(url if "video-upload" in url else SHOPEE_UP, wait_until="domcontentloaded", timeout=60000)
     _pause(6, 9)
     if _het_dang_nhap(page, "shopee"):
-        raise VqError("Shopee đòi đăng nhập lại (hoặc cần xác minh). Bác bấm «Đăng nhập» của tài khoản này rồi thử lại.")
+        raise VqError("Shopee đã đăng xuất tài khoản này (hoặc cần xác minh). Bác vào Vườn Shopee > Tài khoản, bấm "
+                      "«Đăng nhập» của tài khoản này, đăng nhập xong thì app tự đăng lại.")
     if "video-upload" not in page.url:
         page.goto(SHOPEE_UP, wait_until="domcontentloaded", timeout=60000)
         _pause(5, 8)
     _shot(page, "shopee", a["name"], "1_vao")
+    if _het_dang_nhap(page, "shopee"):
+        raise VqError("Shopee đã đăng xuất tài khoản này (trang đăng nhập hiện ra). Bác vào Vườn Shopee > Tài khoản, "
+                      "bấm «Đăng nhập» của tài khoản này, đăng nhập xong thì app tự đăng lại.")
     _chon_tep(page, job["video_path"], re.compile(r"Chọn Video|Chọn video|Tải lên|Upload", re.I), "Không chèn được video vào Shopee.")
     for _ in range(150):  # chờ tải xong (tối đa ~10 phút)
         time.sleep(4)
@@ -1176,6 +1187,23 @@ def reset_stuck():
 
 
 HET_LUOT = "Chờ kênh mở lại lượt tải lên"
+CHO_DN = "Chờ bác đăng nhập lại"  # kênh đã đăng xuất: giữ video ở hàng chờ, đăng nhập xong tự đăng tiếp
+
+
+def _cho_dang_nhap(S, j, loi):
+    """Kênh đã đăng xuất: video quay về hàng chờ (không vào VIDEO LỖI), đánh dấu tài khoản cần đăng nhập lại."""
+    db.update_job(j["id"], status="vq_cho", result=f"{CHO_DN}: {loi}")
+    try:
+        set_acc(load_settings(), j["platform"], j["channel"], logged_in=False)
+    except Exception:
+        pass
+
+
+def _bo_cho_dang_nhap(pf, name):
+    """Đăng nhập lại xong: video đang chờ đăng nhập của tài khoản này được đăng tiếp."""
+    with db.conn() as c:
+        c.execute("UPDATE jobs SET result='', updated_at=? WHERE status='vq_cho' AND platform=? AND channel=? AND result LIKE ?",
+                  (db.now_str(), pf, name, CHO_DN + "%"))
 HET_LUOT_GIO = 3
 
 
@@ -1258,6 +1286,8 @@ def chay_den_gio(S, log=print):
         moc_luot = (now - timedelta(hours=HET_LUOT_GIO)).strftime(FMT)  # kênh hết lượt tải lên trong ngày -> nghỉ vài tiếng rồi thử lại
         het_luot = {(r[0], r[1]) for r in c.execute("SELECT DISTINCT platform, channel FROM jobs WHERE status='vq_cho' AND result LIKE ? AND updated_at>=?",
                                                        (HET_LUOT + "%", moc_luot))}
+        het_luot |= {(r[0], r[1]) for r in c.execute("SELECT DISTINCT platform, channel FROM jobs WHERE status='vq_cho' AND result LIKE ?",
+                                                        (CHO_DN + "%",))}  # kênh đã đăng xuất: chờ bác đăng nhập lại
     doi_lich_lo(now, log)
     for j in sorted(db.list_jobs(["vq_cho"]), key=lambda x: x.get("scheduled_at") or ""):
         if j.get("platform") not in PF or not j.get("scheduled_at"):
@@ -1278,7 +1308,9 @@ def chay_den_gio(S, log=print):
             log(f"▶ #{j['id']} {PF[j['platform']]['ten'].upper()} · {j['channel']} · {Path(j['video_path']).name} · hẹn {t:%H:%M %d/%m}")
             r = dang(S, db.get_job(j["id"]), "dang", log, hen=t)
             ten = PF[j["platform"]]["ten"]
-            if not r["ok"] and "hết lượt tải" in r["loi"]:
+            if not r["ok"] and "đã đăng xuất" in r["loi"]:
+                _cho_dang_nhap(S, j, r["loi"])
+            elif not r["ok"] and "hết lượt tải" in r["loi"]:
                 _cho_luot(j)
             elif not r["ok"] and YT_CHUA_XONG in r["loi"]:
                 db.update_job(j["id"], status="vq_cho", result=r["loi"])
@@ -1297,7 +1329,9 @@ def chay_den_gio(S, log=print):
             continue
         log(f"▶ #{j['id']} {PF[j['platform']]['ten'].upper()} · {j['channel']} · {Path(j['video_path']).name}")
         r = dang(S, db.get_job(j["id"]), "dang", log)
-        if not r["ok"] and "hết lượt tải" in r["loi"]:
+        if not r["ok"] and "đã đăng xuất" in r["loi"]:
+            _cho_dang_nhap(S, j, r["loi"])
+        elif not r["ok"] and "hết lượt tải" in r["loi"]:
             _cho_luot(j)
         elif not r["ok"] and YT_CHUA_XONG in r["loi"]:
             db.update_job(j["id"], status="vq_cho", result=r["loi"])

@@ -1,5 +1,8 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.15.2
+- **Shopee / YouTube bị đăng xuất**: app nhận ra trang đăng nhập (trước đây báo lỗi khó hiểu "không chèn được video"). Video không bị đưa vào lỗi mà giữ nguyên trong hàng chờ, tài khoản hiện cần đăng nhập lại; Telegram báo rõ "đã đăng xuất". Bác đăng nhập lại ở Tài khoản, xong là app tự đăng tiếp.
+
 ## 2.15.1
 - **Tự bật khi mở máy chắc hơn**: ngoài lối tắt trong thư mục Khởi động, app tạo thêm 1 tác vụ trong Task Scheduler (Trình lập lịch tác vụ của Windows), 1 phút sau khi đăng nhập thì bật bộ đăng chạy nền. Windows có chặn lối tắt (Trình quản lý tác vụ > Khởi động > Đã tắt) thì app vẫn tự bật. Mỗi lần bật app được ghi vào data\logs\khoi_chay.log để dễ kiểm tra.
 

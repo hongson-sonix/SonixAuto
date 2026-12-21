@@ -1,7 +1,7 @@
 {
- "version": "2.15.1",
- "built_at": "2026-12-16T14:30:45Z",
- "notes": "- **Tự bật khi mở máy chắc hơn**: ngoài lối tắt trong thư mục Khởi động, app tạo thêm 1 tác vụ trong Task Scheduler (Trình lập lịch tác vụ của Windows), 1 phút sau khi đăng nhập thì bật bộ đăng chạy nền. Windows có chặn lối tắt (Trình quản lý tác vụ > Khởi động > Đã tắt) thì app vẫn tự bật. Mỗi lần bật app được ghi vào data\\logs\\khoi_chay.log để dễ kiểm tra.",
+ "version": "2.15.2",
+ "built_at": "2026-12-21T07:38:37Z",
+ "notes": "- **Shopee / YouTube bị đăng xuất**: app nhận ra trang đăng nhập (trước đây báo lỗi khó hiểu \"không chèn được video\"). Video không bị đưa vào lỗi mà giữ nguyên trong hàng chờ, tài khoản hiện cần đăng nhập lại; Telegram báo rõ \"đã đăng xuất\". Bác đăng nhập lại ở Tài khoản, xong là app tự đăng tiếp.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "c5d88ee8b49e4a0014e6cfd49c075efe40180979334c1f14ab6467100d46c3ce",
-   "size": 72566
+   "sha256": "a97ef169b13e5687759fce288bd63aab9bcffadd2ace3c780826d5190a341232",
+   "size": 72960
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "153e5bda2de8752f08e9296dde39977766a00d9d7b5eb1a65aa2a3da5c977cfa",
+   "sha256": "1b05fd2e659dc017267d77a252d2e30ff7370c7e733177ac03359b3bb39d2194",
    "size": 7
   },
   {
@@ -505,8 +505,8 @@
   },
   {
    "path": "core/vq.py",
-   "sha256": "c6be56511bc080edd90c852017f5be2b4d69e8cef8c1593d89974356a0216e1c",
-   "size": 63474
+   "sha256": "5b7f0290de33ad4fadbc458aee4aeed28663b50aa5c540b3d56ef23555285c9b",
+   "size": 65902
   },
   {
    "path": "core/vq_ui.py",
@@ -545,8 +545,8 @@
   },
   {
    "path": "runner.py",
-   "sha256": "af6adb8cc11569127a9c3fe4336b14479fb2f1ce4c9f4669dff041ee466a7aa0",
-   "size": 45851
+   "sha256": "348c75ff5372e73a3a9833d0fe8ba87fb58850b414ce53f195871413a0ac9af1",
+   "size": 46194
   },
   {
    "path": "tao_manifest.py",
