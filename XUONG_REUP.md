@@ -51,6 +51,10 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
    - Phụ đề trong cài đặt sẵn vẫn nằm đúng chỗ phụ đề gốc của từng video, trừ khi video mẫu đã kéo phụ đề đi chỗ khác.
    - **Nhạc**: nghe thử, chọn 1 bài nền. Lấy từ kho, từ `TÀI NGUYÊN` của Xưởng Dựng Phim và thư mục nhạc đăng video.
    - Bấm vào tên video ở góc trên để đổi tên (cũng là tên file xuất). Chữ `{ten}` tự thay bằng tên video.
+   - Bố cục kiểu CapCut, chiếm trọn cửa sổ app: trên trái là thư viện (Tệp, Âm thanh, Văn bản, Hình / mờ, Cài đặt sẵn),
+     giữa là danh sách tất cả phụ đề sửa được tại chỗ (thêm tab Kiểu phụ đề và Chỉnh phần đang chọn), phải là khung xem,
+     dưới là timeline. Ctrl + lăn chuột = giãn / thu timeline (app chặn phóng to cả trang). Không còn tiêu đề mẫu.
+   - Nhập file ngay trong màn hình edit: gửi từng khúc 6 MB (việc `nhap`), app nhận xong mới gửi khúc sau.
    - Dự án lưu trong `viec.json` (khóa `edit`). Màn hình edit và lúc xuất dùng chung bộ vẽ `ve.js`.
    - "Làm lại từ đầu" trong Duyệt sub sẽ xóa cả bản edit.
 
@@ -72,10 +76,17 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
 | Video lấy từ link bị treo ở bước "Tải video" (file 0 byte suốt 6 phút, 22/12) | Một link tải của Douyin đứng im và lệnh tải không tự bỏ cuộc dù đã đặt giới hạn chờ | Canh giờ cứng: quá 20 giây không nhận thêm dữ liệu thì bỏ, thử link khác (tối đa 12 link); bỏ link "dash" (hình và tiếng tách riêng, tải về sẽ mất tiếng) |
 | Đang làm 3 video thì không chọn thêm được | Nút bị khóa khi máy đang chạy | Video chọn thêm được xếp hàng, máy làm tiếp sau video đang chạy |
 | Chép code mới, đóng mở lại cửa sổ vẫn không thấy nút Edit video | Đóng cửa sổ thì giao diện vẫn chạy nền bằng code cũ | Mở app là so giờ: code mới hơn giao diện đang chạy thì tự tắt giao diện cũ và bật lại (`desktop.ui_cu`, `tat_ui`); bộ đăng không bị đụng tới |
+| Nút Edit video không có màu | Giao diện chung đặt màu nút bằng `!important` nên đè mất | Màu nút riêng cũng phải ghi `!important` (`CSS_EDIT`) |
+| Chép file lên máy đè mất phần làm ở phiên khác | Máy đang chạy nhánh khác mới hơn | Trước khi chép: so MD5 file trên máy với bản cũ trong git, khác thì gộp nhánh trước |
 | Nghe tiếng trên video tiếng Việt bị treo vài phút | Ép ngôn ngữ là tiếng Trung | Để bộ nghe tự nhận ngôn ngữ (khoảng 5 giây) |
 
 **Lưu ý:** video dịch trước bản sửa này vẫn giữ bản dịch cũ. Bấm **Duyệt sub** rồi bấm **Làm lại từ đầu** để
 nghe, chia câu và dịch lại theo cách mới.
+
+## Tự tắt máy khi xong
+
+Nút ở đầu Trang chủ (`core/tat_may.py`, bộ đăng gọi mỗi vòng). Tắt khi: đã có việc chạy, hết việc, không còn video chờ
+tải lên / bài hẹn hôm nay, và 5 phút không ai đụng máy. Mở app mà code mới hơn thì bộ đăng cũng tự dừng rồi bật lại.
 
 ## Còn phải theo dõi
 

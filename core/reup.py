@@ -44,6 +44,7 @@ MAC_DINH = {
     "reup_dung_sua": True,       # dịch xong dừng lại cho bác duyệt sub rồi mới lồng tiếng
     "reup_khuon": "",            # cài đặt sẵn (edit) dùng chung cho mọi video ("" = mặc định)
     "reup_tu_luu": True,         # video xong tự chép vào <thư mục gốc>\REUP DOUYIN
+    "reup_ten_file": "tu_dat",   # tên file tải về: "tu_dat" = ngày_tên video (app tự đặt), "so" = 1, 2, 3...
 }
 
 
@@ -64,7 +65,14 @@ def luu_ve(v: dict, S: dict) -> Path:
     src = Path(v["ra"])
     d = thu_muc_luu(S)
     d.mkdir(parents=True, exist_ok=True)
-    dst = d / src.name
+    cu = Path(v.get("da_tai") or "")
+    if v.get("da_tai") and cu.parent == d and cu.exists() and cu.stat().st_size == src.stat().st_size:
+        return cu  # đã tải về rồi, không chép thêm bản nữa
+    if cai(S, "reup_ten_file") == "so":
+        so = [int(f.stem) for f in d.iterdir() if f.is_file() and f.stem.isdigit()]
+        dst = d / f"{max(so, default=0) + 1}{src.suffix}"
+    else:
+        dst = d / src.name
     if not dst.exists() or dst.stat().st_size != src.stat().st_size:
         shutil.copy2(src, dst)
     vv = doc_viec(v["id"]) or v
@@ -153,7 +161,7 @@ TU_NONG = ("肥", "种", "农", "果", "树", "根", "叶", "虫", "病", "药",
 
 
 def _ai_json(prompt: str, schema: dict, S: dict, system: str) -> dict:
-    """Gọi AI theo mức đã chọn ở Xưởng Dựng Phim (Claude/Gemini); Claude lỗi tài khoản thì chuyển Gemini."""
+    """Gọi AI theo mức đã chọn ở Xưởng Dựng video (Claude/Gemini); Claude lỗi tài khoản thì chuyển Gemini."""
     from core import analyze, kich_ban
     from core.config import edit_model, MODELS, EDIT_CLAUDE
     content = [{"type": "text", "text": prompt}]
@@ -457,7 +465,7 @@ def dich(cau: list, S: dict, chu_de: str = "", log=print) -> list:
 
 # =============================== lồng tiếng ===============================
 def _S_giong(S: dict) -> dict:
-    """Giọng dùng chung với Xưởng Dựng Phim (Vbee / ElevenLabs / Giọng của tôi OmniVoice / miễn phí).
+    """Giọng dùng chung với Xưởng Dựng video (Vbee / ElevenLabs / Giọng của tôi OmniVoice / miễn phí).
     Trả bản sao để khi giọng lỗi chỉ đổi sang giọng miễn phí cho video đang làm, không đổi cài đặt."""
     return dict(S)
 

@@ -16,11 +16,15 @@ GHI_CHU = {
     "youtube": "Đăng video nông nghiệp lên YouTube Shorts để kéo người đăng ký (chưa bật kiếm tiền nên chưa gắn link Shopee). "
                "Tool tự chọn «không dành cho trẻ em» và để Công khai.",
     "shopee": "Đăng Shopee Video để xây kênh cho Shopee duyệt (chưa gắn giỏ hàng vì chưa mở được giỏ cho tiếp thị liên kết).",
+    "fbnick": "Đăng Reels lên trang cá nhân bằng Chrome của nick, chạy ngầm. Facebook cá nhân không hẹn giờ trước được nên "
+              "tới giờ tool mới đăng (máy và bộ đăng phải đang bật). Mỗi nick tối đa vài reels/ngày cho an toàn.",
+    "fbpage": "Trang này chưa có mã kết nối nên tool đăng Reels bằng Chrome của nick quản lý Trang (Meta Business Suite), "
+              "chạy ngầm. Video đã duyệt được tải lên sớm và hẹn giờ ngay trên Facebook, tới giờ Facebook tự đăng.",
 }
 BADGE = {"vq_ai": ("Đang phân tích", "#64748b"), "vq_nhap": ("Chờ duyệt", "#6d28d9"), "vq_cho": ("Chờ đăng", "#1d4ed8"),
-         "vq_dang": ("Đang đăng", "#0e7490"), "vq_hen": ("Đã hẹn trên Shopee", "#7c3aed"), "vq_xong": ("Đã đăng", "#047857"), "vq_loi": ("Lỗi", "#be123c"),
+         "vq_dang": ("Đang đăng", "#0e7490"), "vq_hen": ("Đã hẹn giờ trên kênh", "#7c3aed"), "vq_xong": ("Đã đăng", "#047857"), "vq_loi": ("Lỗi", "#be123c"),
          "vq_lo": ("Lỡ giờ", "#c2410c")}
-GROUPS = {"sap": ("Sắp đăng", ["vq_cho", "vq_dang", "vq_hen"]), "da": ("Đã đăng", ["vq_xong"]), "loi": ("Lỗi / lỡ giờ", ["vq_loi", "vq_lo"])}
+GROUPS = {"sap": ("Sắp đăng", ["vq_cho", "vq_dang"]), "hen": ("Đã lên lịch", ["vq_hen"]), "da": ("Đã đăng", ["vq_xong"]), "loi": ("Lỗi / lỡ giờ", ["vq_loi", "vq_lo"])}
 
 
 # ---------------- tiện ích ----------------
@@ -96,6 +100,25 @@ def render(S, pf):
         if getattr(t[i], "open", True) is not False:
             with t[i]:
                 fn(S, pf, accs)
+
+
+def render_trang(S, a):
+    """Đăng Reels cho 1 Trang Facebook (không có mã kết nối) hoặc 1 nick cá nhân: giống Vườn Shopee/YouTube, dùng Chrome của nick."""
+    from .queue_ui import CSS
+    pf = a.get("pf") or "fbpage"
+    vq.tao_thu_muc(S, a)
+    st.markdown(CSS, unsafe_allow_html=True)
+    st.caption(GHI_CHU[pf])
+    accs = [a]
+    t = st.tabs(["Đăng video", "Duyệt & xác nhận", "Hàng chờ", "Cài đặt"], key=f"vq_tabs_{pf}_{slug(a['name'])}", on_change="rerun")
+    for i, fn in enumerate((_tab_dang, _tab_duyet, _tab_hang_cho)):
+        if getattr(t[i], "open", True) is not False:
+            with t[i]:
+                fn(S, pf, accs)
+    if getattr(t[3], "open", True) is not False:
+        with t[3]:
+            with st.container(border=True):
+                _settings(S, pf, a)
 
 
 # ---------------- tab 1: Đăng video ----------------
@@ -181,16 +204,29 @@ def _k(p, jid):
     return f"vq2{p}_{jid}"
 
 
+def _sig(j):
+    """Dấu nhận biết nội dung trong máy (không chỉ theo phút: AI viết xong cùng phút vẫn nhận ra)."""
+    return "|".join(str(j.get(k) or "") for k in ("updated_at", "status", "cart_name", "caption", "hashtags", "scheduled_at"))
+
+
+def _vua_ve(jid, lui=0):
+    """Thẻ video này có được vẽ ở lần chạy trước không. Chuyển tab/trang rồi quay lại, Streamlit có thể gửi về giá trị ô cũ
+    (trống) như thể bác vừa sửa -> không được lưu những giá trị đó."""
+    return st.session_state.get(_k("ve", jid)) == st.session_state.get("_lan_chay", 0) - lui
+
+
 def _fresh(jid):
     """True nếu ô trên màn hình đang khớp bản trong máy (tránh ô cũ còn sót ghi đè nội dung AI vừa viết)."""
+    if not _vua_ve(jid):
+        return False
     j = db.get_job(jid)
-    return bool(j) and st.session_state.get(_k("sig", jid)) == j.get("updated_at")
+    return bool(j) and st.session_state.get(_k("sig", jid)) == _sig(j)
 
 
 def _mark(jid):
     j = db.get_job(jid)
     if j:
-        st.session_state[_k("sig", jid)] = j.get("updated_at")
+        st.session_state[_k("sig", jid)] = _sig(j)
 
 
 def _save(jid, field, p):
@@ -212,7 +248,9 @@ def _save_time(jid):
 def _init(j):
     """Đổ nội dung trong máy vào ô. Nội dung trong máy đổi (AI viết xong, xếp lịch...) thì ô cập nhật theo."""
     jid = j["id"]
-    if st.session_state.get(_k("sig", jid)) == j.get("updated_at") and _k("ti", jid) in st.session_state:
+    ve = _vua_ve(jid, 1)
+    st.session_state[_k("ve", jid)] = st.session_state.get("_lan_chay", 0)
+    if ve and st.session_state.get(_k("sig", jid)) == _sig(j) and _k("ti", jid) in st.session_state:
         return
     st.session_state[_k("ti", jid)] = j.get("cart_name") or ""
     st.session_state[_k("ca", jid)] = j.get("caption") or ""
@@ -220,7 +258,7 @@ def _init(j):
     t = _when(j) or (datetime.now() + timedelta(hours=1)).replace(second=0, microsecond=0)
     st.session_state[_k("d", jid)] = t.date()
     st.session_state[_k("t", jid)] = t.time()
-    st.session_state[_k("sig", jid)] = j.get("updated_at")
+    st.session_state[_k("sig", jid)] = _sig(j)
 
 
 def _forget(jid):
@@ -676,11 +714,10 @@ def _tab_hang_cho(S, pf, accs):
                 for c_, j in zip(cols, items[r0:r0 + 8]):
                     with c_:
                         _card_q(j)
-    if pf == "shopee":
-        st.caption("Shopee làm như TikTok: video đã xác nhận được bộ đăng tải lên Shopee sớm và **hẹn giờ ngay trên Shopee** "
-                   "(nhãn «Đã hẹn trên Shopee»): tới giờ Shopee tự đăng, không cần mở máy. Video hẹn xa hơn 7 ngày thì để gần tới ngày mới tải lên.")
-    st.caption("Video chờ đăng: tới giờ bộ đăng tự đăng (bộ đăng phải đang bật). Lỡ giờ quá 3 tiếng thì tool không đăng muộn, "
-               "bác chọn Đăng ngay hoặc Đăng lại.")
+    ten = vq.PF[pf]["ten"]
+    st.caption(f"{ten} làm như TikTok: video đã xác nhận được bộ đăng tải lên {ten} sớm và **hẹn giờ ngay trên {ten}** "
+               f"(nhãn «Đã hẹn giờ trên kênh»): tới giờ {ten} tự đăng, không cần mở máy. Video hẹn xa hơn 7 ngày thì để gần tới ngày mới tải lên. "
+               "Video sắp tới giờ (dưới 20 phút) thì bộ đăng đăng thẳng; lỡ giờ quá 3 tiếng thì không đăng muộn, bác chọn Đăng ngay hoặc Đăng lại.")
 
 
 # ---------------- tab 4: Tài khoản & cài đặt ----------------
@@ -703,6 +740,7 @@ def _tab_tai_khoan(S, pf, accs):
     h[0].header("Tài khoản")
     with h[1].popover(f"➕ Thêm tài khoản {ten}", width="stretch"):
         _them(S, pf)
+    accs = sorted(accs, key=lambda a: not a.get("logged_in"))  # tài khoản đã đăng nhập lên trên
     for a in accs:
         name, k = a["name"], _ak(pf, a["name"])
         with st.container(border=True):
@@ -717,8 +755,41 @@ def _tab_tai_khoan(S, pf, accs):
                 if st.button("Xóa tài khoản", key=k + "_del", type="primary"):
                     vq.remove_acc(S, pf, name)
                     st.rerun()
-            with st.expander("Cài đặt: nguồn video, lịch đăng, đường dẫn"):
-                _settings(S, pf, a)
+    if not accs:
+        return
+    st.header("Cài đặt")
+    st.caption("Nguồn video, thư mục, đường dẫn trang đăng và hashtag. Giờ đăng và số video mỗi ngày chỉnh ở tab «Duyệt & xác nhận».")
+    a = accs[0]
+    if len(accs) > 1:
+        ten_tk = st.pills("Cài đặt cho tài khoản", [x["name"] for x in accs], default=accs[0]["name"], key=f"vq_cd_{pf}") or accs[0]["name"]
+        a = next(x for x in accs if x["name"] == ten_tk)
+    with st.container(border=True):
+        _settings(S, pf, a)
+
+
+def _o_hashtag(pf, cur, k):
+    """Ô «Hashtag luôn gắn» + gợi ý theo nền tảng. Trả về chuỗi đã lọc (bỏ tag sai nền tảng như «reels» trên YouTube)."""
+    from . import caption as cap
+    pf = vq.nen_tang(pf)
+    goi_y = cap.TAG_GOI_Y.get(pf, "")
+    if st.session_state.pop(k + "_tag_goiy", False):
+        st.session_state[k + "_tag"] = goi_y
+    if k + "_tag" not in st.session_state:
+        st.session_state[k + "_tag"] = goi_y if cur is None else cur
+    v = st.text_input("Hashtag luôn gắn (cách nhau dấu phẩy, không cần dấu #)", key=k + "_tag",
+                      help="AI viết thêm 2-3 hashtag đúng chủ đề từng video. Tool tự bỏ tag sai nền tảng (reels, fyp, tiktok...).")
+    c1, c2 = st.columns([3, 1])
+    c1.caption(f"💡 Gợi ý cho {_TEN_NT.get(pf, pf)}: " + " ".join("#" + t for t in cap.parse_tags(goi_y)) + " · " + cap.TAG_LUAT.get(pf, "").split(" KHÔNG")[0])
+    if c2.button("Dùng gợi ý", key=k + "_tag_btn"):
+        st.session_state[k + "_tag_goiy"] = True
+        st.rerun()
+    bo = [t for t in cap.parse_tags(v) if t not in cap.loc_tag(v, pf, 99)]
+    if bo:
+        st.warning("Tool sẽ bỏ hashtag không hợp nền tảng này: " + ", ".join("#" + t for t in bo))
+    return ", ".join(t for t in cap.loc_tag(v, pf, 99) if not (pf == "youtube" and t == "shorts" and "shorts" not in cap.parse_tags(v)))
+
+
+_TEN_NT = {"youtube": "YouTube Shorts", "shopee": "Shopee Video", "facebook": "Facebook Reels"}
 
 
 def _settings(S, pf, a):
@@ -745,14 +816,17 @@ def _settings(S, pf, a):
     if chung:
         st.caption("📂 Thư mục này dùng chung với: " + ", ".join(f"{vq.PF[o['pf']]['ten']} «{o['name']}»" for o in chung)
                    + ". Đăng xong video vẫn để nguyên chỗ cũ để bên kia còn đăng; mỗi bên tự nhớ video nào đã đăng.")
-    c1, c2 = st.columns(2)
-    times = c1.text_input("Giờ đăng trong ngày (cách nhau dấu phẩy)", value=a.get("times", "11:30, 19:30"), key=k + "_tm")
-    per = c2.number_input("Tối đa mỗi ngày", 1, 10, int(a.get("per_day") or 3), key=k + "_pd")
-    url = st.text_input("Đường dẫn trang đăng video", value=a.get("url", ""), key=k + "_url",
-                        help="YouTube: đường dẫn kênh trong YouTube Studio. Shopee: trang đăng video của Shopee.")
+    if pf in ("fbpage", "fbnick"):
+        url = a.get("url", "")
+        st.caption(f"🔑 Đăng bằng Chrome của nick **{a.get('nick', '?')}**"
+                   + (f" · mã Trang trong Business Suite: `{a.get('asset') or 'chưa có'}`" if pf == "fbpage" else ""))
+    else:
+        url = st.text_input("Đường dẫn trang đăng video", value=a.get("url", ""), key=k + "_url",
+                            help="YouTube: đường dẫn kênh trong YouTube Studio. Shopee: trang đăng video của Shopee.")
+    tags = _o_hashtag(pf, a.get("hashtags"), k)
     if st.button("💾 Lưu cài đặt", key=k + "_save", type="primary"):
-        vq.set_acc(S, pf, name, nguon=nguon, kenh=kenh, giai_doan=gd, folder=mf.strip(), times=times, per_day=int(per),
-                   url=url.strip() or vq.DEFAULT_URL[pf])
+        vq.set_acc(S, pf, name, nguon=nguon, kenh=kenh, giai_doan=gd, folder=mf.strip(),
+                   url=url.strip() or vq.DEFAULT_URL[pf], hashtags=tags)
         st.success("Đã lưu.")
         st.rerun()
     if pf == "shopee":

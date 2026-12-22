@@ -1,9 +1,31 @@
 # Ghi chú phiên bản Sonix Auto
 
-## 2.14.2 (BẢN THỬ, chỉ nhánh thử riêng)
-- **Vườn Shopee và Vườn YouTube** làm y như TikTok: 4 tab Đăng video, Duyệt & xác nhận (xếp lịch giờ vàng, đổi ảnh bìa, thao tác hàng loạt), Hàng chờ, Tài khoản & cài đặt. Mỗi tài khoản có sẵn thư mục CHƯA UP, ĐÃ UP, VIDEO LỖI; video lấy riêng hoặc dùng chung với kênh TikTok.
-- **Shopee hẹn giờ ngay trên Shopee**: video đã xác nhận được tải lên sớm (chạy ngầm) và hẹn giờ trên Shopee, tới giờ Shopee tự đăng. Phút làm tròn theo bước 5.
-- YouTube Shorts: tự điền tiêu đề, mô tả, chọn "không dành cho trẻ em", tự tắt bảng "Tải lại trang web?". Soạn sẵn giữ tab mở chờ bác bấm Đăng.
+## 2.15.4
+- Shopee: video nặng hơn 100 MB được tự nén bản nhẹ 1080p (giữ nguyên tiếng) trước khi tải lên. Video 180 MB độ phân giải 1440p làm Chrome sập giữa lúc tải lên Shopee. File gốc giữ nguyên.
+
+## 2.15.3
+- Shopee / YouTube: cửa sổ Chrome bị đóng giữa lúc đăng (lỡ tắt, Chrome tự thoát) thì video về lại hàng chờ và tool tự thử lại (tối đa 3 lần), không báo lỗi ngay.
+
+## 2.15.2
+- **Shopee / YouTube bị đăng xuất**: app nhận ra trang đăng nhập (trước đây báo lỗi khó hiểu "không chèn được video"). Video không bị đưa vào lỗi mà giữ nguyên trong hàng chờ, tài khoản hiện cần đăng nhập lại; Telegram báo rõ "đã đăng xuất". Bác đăng nhập lại ở Tài khoản, xong là app tự đăng tiếp.
+
+## 2.15.1
+- **Tự bật khi mở máy chắc hơn**: ngoài lối tắt trong thư mục Khởi động, app tạo thêm 1 tác vụ trong Task Scheduler (Trình lập lịch tác vụ của Windows), 1 phút sau khi đăng nhập thì bật bộ đăng chạy nền. Windows có chặn lối tắt (Trình quản lý tác vụ > Khởi động > Đã tắt) thì app vẫn tự bật. Mỗi lần bật app được ghi vào data\logs\khoi_chay.log để dễ kiểm tra.
+
+## 2.15.0
+- **Vườn Shopee và Vườn YouTube** làm như TikTok: 4 tab Đăng video, Duyệt & xác nhận, Hàng chờ, Tài khoản & cài đặt. App tải video lên và **hẹn giờ ngay trên kênh**, tới giờ kênh tự đăng, tắt máy vẫn đăng (Shopee hẹn trước tối đa 7 ngày, YouTube 3 ngày). YouTube chỉ bấm Lên lịch khi YouTube báo đã kiểm tra xong. Máy tắt lâu thì tự dời lịch để ngày nào cũng có 1 video. Hết lượt tải lên trong ngày thì tạm nghỉ, không báo lỗi cả loạt.
+- **Kho video chung**: 1 file video đăng nhiều nơi (Shopee, YouTube, Trang, nick Facebook), không chép file. Nguồn: Xưởng Reup, Xưởng Dựng video, nguồn khác, kênh TikTok chọn thêm. Bảng hiện mỗi video đã lên đâu. Đăng xong hết mọi nơi thì tự chuyển sang ĐÃ ĐĂNG HẾT.
+- **Xưởng Reup** (tìm video Douyin, dịch, lồng tiếng Việt, che phụ đề gốc) có trong bản chính. Chọn đặt tên file tải về: tên app tự đặt hoặc số thứ tự 1, 2, 3.
+- **Facebook**: các Fanpage gom về một hàng, mỗi trang có 6 tab như nick cá nhân (Tổng quan, Đăng bài, Tin nhắn, Reels, Thông báo, Biểu đồ). Trang không có mã kết nối thì đăng Reels và bài bằng nick quản lý Trang, hẹn giờ ngay trên Facebook. Tìm nhóm gợi ý không còn khóa cả trang, tự đợi khi trình duyệt nick đang bận.
+- Thư mục tự tạo đủ cho mọi nền tảng: FACEBOOK/<nick hoặc Trang>, SHOPEE/<tài khoản>, YOUTUBE/<tài khoản>, REUP DOUYIN, KHO VIDEO.
+- **Trang chủ**: thẻ khu biểu tượng nhỏ bên trái, tên khu và tên tab viết in hoa. Công tắc gạt bật/tắt bộ đăng và nút Tắt hẳn tool ngay trên thanh trên cùng. Biểu đồ hoạt động toàn app (đủ 7 phần) kèm bảng **Tiến độ và hiệu quả từng phần**: đã xong, tool sắp làm, chờ duyệt, lỗi, tỷ lệ thành công.
+- **Hướng dẫn trực quan cho người mới**: làm tối nền, chiếu sáng đúng chỗ cần bấm, tự mở từng khu; có Quay lại, Tiếp, Bỏ qua. Tự hiện 1 lần sau khi cập nhật, xem lại bằng nút Hướng dẫn trên cùng.
+- Thông báo Telegram chi tiết theo từng khu, tài khoản, giờ đăng, trạng thái và lý do lỗi; có cả Shopee và YouTube.
+- Hashtag viết theo từng nền tảng (bỏ #reels, #fyp... ở nơi không hợp), có ô hashtag gợi ý trong cài đặt Shopee, YouTube, Facebook.
+- Đổi tên "Xưởng Dựng Phim" thành "Xưởng Dựng video".
+
+## 2.14.2
+- Sửa lệnh dựng tự động bị trễ: trước đây khi bộ đăng đang tải 1 loạt video lên TikTok (có khi cả tiếng), lệnh dựng của kênh khác phải chờ tải xong mới chạy. Nay lệnh dựng được kiểm tra riêng 30 giây/lần, tới giờ là dựng ngay.
 
 ## 2.14.1
 - OmniVoice: nhận đúng số bản CUDA của driver NVIDIA mới; máy đã cài OmniVoice chỉ cần 8 GB trống để huấn luyện.

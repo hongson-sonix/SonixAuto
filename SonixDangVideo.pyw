@@ -100,10 +100,35 @@ def doi_bo_dang():
         time.sleep(12)
 
 
+def ghi_khoi_chay():
+    """Ghi mỗi lần app được bật (lúc nào, bật kiểu gì), để biết lúc mở máy app có tự bật không."""
+    try:
+        from datetime import datetime
+        with open(DATA_DIR / "logs" / "khoi_chay.log", "a", encoding="utf-8") as f:
+            f.write(f"{datetime.now():%d/%m %H:%M:%S} bật app {' '.join(sys.argv[1:]) or '(mở cửa sổ)'}"
+                    f" · bộ đăng {'đang chạy' if runner_alive() else 'chưa chạy'}\n")
+    except Exception:
+        pass
+
+
+def them_lich_tu_bat_once():
+    """Máy đã bật "Tự bật khi mở máy" từ bản trước: thêm tác vụ Task Scheduler dự phòng (1 lần)."""
+    flag = DATA_DIR / "tu_bat_lich.flag"
+    if sys.platform != "win32" or flag.exists():
+        return
+    try:
+        if desktop.is_autostart():
+            desktop.set_autostart(True)
+        flag.write_text("ok", encoding="utf-8")
+    except Exception:
+        pass
+
+
 if __name__ == "__main__":
     if "--doi-bo-dang" in sys.argv:
         doi_bo_dang()
         sys.exit(0)
+    ghi_khoi_chay()
     bo_dang_cu = runner_alive() and desktop.ui_cu(desktop.RUN_MARK)
     if not bo_dang_cu:
         start_runner()
@@ -112,6 +137,7 @@ if __name__ == "__main__":
                          creationflags=desktop.no_window_flags(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if "--nen" in sys.argv:
         start_ui()
+        them_lich_tu_bat_once()
         sys.exit(0)
     import threading
     if desktop.is_up() and desktop.ui_cu() and desktop.tat_ui():  # code mới hơn giao diện đang chạy nền: nạp lại
@@ -121,6 +147,7 @@ if __name__ == "__main__":
     else:
         ui_moi = None
     threading.Thread(target=refresh_shortcuts_once, daemon=True).start()
+    threading.Thread(target=them_lich_tu_bat_once, daemon=True).start()
     from core import cua_so
     if cua_so.run(start_ui):
         if ui_moi:

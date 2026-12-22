@@ -66,7 +66,8 @@ NAV_COLORS = {"home": ("#16a34a", "#84cc16", "Khu vườn vui vẻ: việc trong
               "youtube": ("#ef4444", "#f97316", "YouTube Shorts: hàng chờ, duyệt, hẹn giờ"),
               "edit": ("#7c3aed", "#6366f1", "Dựng video bằng CapCut, lồng tiếng, xuất hàng loạt"),
               "reup": ("#0d9488", "#0ea5e9", "Tìm video Douyin dễ lên xu hướng, dịch, lồng tiếng Việt, che phụ đề gốc"),
-              "quanly": ("#475569", "#6366f1", "Cài đặt, nhật ký chạy và báo lỗi cho Admin")}
+              "quanly": ("#475569", "#6366f1", "Cài đặt, nhật ký chạy và báo lỗi cho Admin"),
+              "kho": ("#0d9488", "#22c55e", "1 video đăng nhiều nơi: chọn video, tích nơi đăng, xem đã lên đâu")}
 
 
 def nav_css(sec) -> str:
@@ -84,7 +85,7 @@ def nav_css(sec) -> str:
             f"background:linear-gradient(135deg,{a},{b});box-shadow:0 10px 26px {a}40;color:#fff}}"
             f".sx-hero .ic{{width:42px;height:42px;flex:0 0 42px;border-radius:12px;display:grid;place-items:center;font-size:24px;"
             f"background:rgba(255,255,255,.25)}}.sx-hero .ic:has(.ico){{background:none;box-shadow:0 3px 10px rgba(0,0,0,.2)}}"
-            f".sx-hero .t{{font-family:Montserrat,sans-serif;font-weight:800;font-size:1.2rem;line-height:1.1;color:#fff}}"
+            f".sx-hero .t{{font-family:Montserrat,sans-serif;font-weight:800;font-size:1.15rem;line-height:1.1;color:#fff;text-transform:uppercase;letter-spacing:.3px}}"
             f".sx-hero .s{{font-size:12.5px;color:rgba(255,255,255,.9)}}"
             # --- cả trang trong khu mang tông màu của khu: thanh mục, tiêu đề, khung, hộp mở rộng, vệt sáng nền ---
             f'[data-testid="stTabs"] [role="tablist"] [data-testid="stTab"]{{box-shadow:inset 0 -3px 0 {a}55!important}}'
@@ -101,7 +102,7 @@ def nav_css(sec) -> str:
             f'background:radial-gradient(ellipse at center,{a}26,transparent 70%)}}</style>')
 
 
-_HERO_ICON = {"tiktok": "tiktok", "facebook": "facebook", "shopee": "shopee", "youtube": "youtube", "edit": "capcut", "reup": "reup"}
+_HERO_ICON = {"tiktok": "tiktok", "facebook": "facebook", "shopee": "shopee", "youtube": "youtube", "edit": "capcut", "reup": "reup", "kho": "📦"}
 
 
 def hero_html(sec, title) -> str:
@@ -149,7 +150,7 @@ h1,h2,h3{{letter-spacing:-.02em}}
 [data-testid="stTabs"] [role="tablist"]{{{glass}border-radius:18px;padding:6px;gap:4px;flex-wrap:wrap;
   box-shadow:0 8px 28px rgba(40,40,110,.10)}}
 [data-testid="stTab"]{{border-radius:12px;padding:7px 12px;margin:0!important;transition:background .2s}}
-[data-testid="stTab"] p{{font-weight:600;font-size:14px;white-space:nowrap}}
+[data-testid="stTab"] p{{font-weight:700;font-size:13px;white-space:nowrap;text-transform:uppercase;letter-spacing:.3px}}
 [data-testid="stTab"]:hover{{background:rgba(99,102,241,.10)}}
 [data-testid="stTab"][aria-selected="true"]{{background:var(--sx-grad)!important}}
 [data-testid="stTab"][aria-selected="true"] p{{color:#fff!important}}
