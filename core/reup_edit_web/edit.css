@@ -68,3 +68,5 @@ footer{grid-area:duoi;min-width:0;background:var(--n1);display:flex;flex-directi
 .nh.on{border-color:var(--x);background:#17302e}.nh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.nh button{padding:4px 9px}
 .kh{padding:8px;border:1px solid var(--v);border-radius:9px;margin-bottom:7px;background:var(--n2)}.kh input{width:100%;background:transparent;border:1px solid transparent;border-radius:7px;padding:4px 6px;font-weight:700;user-select:text}.kh input:hover,.kh input:focus{border-color:var(--v);background:var(--n0)}
 .kh .d{margin:6px 0 0}.kh .d button{flex:1}
+.giong{position:sticky;top:-12px;z-index:4;background:var(--n1);padding:12px 0 9px;margin:-12px 0 6px;border-bottom:1px solid var(--v)}.giong .d{margin:0;gap:7px}.giong b{white-space:nowrap}.giong #s_giong{flex:1}.giong #s_toc{flex:none;width:74px}
+select option,select optgroup{background:var(--n1);color:var(--c)}

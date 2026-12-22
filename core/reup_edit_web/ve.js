@@ -1,13 +1,15 @@
 /* Hàm vẽ dùng CHUNG cho màn hình edit và lúc xuất video (core/reup_edit.py mở ve.html trong Chrome ẩn).
    Sửa cách vẽ ở đây là đổi cả hai nơi. Vị trí / cỡ là tỉ lệ khung hình; co, vien_day tính theo %. */
 const PHONG = ["Arial", "Be Vietnam Pro", "Montserrat SX", "Baloo 2", "Oswald", "Anton", "Bangers", "Lobster", "Pacifico",
-  "Arial Black", "Tahoma", "Segoe UI", "Verdana", "Times New Roman", "Impact"];
+  "Tahoma", "Segoe UI", "Verdana", "Times New Roman"];
+/* Arial Black, Impact của Windows thiếu chữ có dấu (ấ, ớ, ư, ế...): dự án cũ lỡ chọn thì vẽ bằng phông gần giống. */
+const PHONG_THAY = {"Arial Black": "Montserrat SX", "Impact": "Anton"};
 
 function rgba(hex, a) {
   const h = (hex || "#000000").replace("#", "");
   return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a == null ? 1 : a})`;
 }
-function phongCua(k, px) { return `${k.nghieng ? "italic " : ""}${k.dam === false ? 500 : 800} ${px}px "${k.font || "Arial"}", Arial, sans-serif`; }
+function phongCua(k, px) { return `${k.nghieng ? "italic " : ""}${k.dam === false ? 500 : 800} ${px}px "${PHONG_THAY[k.font] || k.font || "Arial"}", Arial, sans-serif`; }
 
 function hopBo(c, x, y, w, h, r) {
   r = Math.max(0, Math.min(r, w / 2, h / 2));

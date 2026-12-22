@@ -43,6 +43,9 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
      Lớp nằm trên trong timeline thì đè lên lớp dưới. Riêng hàng "Video gốc" luôn là nền dưới cùng.
    - Cắt bỏ một đoạn video: các phần sau tự dồn lên, câu phụ đề nằm trong đoạn đó bị xóa theo.
    - Kho ảnh / video nhân vật / nhạc ở `data/reup/kho`, dùng chung mọi video. Nhân vật nền xanh được tự xóa nền.
+   - Giọng đọc: chọn giọng + tốc độ ngay đầu danh sách phụ đề, có Nghe thử (đọc rồi thì dùng lại file, không tốn
+     ký tự). Giọng này riêng cho video đó và được lưu trong cài đặt sẵn; chưa chọn thì theo tab Giọng & phụ đề.
+     Đổi giọng xong bấm **Tạo giọng**. Trong màn hình edit, câu lỗi thì báo lý do, không tự đổi sang giọng khác.
    - Mặc định khi mở là kiểu cũ: làm mờ chữ gốc + phụ đề theo tab Giọng & phụ đề. Muốn khác thì chỉnh sau.
    - **Cài đặt sẵn** (`data/reup/khuon`, trong code gọi là khuôn): chỉnh 1 video mẫu, bấm **Lưu cài đặt sẵn**, đặt tên.
      Giữ kiểu phụ đề, chữ, nhân vật, nhạc, âm lượng. Đổi tên / xóa trong Edit video hoặc ở đầu tab Tiến trình.
@@ -69,6 +72,8 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
 | Một video 37 giây bị chia vụn 27 câu, mỗi câu chưa tới 1 giây | Bộ nghe tiếng ngắt theo từng hơi | Gộp các câu ngắn liền nhau (tối đa 5,5 giây). Không gộp qua ý mới (第一, 第二, 然后...) hay sau dấu chấm câu |
 | "对水30斤" dịch thành "Pha 15 **ký** nước" | AI đổi cân Trung Quốc ra ký nhưng quên nước tính bằng lít | Thêm luật: nước đổi ra lít ("pha 15 lít nước") |
 | "牙虫红蜘猪" dịch thành "Sâu, nhện đỏ, **bọ trĩ**" (tự thêm bọ trĩ) | Bộ nghe tiếng viết sai chữ đồng âm (牙虫 = 蚜虫 rệp, 红蜘猪 = 红蜘蛛 nhện đỏ); AI đoán thêm | Thêm danh sách chữ đồng âm hay sai vào lệnh dịch; cấm thêm sâu bệnh không có trong câu gốc |
+| Tạo giọng lâu, có câu đứng hơn 1 phút | Đọc lần lượt từng câu; giọng miễn phí treo không tự bỏ | `reup.doc_loat`: Vbee 6 câu, ElevenLabs / miễn phí 3 câu cùng lúc; quá 25 giây (miễn phí) hoặc 60 giây (Vbee) thì thử lại; chỉ câu lỗi mới đổi giọng |
+| Chữ có dấu bị lệch phông | Arial Black, Impact của Windows thiếu ấ, ớ, ư, ế... | Bỏ 2 phông này; dự án cũ đổi sang Montserrat, Anton (`PHONG_THAY` trong ve.js) |
 | Vbee hết lượt ký tự; giọng miễn phí thỉnh thoảng không trả tiếng | Lỗi phía dịch vụ | Tự chuyển giọng; câu lỗi thì giữ phụ đề, không hỏng cả video |
 | Chữ "Gốc: ..." lọt ra phía trên các thẻ kết quả | Mô tả gốc có dấu xuống dòng làm vỡ khung HTML | Bỏ dấu xuống dòng trong phần mô tả hiện khi đưa chuột lên thẻ |
 | Đánh dấu đã làm xong các thẻ lệch hàng, lộn xộn | Mỗi cột xếp thẻ riêng, thẻ có nút đánh dấu cao hơn thẻ không có | Mỗi hàng 6 thẻ dựng chung một lần; thẻ nào cũng có đủ 3 hàng nút |

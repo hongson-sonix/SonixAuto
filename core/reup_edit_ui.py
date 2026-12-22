@@ -24,6 +24,17 @@ def _url(f: Path) -> str:
     return runtime.get_instance().media_file_mgr.add(str(f), mime, f"reup_edit_{f.parent.name}_{f.name}")
 
 
+@st.cache_data(ttl=1800, show_spinner=False)
+def _ds_giong_nho(khoa, _S):
+    return reup_edit.ds_giong(_S)
+
+
+def _ds_giong(S):
+    khoa = [str(S.get(k)) for k in ("vbee_app_id", "eleven_key", "vbee_voices_extra", "omni_giong", "edit_voice_engine",
+                                    "vbee_voice", "eleven_voice", "free_voice")]
+    return _ds_giong_nho(hash(tuple(khoa)), S)
+
+
 def _dong(tab="Tiến trình"):
     vid = st.session_state.pop("ru_edit", None)
     for k in [k for k in st.session_state if str(k).startswith("ru_e_")]:
@@ -59,7 +70,9 @@ def man_hinh(S, vid, giao):
         reup_edit.ve_mac_dinh(v, S)
         reup.ghi_viec(v)
     st.markdown("<style>iframe[title*='sonix_reup_edit']{position:fixed!important;inset:0;width:100vw!important;"
-                "height:100vh!important;z-index:9990;background:#101012}</style>", unsafe_allow_html=True)  # trọn cửa sổ
+                "height:100vh!important;z-index:9990;background:#101012}[data-testid='stProgress']{position:fixed;"
+                "z-index:9991;left:50%;top:calc(50% + 50px);width:320px;transform:translateX(-50%);pointer-events:none}[data-testid='stProgress'] p{"
+                "color:#fff!important;text-align:center}</style>", unsafe_allow_html=True)  # trọn cửa sổ
     _khung(S, vid, giao)
 
 
@@ -76,7 +89,8 @@ def _khung(S, vid, giao):
     cb = ss["ru_e_cb"]
     gia = _trinh_edit(
         id=str(vid), ten=v.get("ten", ""), ban=ss["ru_e_ban"], du_an=v["edit"], goc_dai=v["edit"]["goc_dai"], kho=kho,
-        khuon=reup_edit.ds_khuon(), nhac_may=ss["ru_e_nhac"], nhan=ss.get("ru_e_nhan"), bao=ss.pop("ru_e_bao", ""), key=f"ru_tr_{vid}", default=None,
+        khuon=reup_edit.ds_khuon(), nhac_may=ss["ru_e_nhac"], nhan=ss.get("ru_e_nhan"), bao=ss.pop("ru_e_bao", ""),
+        ds_giong=_ds_giong(S), giong_chung=reup_edit.giong_chung(S), nghe=ss.get("ru_e_nghe"), key=f"ru_tr_{vid}", default=None,
         url={"proxy": _url(td / "proxy.mp4"), "strip": _url(td / "strip.jpg"), "strip_n": cb["strip_n"],
              "giong": {f.name: _url(f) for f in sorted((td / "giong_edit").glob("*.mp3"))},
              "kho": {x["tep"]: _url(reup_edit.KHO / x["tep"]) for x in kho}})
@@ -102,11 +116,19 @@ def _khung(S, vid, giao):
         _ra_app()
     try:
         if viec == "doc_giong":
-            tt = st.progress(0.0, "Đang tạo giọng đọc...")
-            loi = reup_edit.doc_giong(v, du, S, ids=gia.get("ids"),
-                                      buoc=lambda i, n: tt.progress(i / n, f"Đang đọc câu {i + 1}/{n}..."))
+            tt = st.progress(0.0, "Đang đọc...")
+
+            def buoc(i, n):
+                reup_edit.nhan_du_an(v, du)
+                reup.ghi_viec(v)  # lưu ngay từng câu: có ngắt giữa chừng cũng không mất
+                tt.progress(i / n, f"Đã đọc {i}/{n} câu")
+            loi = reup_edit.doc_giong(v, du, S, ids=gia.get("ids"), buoc=buoc, du_phong=False)
             if loi:
-                ss["ru_e_bao"] = f"{loi} câu chưa tạo được giọng, bác bấm Tạo giọng lần nữa."
+                ss["ru_e_bao"] = (f"{len(loi)} câu chưa đọc được ({next(iter(loi.values()))[:130]}). "
+                                  "Bấm Tạo giọng lần nữa hoặc chọn giọng khác.")
+        elif viec == "nghe_thu":
+            f = reup_edit.nghe_thu(S, gia["giong"])
+            ss["ru_e_nghe"] = {"n": gia["n"], "url": _url(f)}
         elif viec == "ap_khuon":
             reup_edit.chon_khuon(v, S, gia["ten"] or "-")
             du = v["edit"]

@@ -50,7 +50,8 @@ def giong_mien_phi(text: str, out: str, voice: str = "vi-VN-HoaiMyNeural", rate:
     files = []
 
     async def one(t, f):
-        await edge_tts.Communicate(t, voice, rate=rate).save(str(f))
+        # máy chủ đôi khi nhận rồi im luôn: quá 25 giây thì bỏ, thử lại
+        await asyncio.wait_for(edge_tts.Communicate(t, voice, rate=rate).save(str(f)), 25)
 
     for i, t in enumerate(cau):
         f = tmp / f"{i:02d}.mp3"

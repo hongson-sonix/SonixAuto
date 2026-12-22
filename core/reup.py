@@ -486,39 +486,92 @@ def _nhanh(path_in, path_out, k: float):
     _run([_ffmpeg(), "-y", "-v", "error", "-i", str(path_in), "-filter:a", ",".join(f), str(path_out)])
 
 
+SONG_SONG = {"vbee": 6, "eleven": 3, "mien_phi": 3}  # số câu đọc cùng lúc (giọng OmniVoice dùng card màn hình: từng câu)
+_HET_CACH = ("hết lượt", "hết hạn", "chưa nhập", "chưa có mã", "sai hoặc")
+
+
+def doc_loat(viec: list, S: dict, log=print, xong=None, du_phong=True) -> dict:
+    """Đọc nhiều câu cùng lúc. viec = [(khóa, chữ, file)]. xong(khóa, số đã xong, tổng) gọi ngay khi 1 câu có tiếng.
+    Câu lỗi tự thử lại 2 lần. du_phong: giọng đã chọn không đọc được thì đọc câu đó bằng giọng miễn phí.
+    Trả về {khóa: lỗi} của các câu không có tiếng."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    from core import edit_video
+    S2 = {**_S_giong(S), "_free_thu": 4, "_vbee_cho": 60}
+    eng = S2.get("edit_voice_engine", "vbee")
+    het = threading.Event()  # hết lượt / sai mã: các câu sau khỏi thử
+    ly = [""]
+
+    def mot(chu, f, S3, e_):
+        f = Path(f)
+        for lan in range(1 if e_ == "omnivoice" else 3):
+            if het.is_set() and e_ != "mien_phi":
+                raise RuntimeError(ly[0])
+            try:
+                edit_video.tao_giong(chu, f, S3, log=lambda m: None)
+                if f.exists() and f.stat().st_size > 500:
+                    return
+                loi = RuntimeError("không có tiếng trả về")
+            except Exception as e:
+                loi = e
+                if any(x in str(e).lower() for x in _HET_CACH):
+                    ly[0] = str(e)[:250]
+                    het.set()
+                if e_ == "mien_phi":  # giong_mien_phi đã tự thử lại nhiều lần
+                    break
+            time.sleep(1.0 + lan)
+        raise loi
+
+    dem = [0]
+
+    def chay(ds, S3, e_):
+        loi = {}
+        ex = ThreadPoolExecutor(SONG_SONG.get(e_, 1))
+        try:
+            fs = {ex.submit(mot, c, f, S3, e_): k for k, c, f in ds}
+            for x in as_completed(fs):
+                if x.exception():
+                    loi[fs[x]] = str(x.exception())[:250] or "lỗi không rõ"
+                    continue
+                dem[0] += 1
+                if xong:
+                    xong(fs[x], dem[0], len(viec))
+        finally:
+            ex.shutdown(wait=False, cancel_futures=True)  # bấm Hủy: các câu chưa đọc thì thôi
+        return loi
+
+    loi = chay(viec, S2, eng)
+    if loi and du_phong and eng != "mien_phi":
+        log(f"   !! {len(loi)} câu không đọc được bằng giọng đã chọn ({next(iter(loi.values()))[:160]}). "
+            "Đọc các câu đó bằng giọng miễn phí.")
+        loi = chay([x for x in viec if x[0] in loi], {**S2, "edit_voice_engine": "mien_phi"}, "mien_phi")
+    return loi
+
+
 def long_tieng(cau: list, thu_muc: Path, dur: float, S: dict, log=print) -> Path:
     """Tạo giọng từng câu, đặt vào đúng mốc thời gian -> long_tieng.wav dài bằng video.
     Câu đọc dài hơn chỗ trống: đọc nhanh lên tối đa 1.4 lần, vẫn dài thì lấn sang sau (câu sau lùi lại)."""
     import wave
     import numpy as np
-    from core import edit_video
     sr = 24000
-    S2 = _S_giong(S)
     gd = thu_muc / "giong"
     gd.mkdir(parents=True, exist_ok=True)
     tong = np.zeros(int((dur + 30) * sr), np.float32)
     con_tro = 0.0
-    loi_giong = 0
+    viec = [(i, c["viet"].strip(), gd / f"{i:03d}.mp3") for i, c in enumerate(cau) if (c.get("viet") or "").strip()]
+    viec = [x for x in viec if not x[2].exists() or x[2].stat().st_size < 500]
+    loi_giong = doc_loat(viec, S, log, lambda k, i, n: i % 5 or log(f"   lồng tiếng {i}/{n} câu"))
+    for i in loi_giong:
+        log(f"   !! Câu {i + 1} không tạo được giọng ({loi_giong[i][:120]}), chỉ hiện phụ đề câu này.")
+    if len(loi_giong) > max(2, len(cau) // 3):
+        raise RuntimeError("Giọng đọc lỗi quá nhiều câu, thử lại sau hoặc đổi giọng khác.")
     for i, c in enumerate(cau):
         txt = (c.get("viet") or "").strip()
         if not txt:
             continue
         f = gd / f"{i:03d}.mp3"
-        if not f.exists() or f.stat().st_size < 500:
-            try:
-                edit_video.tao_giong(txt, f, S2, log=lambda m: None)
-            except Exception as e:
-                if S2.get("edit_voice_engine") != "mien_phi":
-                    log(f"   !! Giọng đã chọn lỗi ({str(e)[:160]}). Chuyển sang giọng miễn phí cho video này.")
-                    S2["edit_voice_engine"] = "mien_phi"
-                try:
-                    edit_video.tao_giong(txt, f, S2, log=lambda m: None)
-                except Exception as e2:  # máy chủ giọng miễn phí lâu lâu không trả tiếng: bỏ giọng câu này, giữ phụ đề
-                    log(f"   !! Câu {i + 1} không tạo được giọng ({str(e2)[:120]}), chỉ hiện phụ đề câu này.")
-                    loi_giong += 1
-                    if loi_giong > max(2, len(cau) // 3):
-                        raise RuntimeError("Giọng đọc lỗi quá nhiều câu, thử lại sau hoặc đổi giọng khác.")
-                    continue
+        if i in loi_giong:
+            continue
         a = _pcm(f, sr)
         trong = (cau[i + 1]["bd"] if i + 1 < len(cau) else dur) - c["bd"]
         dai = len(a) / sr
@@ -534,8 +587,6 @@ def long_tieng(cau: list, thu_muc: Path, dur: float, S: dict, log=print) -> Path
         tong[i0:i0 + len(a)] += a
         con_tro = bd + len(a) / sr + 0.05
         c["bd_doc"], c["kt_doc"] = round(bd, 2), round(con_tro, 2)
-        if (i + 1) % 5 == 0:
-            log(f"   lồng tiếng {i + 1}/{len(cau)} câu")
     het = max(dur, con_tro)
     tong = np.clip(tong[:int(het * sr)], -1, 1)
     out = thu_muc / "long_tieng.wav"

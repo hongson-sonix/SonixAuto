@@ -88,7 +88,7 @@ def tao_giong(text: str, out: str, app_id: str, token: str, voice: str = DEFAULT
 
     link, t0 = None, time.time()
     while time.time() - t0 < timeout:
-        time.sleep(2)
+        time.sleep(0.8 if time.time() - t0 < 15 else 2)
         s = requests.get(f"{API}/{rid}", headers=_headers(token), timeout=30)
         if s.status_code != 200:
             continue

@@ -300,7 +300,7 @@ def luu_khuon(ten: str, du: dict) -> str:
         muc.append(m)
     dung = {m["lop"] for m in muc} | {"sub", "che"}
     k = {"v": 1, "ten": ten, "phu_de": du["phu_de"], "am": du["am"], "zoom": du.get("zoom", 1), "lat": du.get("lat", False),
-         "lop": [x for x in du["lop"] if x["id"] in dung], "muc": muc}
+         "giong": du.get("giong"), "lop": [x for x in du["lop"] if x["id"] in dung], "muc": muc}
     KHUON_DIR.mkdir(parents=True, exist_ok=True)
     ten = _ten_file(ten)
     (KHUON_DIR / f"{ten}.json").write_text(json.dumps(k, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -309,7 +309,7 @@ def luu_khuon(ten: str, du: dict) -> str:
 
 def khuon_goc(S: dict) -> dict:
     """«Mặc định»: che mờ + phụ đề như bản không edit, không chữ / nhân vật / nhạc thêm."""
-    return {"ten": "Mặc định", "phu_de": phu_de_goc(S), "lop": [{"id": "sub", "ten": "Phụ đề", "loai": "sub"},
+    return {"ten": "Mặc định", "giong": None, "phu_de": phu_de_goc(S), "lop": [{"id": "sub", "ten": "Phụ đề", "loai": "sub"},
             {"id": "che", "ten": "Che chữ gốc", "loai": "hinh"}], "muc": [],
             "am": {"giong": 1, "goc": round(int(reup.cai(S, "reup_tieng_goc") or 0) / 100, 2)},
             "zoom": round(1 + int(reup.cai(S, "reup_phong_to") or 0) / 100, 2), "lat": bool(reup.cai(S, "reup_lat"))}
@@ -388,6 +388,11 @@ def ap_khuon(du: dict, k: dict):
         y = round(min(0.93, vung["y"]), 3) if vung else du["phu_de"].get("y") if du["phu_de"].get("tu_y") else y or 0.8
     du["phu_de"] = {**k["phu_de"], "y": y}
     du["am"], du["zoom"], du["lat"] = dict(k["am"]), k.get("zoom", 1), k.get("lat", False)
+    if "giong" in k and (k["giong"] or None) != (du.get("giong") or None):  # đổi giọng: các câu phải đọc lại
+        du["giong"] = k["giong"]
+        for m in du["muc"]:
+            if m["loai"] == "sub" and m.get("tieng"):
+                m["doc_lai"] = True
 
 
 # =============================== giọng đọc từng câu ===============================
@@ -395,44 +400,101 @@ def can_doc(du: dict) -> list:
     return [m for m in du["muc"] if m["loai"] == "sub" and m["chu"].strip() and (not m.get("tieng") or m.get("doc_lai"))]
 
 
-def doc_giong(v: dict, du: dict, S: dict, ids=None, log=print, buoc=None) -> int:
-    """Đọc giọng cho các câu chưa có giọng / vừa sửa chữ (hoặc đúng các câu trong ids). Trả về số câu bị lỗi."""
+KHOA_GIONG = {"vbee": ("vbee_voice", "vbee_speed"), "eleven": ("eleven_voice", "eleven_speed"),
+              "mien_phi": ("free_voice", "free_speed"), "omnivoice": ("omni_giong", "omni_speed")}
+
+
+def giong_chung(S: dict) -> dict:
+    """Giọng đang cài ở tab «Giọng & phụ đề»: {eng, ma, toc}."""
+    from core import giong_cua_toi, vbee
+    e = S.get("edit_voice_engine") or "vbee"
+    e = e if e in KHOA_GIONG else "vbee"
+    ma, toc = (S.get(k) for k in KHOA_GIONG[e])
+    return {"eng": e, "ma": ma or {"vbee": vbee.DEFAULT_VOICE, "mien_phi": "vi-VN-HoaiMyNeural"}.get(e, ""),
+            "toc": float(toc or {"vbee": vbee.DEFAULT_SPEED, "mien_phi": 1.2,
+                                 "omnivoice": giong_cua_toi.TOC_DO_MAC_DINH}.get(e, 1.0))}
+
+
+def S_giong(S: dict, g: dict) -> dict:
+    """Cài đặt với giọng riêng của video (g rỗng = giọng chung)."""
+    if not g or g.get("eng") not in KHOA_GIONG:
+        return dict(S)
+    ma, toc = KHOA_GIONG[g["eng"]]
+    return {**S, "edit_voice_engine": g["eng"], ma: g.get("ma") or S.get(ma), toc: float(g.get("toc") or 1)}
+
+
+def ds_giong(S: dict) -> list:
+    """Mọi giọng máy này dùng được, để chọn trong màn hình edit: [{nhom, eng, ma, ten}]."""
+    from core import elevenlabs, giong, giong_cua_toi, vbee
+    ra = []
+    if all(vbee.keys(S)):
+        quen = {**vbee.VOICES, **(S.get("vbee_voices_extra") or {})}
+        ra += [{"nhom": "Vbee hay dùng", "eng": "vbee", "ma": k, "ten": x} for k, x in quen.items()]
+        ra += [{"nhom": "Vbee, tất cả giọng Việt", "eng": "vbee", "ma": k, "ten": x}
+               for k, x in sorted(vbee.danh_sach_giong().items(), key=lambda x: x[1]) if k not in quen]
+    if elevenlabs.key(S):
+        try:
+            ra += [{"nhom": "ElevenLabs", "eng": "eleven", "ma": k, "ten": x}
+                   for k, x in elevenlabs.danh_sach_giong(elevenlabs.key(S)).items()]
+        except Exception:
+            pass
+    if not giong_cua_toi.kiem_tra(S):
+        ra.append({"nhom": "Giọng của tôi", "eng": "omnivoice", "ma": S.get("omni_giong") or "",
+                   "ten": giong_cua_toi.thu_muc_giong(S).name})
+    ra += [{"nhom": "Miễn phí", "eng": "mien_phi", "ma": k, "ten": x} for k, x in giong.FREE_VOICES.items()]
+    g = giong_chung(S)
+    if not any(x["eng"] == g["eng"] and x["ma"] == g["ma"] for x in ra):
+        ra.insert(0, {"nhom": "Đang cài chung", "eng": g["eng"], "ma": g["ma"], "ten": g["ma"] or g["eng"]})
+    return ra
+
+
+def nghe_thu(S: dict, g: dict) -> Path:
+    """Đọc thử 1 câu bằng giọng g. Đã đọc rồi thì dùng lại file cũ, khỏi tốn ký tự."""
     from core import edit_video
-    S2 = reup._S_giong(S)
+    ten = re.sub(r"[^\w-]", "_", f"{g['eng']}_{g.get('ma') or ''}_{g.get('toc')}")[:120]
+    f = reup.REUP_DIR / "nghe_thu" / f"{ten}.mp3"
+    if not f.exists() or f.stat().st_size < 500:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        edit_video.tao_giong("Dạ em chào bác, mùa mưa này bác nhớ bón phân cho cà phê đúng cách nha.", f,
+                             {**S_giong(S, g), "_free_thu": 3}, log=lambda x: None)
+    return f
+
+
+def doc_giong(v: dict, du: dict, S: dict, ids=None, log=print, buoc=None, du_phong=True) -> dict:
+    """Đọc giọng (nhiều câu cùng lúc) cho các câu chưa có giọng / vừa sửa chữ, hoặc đúng các câu trong ids.
+    Câu nào xong ghi vào dự án ngay, buoc(xong, tổng) để bên gọi lưu lại. Trả về {id câu: lỗi}."""
     gd = reup.VIEC_DIR / str(v["id"]) / "giong_edit"
     gd.mkdir(parents=True, exist_ok=True)
     ds = [m for m in du["muc"] if m["loai"] == "sub" and m["id"] in ids and m["chu"].strip()] if ids else can_doc(du)
-    moi_het = len(ds) and not any(m.get("tieng") for m in du["muc"] if m["loai"] == "sub")
-    loi = 0
-    for i, m in enumerate(ds):
-        if buoc:
-            buoc(i, len(ds))
-        f = gd / f"{m['id']}_{_id()}.mp3"
-        for lan in range(2):
-            try:
-                edit_video.tao_giong(m["chu"].strip(), f, S2, log=lambda x: None)
-                break
-            except Exception as e:
-                if lan == 0 and S2.get("edit_voice_engine") != "mien_phi":
-                    log(f"   !! Giọng đã chọn lỗi ({str(e)[:160]}). Chuyển sang giọng miễn phí.")
-                    S2["edit_voice_engine"] = "mien_phi"
-        dai = len(reup._pcm(f)) / 24000 if f.exists() and f.stat().st_size > 500 else 0
+    theo, tep = {m["id"]: m for m in ds}, {m["id"]: gd / f"{m['id']}_{_id()}.mp3" for m in ds}
+    moc = sorted(m["bd"] for m in du["muc"] if m["loai"] == "sub")
+    cam = {}
+
+    def xong(k, i, n):
+        m, dai = theo[k], len(reup._pcm(tep[k])) / 24000
         if dai < 0.1:
-            loi += 1
-            log(f"   !! Câu «{m['chu'][:30]}» không tạo được giọng, chỉ hiện phụ đề.")
-            if loi > max(2, len(ds) // 3):
-                raise RuntimeError("Giọng đọc lỗi quá nhiều câu, thử lại sau hoặc đổi giọng khác.")
-            continue
-        m["tieng"], m["dai"] = f.name, round(dai, 2)
+            cam[k] = "file giọng không có tiếng"
+            return
+        m["tieng"], m["dai"] = tep[k].name, round(dai, 2)
         m.pop("doc_lai", None)
-        if not moi_het:  # đọc lại lẻ vài câu: giữ chỗ bác đã xếp, chỉ chỉnh độ dài câu đó
-            sau = min([x["bd"] for x in du["muc"] if x["loai"] == "sub" and x["bd"] > m["bd"]] or [m["bd"] + dai + 1])
-            m["toc"] = round(min(1.4, max(1.0, dai / max(0.3, sau - m["bd"]))), 3)
-            m["kt"] = round(m["bd"] + dai / m["toc"], 2)
-        if (i + 1) % 5 == 0:
-            log(f"   lồng tiếng {i + 1}/{len(ds)} câu")
-    if moi_het:
-        _sap_giong(du)
+        sau = min([x for x in moc if x > m["bd"] + 0.01] or [m["bd"] + dai + 1])
+        m["toc"] = round(min(1.4, max(1.0, dai / max(0.3, sau - m["bd"]))), 3)
+        m["kt"] = round(m["bd"] + dai / m["toc"], 2)
+        if i % 5 == 0:
+            log(f"   lồng tiếng {i}/{n} câu")
+        if buoc:
+            buoc(i, n)
+    loi = {**reup.doc_loat([(m["id"], m["chu"].strip(), tep[m["id"]]) for m in ds], S_giong(S, du.get("giong")), log, xong,
+                           du_phong), **cam}
+    con = 0.0
+    for m in sorted((m for m in du["muc"] if m["loai"] == "sub" and m.get("tieng")), key=lambda m: m["bd"]):
+        if m["bd"] < con:  # câu trước đọc lấn sang: đẩy câu này lùi lại, 2 giọng không đè nhau
+            m["bd"], m["kt"] = round(con, 2), round(con + m["kt"] - m["bd"], 2)
+        con = m["kt"] + 0.03
+    for k, x in loi.items():
+        log(f"   !! Câu «{theo[k]['chu'][:30]}» không tạo được giọng ({x[:120]}), chỉ hiện phụ đề.")
+    if du_phong and len(loi) > max(2, len(ds) // 3):
+        raise RuntimeError("Giọng đọc lỗi quá nhiều câu, thử lại sau hoặc đổi giọng khác.")
     return loi
 
 

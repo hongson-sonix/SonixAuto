@@ -11,6 +11,7 @@ const phuongTien = {}, tieng = {}, phien = id8();
 
 /* ---------- nói chuyện với app ---------- */
 function goiApp(viec, them) { clearTimeout(hen); gui("streamlit:setComponentValue", {value: {n: phien + (++so), viec, id: A.id, du_an: D, ten_video: A.ten, ...them}, dataType: "json"}); }
+let ngheN = "";
 function choApp(chu) { dung(); $("#che_chu").textContent = chu; $("#che").style.display = "flex"; }
 function daDoi(nhe) {
   caVideo();
@@ -25,12 +26,12 @@ function quayLai(tu, sang) { if (!tu.length) return; sang.push(JSON.stringify(D)
 window.addEventListener("message", e => {
   if (e.data.type !== "streamlit:render") return;
   const a = e.data.args; if (!a || !a.du_an) return;
-  nhanXong(a.nhan); if (a.bao) baoNho(a.bao);
+  nhanXong(a.nhan); if (a.nghe && a.nghe.n !== ngheN) { ngheN = a.nghe.n; if (ngheN.startsWith(phien)) ngheThu(a.nghe.url); } if (a.bao) baoNho(a.bao);
   const khac = !A || a.id !== A.id, moi = khac || a.ban !== ban; A = a;
   if (khac) { v.src = a.url.proxy; goc.src = a.url.proxy; lui = []; toi = []; t = 0; chon = null; }
   if (moi) {
     if (!khac) nho();
-    ban = a.ban; D = a.du_an; D.muc.forEach(m => { m.mo == null && m.loai !== "sub" && (m.mo = 1); }); caVideo();
+    ban = a.ban; D = a.du_an; [D.phu_de, ...D.muc].forEach(m => { if (PHONG_THAY[m.font]) m.font = PHONG_THAY[m.font]; }); D.muc.forEach(m => { m.mo == null && m.loai !== "sub" && (m.mo = 1); }); caVideo();
     $("#che").style.display = "none"; if (chon && !tim(chon)) chon = null;
     Promise.all(PHONG.map(f => document.fonts.load(`800 40px "${f}"`, "ấ").catch(() => 0))).then(veHet); veHet();
   } else if (tab !== "chu") veTrai();
@@ -264,8 +265,7 @@ function veTrai() {
       ...HINH.map(([ten, h, w, cao, mau]) => el("button", {className: "o", onclick: () => them([HK(h, 0.5, 0.4, w, cao, mau)], ten)}, anhMau([HK(h, 0.5, 0.4, w, cao, mau)]), el("span", {textContent: ten})))));
   } else if (tab === "nhac") veNhac(nd);
   else {
-    nd.append(el("p", {className: "ghi", textContent: "Chỉnh 1 video mẫu theo ý, bấm «Lưu cài đặt sẵn», đặt tên. Video khác chỉ cần chọn tên đó. Bấm vào tên để đổi."}),
-      el("button", {className: "tim", style: "width:100%;margin-bottom:10px", textContent: "Lưu cài đặt sẵn", onclick: moHop}),
+    nd.append(el("p", {className: "ghi", textContent: "Chỉnh 1 video mẫu theo ý, bấm nút tím «Lưu cài đặt sẵn» ở góc trên, đặt tên. Video khác chỉ cần chọn tên đó. Bấm vào tên để đổi."}),
       el("div", {className: "kh"}, el("b", {textContent: "Mặc định (che mờ + phụ đề)"}), el("div", {className: "d"}, el("button", {textContent: "Dùng", onclick: () => { choApp("Đang đổi về mặc định..."); goiApp("ap_khuon", {ten: ""}); }}))));
     (A.khuon || []).forEach(k => { const o = el("input", {type: "text", value: k, maxLength: 60, title: "Gõ tên mới rồi Enter", onkeydown: e => { if (e.key === "Enter") o.blur(); }, onchange: () => { const m = o.value.trim(); if (!m) { o.value = k; return; } goiApp("doi_ten_khuon", {ten: k, moi: m}); }});
       nd.append(el("div", {className: "kh"}, o, el("div", {className: "d"}, el("button", {textContent: "Dùng", onclick: () => { choApp("Đang áp cài đặt..."); goiApp("ap_khuon", {ten: k}); }}), el("button", {textContent: "Xóa", onclick: e => haiLan(e.target, () => goiApp("xoa_khuon", {ten: k}))})))); });
@@ -322,24 +322,36 @@ function danhDauCau(cuon) {
   document.querySelectorAll(".cau").forEach(e => { const on = e.dataset.id === i; e.classList.toggle("on", on); if (on && i !== dauCu && !e.contains(document.activeElement)) { const p = $("#pn"), a = e.offsetTop - p.offsetTop; if (a < p.scrollTop || a + e.offsetHeight > p.scrollTop + p.clientHeight) p.scrollTop = a - p.clientHeight / 3; } }); dauCu = i;
 }
 function docCau(ids) { choApp("Đang đọc giọng..."); goiApp("doc_giong", {ids}); }
+/* Giọng đọc của video này (chưa chọn = giọng chung ở tab Giọng & phụ đề). Đổi giọng thì các câu chờ đọc lại. */
+const giongDang = () => D.giong || A.giong_chung;
+function doiGiong(g) { nho(); D.giong = g; D.muc.forEach(m => { if (m.loai === "sub" && m.tieng) m.doc_lai = true; }); daDoi(); }
+function thanhGiong() {
+  const g = giongDang(), ds = A.ds_giong || [], i0 = ds.findIndex(x => x.eng === g.eng && x.ma === g.ma), nhomG = [...new Set(ds.map(x => x.nhom))], tocs = [...new Set([0.8, 0.9, 1, 1.05, 1.1, 1.2, 1.3, 1.4, g.toc])].sort((a, b) => a - b).filter(x => g.eng !== "eleven" || x <= 1.2);
+  return el("div", {className: "giong"}, el("div", {className: "d"}, el("b", {textContent: "Giọng đọc"}),
+    el("select", {id: "s_giong", title: "Giọng đọc của video này", onchange: e => { const x = ds[e.target.value]; doiGiong({eng: x.eng, ma: x.ma, toc: x.eng === g.eng ? g.toc : {mien_phi: 1.2, vbee: 1.05}[x.eng] || 1}); }}, ...(i0 < 0 ? [el("option", {value: -1, textContent: g.ma || g.eng, selected: true})] : []), ...nhomG.map(t => el("optgroup", {label: t}, ...ds.map((x, i) => x.nhom === t ? el("option", {value: i, textContent: x.ten, selected: i === i0}) : null)))),
+    el("select", {id: "s_toc", title: "Tốc độ đọc", onchange: e => doiGiong({...g, toc: +e.target.value})}, ...tocs.map(x => el("option", {value: x, textContent: x + "x", selected: x === g.toc}))),
+    el("button", {id: "b_nghe", textContent: "▶ Nghe thử", onclick: () => { choApp("Đang đọc thử..."); goiApp("nghe_thu", {giong: g}); }})));
+}
+function vaGiong() { const o = $(".giong"); if (o) o.replaceWith(thanhGiong()); }
 function vePhuDe(p) {
   const ds = cauDs(), ky = "s" + ds.map(m => m.id).join();
   if (p.dataset.ky !== ky) {
     p.innerHTML = ""; p.dataset.ky = ky; dauCu = "";
+    p.append(thanhGiong());
     if (!ds.length) p.append(el("p", {className: "ghi", textContent: "Video này không còn câu phụ đề nào."}));
     ds.forEach((m0, i) => { const id = m0.id, m = () => tim(id);
       const o = el("textarea", {rows: 1, value: m0.chu, spellcheck: false, onfocus: () => { if (dangChay) dung(); chon = id; if (!dangHien(m())) denGiay(m().bd + 0.01); veTimeline(); veKhung(); danhDauCau(); },
-        oninput: () => { gianO(o); if (m().chu !== o.value) { m().doc_lai = true; doi(m(), "chu", o.value, true); vaCau(); } },
+        oninput: () => { gianO(o); if (m().chu !== o.value) { m().doc_lai = true; doi(m(), "chu", o.value, true); vaCau(); vaGiong(); } },
         onkeydown: e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); const s = o.closest(".cau").nextElementSibling; s && s.querySelector("textarea") ? s.querySelector("textarea").focus() : o.blur(); } else if (e.key === "Escape") o.blur(); }});
       p.append(el("div", {className: "cau", "data-id": id, onclick: e => { if (e.target.closest("button,textarea")) return; denGiay(m().bd + 0.01); chonMuc(id); }}, el("i", {textContent: i + 1}), el("div", {}, o, el("small", {})),
         el("div", {className: "n"}, el("button", {className: "doc", title: "Đọc lại giọng câu này theo chữ đang có", textContent: "Đọc lại", onclick: () => docCau([id])}), el("button", {title: "Xóa câu này (Ctrl+Z để lấy lại)", textContent: "✕", onclick: () => { chon = id; xoa(); }}))));
     });
   }
-  vaCau(); danhDauCau();
+  vaGiong(); vaCau(); danhDauCau();
 }
 function vaCau() {
   document.querySelectorAll(".cau").forEach(e => { const m = tim(e.dataset.id), o = e.querySelector("textarea"); if (!m) return; if (o !== document.activeElement && o.value !== m.chu) o.value = m.chu; if (o !== document.activeElement) gianO(o);
-    const thieu = !m.tieng || m.doc_lai; e.querySelector("small").replaceChildren(`${fmt(m.bd)} → ${fmt(m.kt)}`, ...(thieu ? [" · ", el("b", {textContent: m.tieng ? "chữ đã sửa, cần đọc lại" : "chưa có giọng"})] : [])); const b = e.querySelector(".doc"); b.className = "doc" + (thieu ? " cam" : ""); b.textContent = m.tieng ? "Đọc lại" : "Tạo giọng"; });
+    const thieu = !m.tieng || m.doc_lai; e.querySelector("small").replaceChildren(`${fmt(m.bd)} → ${fmt(m.kt)}`, ...(thieu ? [" · ", el("b", {textContent: m.tieng ? "cần đọc lại" : "chưa có giọng"})] : [])); const b = e.querySelector(".doc"); b.className = "doc" + (thieu ? " cam" : ""); b.textContent = m.tieng ? "Đọc lại" : "Tạo giọng"; });
 }
 
 /* ---------- cột phải: chỉnh thành phần đang chọn ---------- */
@@ -463,7 +475,7 @@ function veHet() { if (!D) return; coKhung(); veTrai(); vePhai(); veTimeline(); 
 $("#b_chay").onclick = () => dangChay ? dung() : chay(); $("#b_dau").onclick = () => denGiay(0);
 $("#b_cat").onclick = cat; $("#b_xoa").onclick = xoa; $("#b_nhan").onclick = nhanDoi; $("#b_len").onclick = () => doiLop(-1); $("#b_xuong").onclick = () => doiLop(1);
 $("#b_lui").onclick = () => quayLai(lui, toi); $("#b_toi").onclick = () => quayLai(toi, lui); $("#r_zoom").oninput = veTimeline;
-$("#b_giong").onclick = () => { choApp("Đang tạo giọng đọc, mỗi câu khoảng 2-4 giây..."); goiApp("doc_giong"); };
+$("#b_giong").onclick = () => { choApp("Đang tạo giọng, đọc nhiều câu cùng lúc..."); goiApp("doc_giong"); };
 $("#b_luuk").onclick = moHop; $("#hop_huy").onclick = () => { $("#hop").style.display = "none"; }; $("#hop_luu").onclick = luuHop; $("#hop_ten").oninput = tenHop;
 $("#hop_ten").onkeydown = e => { if (e.key === "Enter") luuHop(); else if (e.key === "Escape") $("#hop").style.display = "none"; };
 $("#ten").oninput = e => { if (e.target.value.trim()) { A.ten = e.target.value.trim(); veKhung(); daDoi(true); } }; $("#ten").onkeydown = e => { if (e.key === "Enter") e.target.blur(); }; $("#ten").onblur = e => { e.target.value = A.ten; };
