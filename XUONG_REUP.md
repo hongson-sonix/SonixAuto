@@ -43,6 +43,9 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
      Lớp nằm trên trong timeline thì đè lên lớp dưới. Riêng hàng "Video gốc" luôn là nền dưới cùng.
    - Cắt bỏ một đoạn video: các phần sau tự dồn lên, câu phụ đề nằm trong đoạn đó bị xóa theo.
    - Kho ảnh / video nhân vật / nhạc ở `data/reup/kho`, dùng chung mọi video. Nhân vật nền xanh được tự xóa nền.
+   - Video nhân vật: bấm vào video, chọn **Tách người khỏi nền** (`core/tach_nguoi.py`, AI RobustVideoMatting chạy CPU
+     trong máy, mô hình 15 MB tự tải lần đầu, giấy phép GPL-3.0). Quay nền nào cũng được. Kết quả giữ trong kho
+     (`<mã>_tach.webm`), đã cắt sát người. Xóa nền theo màu chỉ để cho phông xanh.
    - Giọng đọc: chọn giọng + tốc độ ngay đầu danh sách phụ đề, có Nghe thử (đọc rồi thì dùng lại file, không tốn
      ký tự). Giọng này riêng cho video đó và được lưu trong cài đặt sẵn; chưa chọn thì theo tab Giọng & phụ đề.
      Đổi giọng xong bấm **Tạo giọng**. Trong màn hình edit, câu lỗi thì báo lý do, không tự đổi sang giọng khác.

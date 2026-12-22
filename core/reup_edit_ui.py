@@ -93,7 +93,7 @@ def _khung(S, vid, giao):
         ds_giong=_ds_giong(S), giong_chung=reup_edit.giong_chung(S), nghe=ss.get("ru_e_nghe"), key=f"ru_tr_{vid}", default=None,
         url={"proxy": _url(td / "proxy.mp4"), "strip": _url(td / "strip.jpg"), "strip_n": cb["strip_n"],
              "giong": {f.name: _url(f) for f in sorted((td / "giong_edit").glob("*.mp3"))},
-             "kho": {x["tep"]: _url(reup_edit.KHO / x["tep"]) for x in kho}})
+             "kho": {t: _url(reup_edit.KHO / t) for x in kho for t in (x["tep"], x.get("tach")) if t}})
     if not gia or gia.get("n") == ss.get("ru_e_n") or str(gia.get("id")) != str(vid):
         return
     ss["ru_e_n"] = gia["n"]
@@ -126,6 +126,10 @@ def _khung(S, vid, giao):
             if loi:
                 ss["ru_e_bao"] = (f"{len(loi)} câu chưa đọc được ({next(iter(loi.values()))[:130]}). "
                                   "Bấm Tạo giọng lần nữa hoặc chọn giọng khác.")
+        elif viec == "tach_nguoi":
+            tt = st.progress(0.0, "Đang chuẩn bị...")
+            reup_edit.tach_nguoi(du, gia["muc"], bool(gia["bat"]),
+                                 lambda i, n: tt.progress(i / n, f"Đã tách {i * 100 // n}%"))
         elif viec == "nghe_thu":
             f = reup_edit.nghe_thu(S, gia["giong"])
             ss["ru_e_nghe"] = {"n": gia["n"], "url": _url(f)}

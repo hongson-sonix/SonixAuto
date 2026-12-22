@@ -130,8 +130,40 @@ def them_kho(ten: str, du_lieu: bytes) -> dict:
 def xoa_kho(tep: str):
     ds = ds_kho()
     if any(x["tep"] == tep for x in ds):
+        for x in ds:
+            if x["tep"] == tep and x.get("tach"):
+                (KHO / x["tach"]).unlink(missing_ok=True)
         _ghi_kho([x for x in ds if x["tep"] != tep])
         (KHO / tep).unlink(missing_ok=True)
+
+
+def tach_nguoi(du: dict, id_muc: str, bat: bool, buoc=None):
+    """Bật / tắt «Tách người (AI)» cho 1 video trong dự án. Lần đầu AI làm rồi giữ trong kho, lần sau bật là có ngay.
+    Bản tách đã cắt sát người nên đổi luôn cỡ + vị trí khung, người vẫn đứng đúng chỗ cũ."""
+    from core import tach_nguoi as ai
+    m = next((m for m in du["muc"] if m["id"] == id_muc and m["loai"] == "vid"), None)
+    x = next((x for x in ds_kho() if m and x["tep"] == m["tep"]), None)
+    if not x or bool(m.get("tach")) == bat:
+        return
+    if bat and not (x.get("tach") and (KHO / x["tach"]).exists()):
+        ten = f"{Path(x['tep']).stem}_tach.webm"
+        hop = ai.tach(KHO / x["tep"], KHO / ten, buoc)
+        x.update(tach=ten, tach_hop=hop, tach_tl=x["tl"] * hop[2] / hop[3])
+        _ghi_kho([x if y["tep"] == x["tep"] else y for y in ds_kho()])
+    hx, hy, hw, hh = x["tach_hop"]
+    rong = m["w"] if bat else m["w"] / hw  # bề rộng cả khung video gốc
+    cao = rong * du["W"] / x["tl"] / du["H"]
+    dx, dy = (hx + hw / 2 - 0.5) * rong * (-1 if m.get("lat") else 1), (hy + hh / 2 - 0.5) * cao
+    d = 1 if bat else -1
+    m["x"], m["y"] = round(m["x"] + d * dx, 4), round(m["y"] + d * dy, 4)
+    m["w"], m["tl"], m["tach"] = round(rong * hw if bat else rong, 4), x["tach_tl"] if bat else x["tl"], bat
+    if bat:
+        m["xoa_nen"] = None
+
+
+def _tep_vid(m: dict) -> Path:
+    x = next((x for x in ds_kho() if x["tep"] == m["tep"]), {}) if m.get("tach") else {}
+    return KHO / (x.get("tach") or m["tep"])
 
 
 # =============================== dự án edit ===============================
@@ -696,7 +728,7 @@ def xuat(viec: dict, thu_muc: Path, S: dict, log=print) -> Path:
             f.append(f"[{cur}]split[a{z}][b{z}];[b{z}]crop={ww}:{hh}:{X}:{Y},boxblur=luma_radius={r}:luma_power=3:"
                      f"chroma_radius={rc}:chroma_power=3[m{z}];[a{z}][m{z}]overlay={X}:{Y}:{bat}[c{z}]")
         elif m["loai"] == "vid":
-            tep = KHO / m["tep"]
+            tep = _tep_vid(m)
             if not tep.exists():
                 continue
             w = max(4, int(m["w"] * W) // 2 * 2)
