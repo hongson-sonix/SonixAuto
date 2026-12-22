@@ -2,7 +2,7 @@
 :root{--n0:#101012;--n1:#1b1b1e;--n2:#2a2a2f;--v:#38383f;--c:#ececf0;--m:#a0a0aa;--x:#14c3b2;--p:clamp(290px,29vw,430px)}
 html,body{margin:0;background:transparent;color:var(--c);font:13px "Segoe UI",Arial,sans-serif;overflow:hidden;user-select:none}
 #app.ngang{--p:42vw}#app.vuong{--p:34vw}
-#app{position:relative;height:100vh;display:grid;grid-template:46px minmax(0,1fr) clamp(210px,34vh,300px)/minmax(230px,.8fr) minmax(290px,1fr) var(--p);grid-template-areas:"dau dau dau" "trai phai giua" "duoi duoi giua";gap:4px;background:var(--n0);overflow:hidden}
+#app{position:relative;height:100vh;display:grid;grid-template:46px minmax(0,1fr) var(--f,clamp(210px,34vh,300px))/var(--a,minmax(230px,.8fr)) minmax(240px,1fr) var(--p);grid-template-areas:"dau dau dau" "trai phai giua" "duoi duoi giua";gap:4px;background:var(--n0);overflow:hidden}
 button,select,input,textarea{font:inherit;color:inherit}
 button{background:var(--n2);border:1px solid var(--v);border-radius:8px;padding:6px 11px;cursor:pointer;white-space:nowrap}
 button:hover:not(:disabled){border-color:var(--x)}button:disabled{opacity:.35;cursor:default}
@@ -21,7 +21,7 @@ header{grid-area:dau;display:flex;gap:8px;align-items:center;padding:0 10px;back
 #nd{padding:10px;overflow-y:auto;flex:1;min-height:0}
 #giua{grid-area:giua;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--n1)}
 #khung{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px}#cv{background:#000;touch-action:none}
-#dk{display:flex;gap:6px;align-items:center;padding:6px 10px;border-top:1px solid var(--v)}#dk button{border:0;background:none;font-size:17px;padding:3px 10px}#dk button:hover{color:var(--x)}#gio{flex:1;color:var(--x);font-variant-numeric:tabular-nums}
+#dk{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center;padding:8px 12px 12px;border-top:1px solid var(--v)}#dk button{border:0;background:none;font-size:17px;padding:3px 10px}#dk button:hover{color:var(--x)}#thanh{flex:1 0 100%;width:100%;margin:0;height:20px;accent-color:var(--x);cursor:pointer}#gio{flex:1;color:var(--x);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
 .luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
 .o{background:var(--n2);border:1px solid var(--v);border-radius:10px;overflow:hidden;cursor:pointer;padding:0;display:flex;flex-direction:column;position:relative;text-align:center;white-space:normal}
 .o:hover{border-color:var(--x)}.o canvas,.o img,.o video{width:100%;height:78px;object-fit:contain;display:block;background:repeating-conic-gradient(#303036 0 25%,#26262b 0 50%) 0 0/16px 16px}
@@ -70,3 +70,7 @@ footer{grid-area:duoi;min-width:0;background:var(--n1);display:flex;flex-directi
 .kh .d{margin:6px 0 0}.kh .d button{flex:1}
 .giong{position:sticky;top:-12px;z-index:4;background:var(--n1);padding:12px 0 9px;margin:-12px 0 6px;border-bottom:1px solid var(--v)}.giong .d{margin:0;gap:7px}.giong b{white-space:nowrap}.giong #s_giong{flex:1}.giong #s_toc{flex:none;width:74px}
 select option,select optgroup{background:var(--n1);color:var(--c)}
+.keo{z-index:8;touch-action:none;position:relative}.keo::after{content:"";position:absolute;background:#73737f;border-radius:3px;transition:background .12s}.keo:hover::after,.keo.on::after{background:var(--x)}
+#k1,#k2{width:12px;cursor:col-resize}#k1{grid-area:trai;justify-self:end;margin-right:-8px}#k2{grid-area:giua;justify-self:start;margin-left:-8px}#k1::after,#k2::after{left:4px;width:4px;top:calc(50% - 30px);height:60px}
+#k3{grid-area:duoi;align-self:start;height:12px;margin-top:-8px;cursor:row-resize}#k3::after{top:4px;height:4px;left:calc(50% - 30px);width:60px}
+#trai{container-type:inline-size}@container(max-width:290px){#tabs button{font-size:0;padding:9px 1px 11px}}

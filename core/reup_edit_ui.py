@@ -90,7 +90,8 @@ def _khung(S, vid, giao):
     gia = _trinh_edit(
         id=str(vid), ten=v.get("ten", ""), ban=ss["ru_e_ban"], du_an=v["edit"], goc_dai=v["edit"]["goc_dai"], kho=kho,
         khuon=reup_edit.ds_khuon(), nhac_may=ss["ru_e_nhac"], nhan=ss.get("ru_e_nhan"), bao=ss.pop("ru_e_bao", ""),
-        ds_giong=_ds_giong(S), giong_chung=reup_edit.giong_chung(S), nghe=ss.get("ru_e_nghe"), key=f"ru_tr_{vid}", default=None,
+        ds_giong=_ds_giong(S), giong_chung=reup_edit.giong_chung(S), nghe=ss.get("ru_e_nghe"),
+        bo_cuc=S.get("reup_edit_bo_cuc") or {}, key=f"ru_tr_{vid}", default=None,
         url={"proxy": _url(td / "proxy.mp4"), "strip": _url(td / "strip.jpg"), "strip_n": cb["strip_n"],
              "giong": {f.name: _url(f) for f in sorted((td / "giong_edit").glob("*.mp3"))},
              "kho": {t: _url(reup_edit.KHO / t) for x in kho for t in (x["tep"], x.get("tach")) if t}})
@@ -103,6 +104,9 @@ def _khung(S, vid, giao):
     if (gia.get("ten_video") or "").strip():
         v["ten"] = gia["ten_video"].strip()[:120]
     reup.ghi_viec(v)
+    if isinstance(gia.get("bo_cuc"), dict):  # bác vừa kéo chỉnh cỡ các ô: nhớ cho mọi video
+        S["reup_edit_bo_cuc"] = gia["bo_cuc"]
+        save_settings(S)
     if viec == "luu":
         return
     if viec == "dong":

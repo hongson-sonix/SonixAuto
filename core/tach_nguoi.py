@@ -2,8 +2,10 @@
 
 Mô hình 15 MB tự tải 1 lần về data/models. Kết quả: WebM nền trong suốt, đã cắt sát người.
 """
+import ctypes
 import hashlib
 import subprocess
+import sys
 import threading
 import urllib.request
 from pathlib import Path
@@ -33,13 +35,30 @@ def _tai_mo_hinh() -> Path:
     return MO_HINH
 
 
+def _het_toc():
+    """Windows hạ tốc tiến trình chạy ngầm (đẩy sang nhân CPU yếu): AI chậm hơn chục lần. Tắt cho tiến trình này."""
+    if sys.platform != "win32":
+        return
+    try:
+        k = ctypes.WinDLL("kernel32")
+        k.GetCurrentProcess.restype = ctypes.c_void_p
+        t = (ctypes.c_ulong * 3)(1, 1, 0)  # PROCESS_POWER_THROTTLING_STATE: bản 1, tốc độ chạy, tắt
+        k.SetProcessInformation(ctypes.c_void_p(k.GetCurrentProcess()), 4, ctypes.byref(t), ctypes.sizeof(t))
+    except Exception:
+        pass
+
+
 def tach(vao, ra, buoc=None) -> list:
     """Tách người trong video `vao`, ghi WebM trong suốt ra `ra`. buoc(xong, tổng) để báo tiến độ.
     Trả về khung người [x, y, rộng, cao] theo tỉ lệ video gốc."""
     import numpy as np
     import onnxruntime as ort
     vao, ra = Path(vao), Path(ra)
-    s = ort.InferenceSession(str(_tai_mo_hinh()), providers=["CPUExecutionProvider"])
+    _het_toc()
+    cai = ort.SessionOptions()
+    cai.add_session_config_entry("session.set_denormal_as_zero", "1")
+    cai.add_session_config_entry("session.intra_op.allow_spinning", "0")  # không giành CPU của app khác
+    s = ort.InferenceSession(str(_tai_mo_hinh()), cai, providers=["CPUExecutionProvider"])
     i = probe(str(vao))
     k = min(1.0, 720 / min(i["width"], i["height"]))
     W, H = (max(2, int(i[x] * k) // 2 * 2) for x in ("width", "height"))

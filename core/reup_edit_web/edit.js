@@ -28,6 +28,7 @@ window.addEventListener("message", e => {
   const a = e.data.args; if (!a || !a.du_an) return;
   nhanXong(a.nhan); if (a.nghe && a.nghe.n !== ngheN) { ngheN = a.nghe.n; if (ngheN.startsWith(phien)) ngheThu(a.nghe.url); } if (a.bao) baoNho(a.bao);
   const khac = !A || a.id !== A.id, moi = khac || a.ban !== ban; A = a;
+  if (!boCuc) { boCuc = {...a.bo_cuc}; datBoCuc(); }
   if (khac) { v.src = a.url.proxy; goc.src = a.url.proxy; lui = []; toi = []; t = 0; chon = null; }
   if (moi) {
     if (!khac) nho();
@@ -165,7 +166,7 @@ function veKhung() {
   cx.strokeStyle = "#22d3ee"; cx.lineWidth = 2;
   if (keo && canhGiua.x) { cx.beginPath(); cx.moveTo(W / 2, 0); cx.lineTo(W / 2, H); cx.stroke(); }
   if (keo && canhGiua.y) { cx.beginPath(); cx.moveTo(0, H / 2); cx.lineTo(W, H / 2); cx.stroke(); }
-  $("#gio").textContent = `${fmt(t)} / ${fmt(tong())}`;
+  $("#gio").textContent = `${fmt(t)} / ${fmt(tong())}`; $("#thanh").value = Math.round(t / Math.max(0.1, tong()) * 1000);
 }
 
 function gocKeo(b, n) { const g = b.goc * Math.PI / 180; return {x: kep(b.x + b.w / 2 * Math.cos(g) - b.h / 2 * Math.sin(g), 10 * n, cv.width - 10 * n), y: kep(b.y + b.w / 2 * Math.sin(g) + b.h / 2 * Math.cos(g), 10 * n, cv.height - 10 * n)}; }  // nút phóng to, luôn nằm trong hình
@@ -494,5 +495,28 @@ addEventListener("keydown", e => {
   else if (k === "s" && !e.ctrlKey) cat(); else if (k === "delete" || k === "backspace") xoa(); else if (k === "arrowleft") denGiay(t - (e.shiftKey ? 1 : 1 / 30)); else if (k === "arrowright") denGiay(t + (e.shiftKey ? 1 : 1 / 30)); else co = false;
   if (co) { e.preventDefault(); if (e.target.blur) e.target.blur(); }
 });
+$("#thanh").oninput = e => denGiay(+e.target.value / 1000 * tong());
+/* ---------- kéo chỉnh cỡ các ô ---------- boCuc = tỉ lệ theo cửa sổ {a: ô trái, p: ô xem video, f: timeline}; nhớ cho mọi video */
+let boCuc = null;
+function datBoCuc() {
+  const o = $("#app"), R = o.clientWidth, C = o.clientHeight, b = boCuc || {}, st = o.style;
+  const p = b.p ? kep(b.p * R, 220, R - 480) : 0, pt_ = p || $("#giua").offsetWidth, a = b.a ? kep(b.a * R, 200, Math.max(200, R - pt_ - 268)) : 0;
+  p ? st.setProperty("--p", p + "px") : st.removeProperty("--p");
+  a ? st.setProperty("--a", a + "px") : st.removeProperty("--a");
+  b.f ? st.setProperty("--f", kep(b.f * C, 120, C - 250) + "px") : st.removeProperty("--f");
+}
+[["#k1", "a"], ["#k2", "p"], ["#k3", "f"]].forEach(([id, k]) => {
+  const n = $(id);
+  n.onpointerdown = e => { e.preventDefault(); n.setPointerCapture(e.pointerId); n.classList.add("on"); };
+  n.onpointermove = e => {
+    if (!n.classList.contains("on")) return;
+    const o = $("#app"), R = o.clientWidth, C = o.clientHeight;
+    boCuc = {...boCuc, [k]: k === "a" ? kep(e.clientX, 200, R - $("#giua").offsetWidth - 268) / R : k === "p" ? kep(R - e.clientX, 220, R - $("#trai").offsetWidth - 268) / R : kep(C - e.clientY, 120, C - 250) / C};
+    datBoCuc();
+  };
+  n.onpointerup = n.onpointercancel = () => { if (n.classList.contains("on")) { n.classList.remove("on"); goiApp("luu", {bo_cuc: boCuc}); } };
+  n.ondblclick = () => { boCuc = {...boCuc}; delete boCuc[k]; datBoCuc(); goiApp("luu", {bo_cuc: boCuc}); };
+});
+addEventListener("resize", datBoCuc);
 new ResizeObserver(() => { if (D) { coKhung(); veTimeline(); veKhung(); } }).observe($("#khung"));
 gui("streamlit:componentReady", {apiVersion: 1});
