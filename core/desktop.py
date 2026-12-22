@@ -179,6 +179,43 @@ def is_up(port=PORT) -> bool:
         return False
 
 
+UI_MARK = DATA_DIR / "giao_dien_bat.txt"  # lúc bật giao diện, để biết giao diện đang chạy có cũ hơn code không
+
+
+def ui_cu() -> bool:
+    """Giao diện đang chạy nền được bật TRƯỚC lần sửa code gần nhất (đóng cửa sổ không tắt giao diện)."""
+    try:
+        bat = float(UI_MARK.read_text())
+    except Exception:
+        return True
+    goc = Path(__file__).resolve().parent.parent
+    now = time.time()
+    return any(bat < f.stat().st_mtime <= now for f in [goc / "app.py", *(goc / "core").rglob("*.py")])
+
+
+def tat_ui(port=PORT) -> bool:
+    """Tắt đúng tiến trình giao diện (streamlit) của tool đang giữ cổng này. Bộ đăng và việc chạy nền vẫn chạy tiếp."""
+    if sys.platform != "win32":
+        return False
+    app = str(Path(__file__).resolve().parent.parent / "app.py").replace("'", "''")
+    ps = (f"$c=Get-NetTCPConnection -LocalPort {int(port)} -State Listen -ErrorAction SilentlyContinue | Select -First 1;"
+          "if($c){$p=Get-CimInstance Win32_Process -Filter \"ProcessId=$($c.OwningProcess)\";"
+          f"if($p.CommandLine -like '*streamlit*' -and $p.CommandLine.Contains('{app}'))"
+          "{Stop-Process -Id $p.ProcessId -Force; 'da tat'}}")
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=25,
+                           creationflags=no_window_flags())
+    except Exception:
+        return False
+    if "da tat" not in (r.stdout or ""):
+        return False
+    for _ in range(20):
+        if not is_up(port):
+            return True
+        time.sleep(0.25)
+    return False
+
+
 def stop_all():
     """Ghi cờ dừng cho bộ đăng tự động (nó tự thoát ở vòng kế tiếp)."""
     (DATA_DIR / "stop_runner.flag").write_text("stop", encoding="utf-8")

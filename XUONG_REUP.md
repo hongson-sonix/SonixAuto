@@ -65,6 +65,7 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
 | Đang làm video (dán link + "Lấy xong làm luôn") thì nút Tìm bị khóa | Việc lấy link làm luôn video trong cùng một việc, và nút Tìm bị khóa khi có bất kỳ việc Douyin nào chạy | Lấy link xong thì giao video cho việc Làm video riêng rồi kết thúc; nút Tìm chỉ khóa khi đang tìm; Chrome Douyin dùng chung theo lượt (khóa `data/reup/douyin.khoa`) |
 | Video lấy từ link bị treo ở bước "Tải video" (file 0 byte suốt 6 phút, 22/12) | Một link tải của Douyin đứng im và lệnh tải không tự bỏ cuộc dù đã đặt giới hạn chờ | Canh giờ cứng: quá 20 giây không nhận thêm dữ liệu thì bỏ, thử link khác (tối đa 12 link); bỏ link "dash" (hình và tiếng tách riêng, tải về sẽ mất tiếng) |
 | Đang làm 3 video thì không chọn thêm được | Nút bị khóa khi máy đang chạy | Video chọn thêm được xếp hàng, máy làm tiếp sau video đang chạy |
+| Chép code mới, đóng mở lại cửa sổ vẫn không thấy nút Edit video | Đóng cửa sổ thì giao diện vẫn chạy nền bằng code cũ | Mở app là so giờ: code mới hơn giao diện đang chạy thì tự tắt giao diện cũ và bật lại (`desktop.ui_cu`, `tat_ui`); bộ đăng không bị đụng tới |
 | Nghe tiếng trên video tiếng Việt bị treo vài phút | Ép ngôn ngữ là tiếng Trung | Để bộ nghe tự nhận ngôn ngữ (khoảng 5 giây) |
 
 **Lưu ý:** video dịch trước bản sửa này vẫn giữ bản dịch cũ. Bấm **Duyệt sub** rồi bấm **Làm lại từ đầu** để

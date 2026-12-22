@@ -326,7 +326,8 @@ def _hang_lam(S):
         st.rerun()
     st.markdown("<style>.st-key-ru_xuat_all button:not(:disabled){background:linear-gradient(90deg,#f59e0b,#ea580c);"
                 "color:#fff;border:none;font-weight:700}.st-key-ru_xuat_all button:not(:disabled):hover{"
-                "filter:brightness(1.1)}</style>", unsafe_allow_html=True)
+                "filter:brightness(1.1)}[class*='st-key-ru_ev_'] button{background:linear-gradient(90deg,#0d9488,#0ea5e9);"
+                "color:#fff;border:none;font-weight:700}</style>", unsafe_allow_html=True)
     if c[1].button(f"Lồng tiếng & xuất {len(sua)} video đã dịch", disabled=not sua, width="stretch",
                    icon=":material/record_voice_over:", key="ru_xuat_all",
                    help="Không xem lại, lồng tiếng và xuất luôn các video đã dịch xong."):

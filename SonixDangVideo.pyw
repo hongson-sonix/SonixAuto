@@ -42,16 +42,28 @@ def start_runner():
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+_BAT_LUC = 0.0
+
+
 def start_ui():
+    global _BAT_LUC
     if desktop.is_up():
         return True
+    if time.time() - _BAT_LUC < 40:  # vừa bật xong, đang chờ lên: không bật thêm cái thứ hai
+        return _cho_ui()
+    _BAT_LUC = time.time()
     S = load_settings()
     addr = "0.0.0.0" if S.get("lan_access") else "127.0.0.1"
     log = open(DATA_DIR / "logs" / "giao_dien.log", "a", encoding="utf-8")
+    desktop.UI_MARK.write_text(str(time.time()))
     subprocess.Popen([PY, "-m", "streamlit", "run", str(BASE / "app.py"), "--server.port", str(desktop.PORT),
                       "--server.address", addr, "--server.headless", "true"],
                      cwd=str(BASE), env=desktop.env(), creationflags=desktop.no_window_flags(),
                      stdout=log, stderr=log)
+    return _cho_ui()
+
+
+def _cho_ui():
     for _ in range(60):
         if desktop.is_up():
             return True
@@ -79,9 +91,17 @@ if __name__ == "__main__":
         start_ui()
         sys.exit(0)
     import threading
+    if desktop.is_up() and desktop.ui_cu() and desktop.tat_ui():  # code mới hơn giao diện đang chạy nền: nạp lại
+        ui_moi = threading.Thread(target=start_ui, daemon=True)
+        ui_moi.start()
+        time.sleep(1)
+    else:
+        ui_moi = None
     threading.Thread(target=refresh_shortcuts_once, daemon=True).start()
     from core import cua_so
     if cua_so.run(start_ui):
+        if ui_moi:
+            ui_moi.join(5)
         os._exit(0)
     # máy không mở được cửa sổ riêng: dùng cửa sổ Chrome như trước
     if start_ui():
