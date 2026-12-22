@@ -429,6 +429,20 @@ def google_dich(ds: list, dich_sang: str = "vi") -> list:
     return out
 
 
+def _bo_lap(cau: list):
+    """Mảnh câu vụn (máy nghe chẻ ra) dịch thành ý vừa nói ở câu trước: để trống, khỏi đọc lặp."""
+    import difflib
+    truoc = []
+    for c in cau:
+        tu = re.findall(r"\w+", (c.get("viet") or "").lower())
+        if not tu:
+            continue
+        if truoc and (len(tu) <= 6 and set(tu) <= set(truoc) or difflib.SequenceMatcher(None, tu, truoc).ratio() > 0.85):
+            c["viet"] = ""
+            continue
+        truoc = tu
+
+
 def dich(cau: list, S: dict, chu_de: str = "", log=print) -> list:
     """Thêm 'viet' cho từng câu. AI dịch giọng miền Nam, vừa thời gian nói (~4 chữ/giây)."""
     if not cau:
@@ -447,7 +461,7 @@ def dich(cau: list, S: dict, chu_de: str = "", log=print) -> list:
                   "- Lời gốc do máy nghe chép lại nên có chữ đồng âm bị sai (vd 牙虫 = 蚜虫 rệp, 红蜘猪 = 红蜘蛛 nhện đỏ, "
                   "双眉 = 霜霉 sương mai): đoán theo ngữ cảnh nông nghiệp, KHÔNG thêm sâu bệnh / thông tin không có trong câu.\n"
                   "- Bỏ tên thương hiệu, tên shop, số điện thoại, lời kêu gọi mua hàng / theo dõi kênh Trung Quốc "
-                  "(câu đó dịch thành câu trống \"\" cũng được).\n- Không thêm câu mới, trả đúng " + str(len(cau)) + " câu theo thứ tự.\n"
+                  "(câu đó dịch thành câu trống \"\" cũng được).\n- Mảnh câu vụn hoặc câu chỉ nhắc lại ý câu liền trước: trả câu trống \"\", KHÔNG dịch lặp ý.\n- Không thêm câu mới, trả đúng " + str(len(cau)) + " câu theo thứ tự.\n"
                   + (f"Chủ đề video: {chu_de}\n" if chu_de else "") + dong)
         try:
             r = _ai_json(prompt, SCHEMA_DICH, S, "Bạn là biên dịch viên Trung - Việt làm lồng tiếng video nông nghiệp.")
@@ -455,12 +469,14 @@ def dich(cau: list, S: dict, chu_de: str = "", log=print) -> list:
             if len(vi) == len(cau):
                 for c, v in zip(cau, vi):
                     c["viet"] = v.strip()
+                _bo_lap(cau)
                 return cau
             log(f"   AI trả {len(vi)}/{len(cau)} câu, dịch lại bằng Google Dịch")
         except Exception as e:
             log(f"   AI dịch lỗi ({str(e)[:120]}), dùng Google Dịch")
     for c, v in zip(cau, google_dich([c["goc"] for c in cau])):
         c["viet"] = v
+    _bo_lap(cau)
     return cau
 
 

@@ -140,6 +140,8 @@ def _khung(S, vid, giao):
                 du["khop"] = True
                 if not reup_edit.khop_hinh(v, du):
                     ss["ru_e_bao"] = "Chưa có giọng đọc. Bấm Tạo giọng, đọc xong hình tự khớp."
+                else:
+                    ss["ru_e_bao"] = reup_edit.cho_ho(du)
         elif viec == "tach_nguoi":
             tt = st.progress(0.0, "Đang chuẩn bị...")
             reup_edit.tach_nguoi(du, gia["muc"], bool(gia["bat"]),

@@ -341,6 +341,16 @@ def khop_hinh(v: dict, du: dict, nguon: dict = None) -> bool:
     return True
 
 
+def cho_ho(du: dict) -> str:
+    """Lời nhắc nếu khớp xong vẫn còn chỗ hình chạy mà không có tiếng (hình dài gấp hơn 2 lần giọng)."""
+    ds = sorted((m for m in du["muc"] if m["loai"] == "sub" and m.get("tieng")), key=lambda m: m["bd"])
+    ho = [a["kt"] for a, b in zip(ds, [*ds[1:], {"bd": tong_dai(du)}]) if b["bd"] - a["kt"] > 0.6]
+    if not ho:
+        return ""
+    return (f"Còn {len(ho)} chỗ hình dài hơn giọng quá nhiều (đầu tiên ở giây {ho[0]:.0f}). "
+            "Cắt bớt hình chỗ đó (Ctrl + B rồi Delete), sau đó bấm Khớp lại.")
+
+
 def bo_khop(v: dict, du: dict):
     """Tắt: hình về tốc độ gốc, câu về đúng mốc trong video gốc."""
     nguon = nguon_cau(v, du)
@@ -624,6 +634,9 @@ def ds_giong(S: dict) -> list:
     if not giong_cua_toi.kiem_tra(S):
         ra.append({"nhom": "Giọng của tôi", "eng": "omnivoice", "ma": S.get("omni_giong") or "",
                    "ten": giong_cua_toi.thu_muc_giong(S).name})
+    else:  # vẫn hiện ra cho biết, không chọn được
+        ra.append({"nhom": "Giọng của tôi (OmniVoice)", "eng": "omnivoice", "ma": "-", "khoa": True,
+                   "ten": "Máy này chưa cài OmniVoice / chưa có file giọng"})
     ra += [{"nhom": "Miễn phí", "eng": "mien_phi", "ma": k, "ten": x} for k, x in giong.FREE_VOICES.items()]
     g = giong_chung(S)
     if not any(x["eng"] == g["eng"] and x["ma"] == g["ma"] for x in ra):

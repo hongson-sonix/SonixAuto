@@ -86,6 +86,8 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
 | "牙虫红蜘猪" dịch thành "Sâu, nhện đỏ, **bọ trĩ**" (tự thêm bọ trĩ) | Bộ nghe tiếng viết sai chữ đồng âm (牙虫 = 蚜虫 rệp, 红蜘猪 = 红蜘蛛 nhện đỏ); AI đoán thêm | Thêm danh sách chữ đồng âm hay sai vào lệnh dịch; cấm thêm sâu bệnh không có trong câu gốc |
 | Tạo giọng lâu, có câu đứng hơn 1 phút | Đọc lần lượt từng câu; giọng miễn phí treo không tự bỏ | `reup.doc_loat`: Vbee 6 câu, ElevenLabs / miễn phí 3 câu cùng lúc; quá 25 giây thì gửi lại; giọng miễn phí bị từ chối ngẫu nhiên thì thử tới 20 lần; chỉ câu lỗi mới đổi giọng |
 | Chữ có dấu bị lệch phông | Arial Black, Impact của Windows thiếu ấ, ớ, ư, ế... | Bỏ 2 phông này; dự án cũ đổi sang Montserrat, Anton (`PHONG_THAY` trong ve.js) |
+| Phụ đề bị lặp ý ("hái ăn liền" rồi lại một câu nữa y ý đó) | Bộ nghe chẻ ra mảnh vụn nghe sai ("星期又食用"), AI dịch lại ý câu trước | Dặn AI để trống mảnh vụn; `reup._bo_lap` xóa câu trùng câu liền trước |
+| Xóa câu phụ đề thì thừa khoảng trống | Hình của câu đó vẫn còn, không có tiếng | Đang bật «Hình chạy theo giọng» thì xóa câu là tự khớp lại, hình dồn vào câu trước |
 | Vbee hết lượt ký tự; giọng miễn phí thỉnh thoảng không trả tiếng | Lỗi phía dịch vụ | Tự chuyển giọng; câu lỗi thì giữ phụ đề, không hỏng cả video |
 | Chữ "Gốc: ..." lọt ra phía trên các thẻ kết quả | Mô tả gốc có dấu xuống dòng làm vỡ khung HTML | Bỏ dấu xuống dòng trong phần mô tả hiện khi đưa chuột lên thẻ |
 | Đánh dấu đã làm xong các thẻ lệch hàng, lộn xộn | Mỗi cột xếp thẻ riêng, thẻ có nút đánh dấu cao hơn thẻ không có | Mỗi hàng 6 thẻ dựng chung một lần; thẻ nào cũng có đủ 3 hàng nút |

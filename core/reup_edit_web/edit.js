@@ -230,6 +230,7 @@ function xoa() {
   if (laDoan(chon)) { if (D.doan.length < 2) { baoNho("Video chỉ còn 1 đoạn. Cắt ra trước (nút ✂) rồi mới xóa bớt được."); return; } nho(); doiDoan(D.doan.filter(d => d.id !== chon)); }
   else {
     nho(); const x = tim(chon); D.muc = D.muc.filter(m => m.id !== chon);
+    if (x.loai === "sub" && dangKhop() && D.muc.some(m => m.loai === "sub" && m.tieng)) { donLop(); chon = null; khopHinh(true); return; }  // hình của câu bị xóa dồn vào câu liền trước
     if (coNguon(x)) {  // xóa 1 khúc đã tách: các khúc sau của cùng file dồn lên lấp chỗ trống, khúc cuối kéo dài cho đủ như cũ
       let cuoi = x.kt, k, sau = null; const n = x.kt - x.bd, da = new Set();
       while ((k = D.muc.find(m => !da.has(m) && m.tep === x.tep && m.lop === x.lop && Math.abs(m.bd - cuoi) < 0.05))) { da.add(k); cuoi = k.kt; k.bd = tron(k.bd - n); k.kt = tron(k.kt - n); sau = k; }
@@ -377,7 +378,7 @@ function doiGiong(g) { nho(); D.giong = g; D.muc.forEach(m => { if (m.loai === "
 function thanhGiong() {
   const g = giongDang(), ds = A.ds_giong || [], i0 = ds.findIndex(x => x.eng === g.eng && x.ma === g.ma), nhomG = [...new Set(ds.map(x => x.nhom))], tocs = [...new Set([0.8, 0.9, 1, 1.05, 1.1, 1.2, 1.3, 1.4, g.toc])].sort((a, b) => a - b).filter(x => g.eng !== "eleven" || x <= 1.2);
   return el("div", {className: "giong"}, el("div", {className: "d"}, el("b", {textContent: "Giọng đọc"}),
-    el("select", {id: "s_giong", title: "Giọng đọc của video này", onchange: e => { const x = ds[e.target.value]; doiGiong({eng: x.eng, ma: x.ma, toc: x.eng === g.eng ? g.toc : {mien_phi: 1.2, vbee: 1.05}[x.eng] || 1}); }}, ...(i0 < 0 ? [el("option", {value: -1, textContent: g.ma || g.eng, selected: true})] : []), ...nhomG.map(t => el("optgroup", {label: t}, ...ds.map((x, i) => x.nhom === t ? el("option", {value: i, textContent: x.ten, selected: i === i0}) : null)))),
+    el("select", {id: "s_giong", title: "Giọng đọc của video này", onchange: e => { const x = ds[e.target.value]; doiGiong({eng: x.eng, ma: x.ma, toc: x.eng === g.eng ? g.toc : {mien_phi: 1.2, vbee: 1.05}[x.eng] || 1}); }}, ...(i0 < 0 ? [el("option", {value: -1, textContent: g.ma || g.eng, selected: true})] : []), ...nhomG.map(t => el("optgroup", {label: t}, ...ds.map((x, i) => x.nhom === t ? el("option", {value: i, textContent: x.ten, selected: i === i0, disabled: !!x.khoa}) : null)))),
     el("select", {id: "s_toc", title: "Tốc độ đọc", onchange: e => doiGiong({...g, toc: +e.target.value})}, ...tocs.map(x => el("option", {value: x, textContent: x + "x", selected: x === g.toc}))),
     el("button", {id: "b_nghe", textContent: "▶ Nghe thử", onclick: () => { choApp("Đang đọc thử..."); goiApp("nghe_thu", {giong: g}); }})),
     el("div", {className: "d khop"}, el("button", {id: "b_khop", className: dangKhop() ? "on" : "", textContent: "Hình chạy theo giọng: " + (dangKhop() ? "ĐANG BẬT" : "ĐANG TẮT"), title: "Tự tua nhanh / chậm hình từng câu cho vừa giọng đọc", onclick: () => khopHinh(!dangKhop()) }),
