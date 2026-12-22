@@ -16,7 +16,7 @@ function choApp(chu) { dung(); $("#che_chu").textContent = chu; $("#che").style.
 function daDoi(nhe) {
   caVideo();
   $("#luu_tt").textContent = "Đang lưu..."; clearTimeout(hen);
-  hen = setTimeout(() => { goiApp("luu"); $("#luu_tt").textContent = "Đã lưu"; }, 500);
+  hen = setTimeout(() => { goiApp("luu"); if (!$("#luu_tt").style.color) $("#luu_tt").textContent = "Đã lưu"; }, 500);
   if (!nhe) veHet(); else { veTimeline(); if (tab === "chu") veTrai(); }
 }
 function caVideo() { const n = tron(tong()); D.muc.forEach(m => { if (m.ca_video) { m.bd = 0; m.kt = n; } }); }  // phần «hiện suốt video» luôn dài bằng cả video
@@ -254,6 +254,35 @@ function cat() {
   nho(); const i = D.doan.indexOf(q.d), b = {...q.d, id: id8(), s: tron(q.s, 3)}; q.d.e = b.s; D.doan.splice(i + 1, 0, b); chon = b.id; daDoi();
 }
 function nhanDoi() { const m = chon && tim(chon); if (!m || laDoan(chon) || m.loai === "sub") return; nho(); const b = {...sao(m), id: id8()}; if (b.x) { b.x = tron(b.x + 0.04, 4); b.y = tron(b.y + 0.03, 4); } b.lop = lopMoi(D.lop[lopTT(m.lop)].ten, D.lop[lopTT(m.lop)].loai, 0, 1e9, true); D.muc.push(b); chon = b.id; daDoi(); }
+/* Ctrl + C / X / V. Nhớ trong localStorage: chép ở video này dán được sang video khác. */
+let nhoChep = null;
+function chep(cat_) {
+  const m = chon && tim(chon); if (!m) { baoNho("Bấm chọn 1 khối trước rồi Ctrl + C."); return; }
+  if (laDoan(chon)) { baoNho("Đoạn video gốc không chép được. Chọn chữ, ảnh, video nhân vật hoặc nhạc."); return; }
+  nhoChep = {vid: A.id, m: sao(m), ten: (D.lop[lopTT(m.lop)] || {}).ten}; try { localStorage.setItem("sx_chep", JSON.stringify(nhoChep)); } catch (e) {}
+  if (cat_) xoa(); baoNho(`Đã ${cat_ ? "cắt" : "chép"} «${TEN_K(m).slice(0, 30)}». Đưa vạch trắng tới chỗ cần rồi Ctrl + V.`);
+}
+function dan() {
+  try { nhoChep = JSON.parse(localStorage.getItem("sx_chep")) || nhoChep; } catch (e) {}
+  if (!nhoChep) { baoNho("Chưa chép gì. Bấm chọn 1 khối rồi Ctrl + C."); return; }
+  const g = nhoChep.m, n = g.kt - g.bd, het = tong(), m = {...sao(g), id: id8(), ca_video: false};
+  if (m.tep && !khoCua(m).tep) { baoNho("File của phần này đã bị xóa khỏi kho."); return; }
+  const lop = D.lop.find(l => l.id === g.lop && nhoChep.vid === A.id) || (g.loai === "sub" ? D.lop.find(l => l.loai === "sub") : null), cung = lop ? D.muc.filter(q => q.lop === lop.id).sort((a, b) => a.bd - b.bd) : [];
+  let bd = t, tran = het;
+  if (coNguon(g) || g.loai === "sub") for (const q of cung) if (bd < q.kt - 0.01 && q.bd < bd + 0.2) bd = q.kt;  // vạch đang nằm trên khối có sẵn: dán nối ngay phía sau
+  if (coNguon(g) || g.loai === "sub") { const sau = cung.find(q => q.bd >= bd - 0.01); if (sau) tran = Math.min(het, sau.bd); }
+  const sub = g.loai === "sub"; if (sub && tran < het) { if (tran - bd < n - 0.05) { baoNho("Chỗ này không đủ dài cho câu phụ đề. Đưa vạch trắng tới chỗ trống hơn rồi dán."); return; } }
+  else if (!sub && tran - bd < 0.2) { baoNho("Phía sau hết chỗ trống. Đưa vạch trắng tới chỗ khác rồi dán."); return; }
+  nho(); m.bd = tron(bd); m.kt = tron(sub ? bd + n : Math.min(bd + n, tran));
+  if (m.loai === "sub") { delete m.cau; if (nhoChep.vid !== A.id) { m.tieng = ""; m.dai = 0; } m.lop = lop.id; }
+  else {
+    const trong = lop && !cung.some(q => q.bd < m.kt - 0.01 && q.kt > m.bd + 0.01);
+    m.lop = trong ? lop.id : lopMoi(nhoChep.ten || "Ảnh / nhân vật", g.loai === "nhac" ? "nhac" : "hinh", m.bd, m.kt);
+    if (!trong && m.x != null && D.muc.some(q => q.loai === m.loai && q.x === m.x && q.y === m.y && q.bd < m.kt && q.kt > m.bd)) { m.x = tron(m.x + 0.04, 4); m.y = tron(m.y + 0.03, 4); }  // khỏi nằm đè khít lên bản cũ
+  }
+  if (dangChay) dung(); D.muc.push(m); chon = m.id; ptab = m.loai === "sub" ? "sub" : "chinh"; if (!dangHien(m)) t = m.bd + 0.005;
+  daDoi(); dongBo(); datVach(); baoNho(`Đã dán ở ${fmt(m.bd)} - ${fmt(m.kt)}`);
+}
 function doiLop(h) { const m = chon && !laDoan(chon) && tim(chon); if (!m || m.loai === "nhac") return; const i = lopTT(m.lop), j = i + h; if (j < 0 || j >= D.lop.length || D.lop[j].loai === "nhac") return; nho(); [D.lop[i], D.lop[j]] = [D.lop[j], D.lop[i]]; daDoi(); }
 let henBao; function baoNho(s) { const e = $("#luu_tt"); e.textContent = s; e.style.color = "#fbbf24"; clearTimeout(henBao); henBao = setTimeout(() => { e.style.color = ""; e.textContent = ""; }, Math.max(4500, s.length * 90)); }
 function chonMuc(i) { chon = i; const m = i && tim(i); if (m) ptab = m.loai === "sub" ? (ptab === "kieu" ? "kieu" : "sub") : "chinh"; vePhai(); veTimeline(); veKhung(); }
@@ -411,7 +440,7 @@ function veChinh(p, m) {
   if (!m || m.loai === "sub") {
     p.append(el("h4", {textContent: "CẢ VIDEO"}), truot("Giọng đọc", D.am, "giong", 0, 1, 0.05, pc, 1), truot("Tiếng gốc", D.am, "goc", 0, 1, 0.05, pc, 0), truot("Phóng to", D, "zoom", 1, 1.5, 0.01, pc, 1), D_("Lật gương", el("button", {className: D.lat ? "on" : "", textContent: D.lat ? "Đang lật" : "Lật trái ↔ phải", onclick: () => doi(D, "lat", !D.lat)})),
       el("p", {className: "ghi", textContent: "Bấm vào chữ, nhân vật trên hình hoặc một khối dưới timeline để chỉnh riêng phần đó."}),
-      el("h4", {textContent: "PHÍM TẮT"}), el("p", {className: "ghi", innerHTML: "Ctrl + lăn chuột: giãn / thu timeline<br>Phím cách: phát / dừng<br>Ctrl + B (hoặc S): cắt, tách tại vạch trắng<br>Delete: xóa<br>Ctrl+Z / Ctrl+Y: lùi / tới<br>← →: nhích từng khung (giữ Shift: 1 giây)"})); return;
+      el("h4", {textContent: "PHÍM TẮT"}), el("p", {className: "ghi", innerHTML: "Ctrl + lăn chuột: giãn / thu timeline<br>Phím cách: phát / dừng<br>Ctrl + B (hoặc S): cắt, tách tại vạch trắng<br>Ctrl + C, Ctrl + V: chép, dán tại vạch trắng (dán được sang video khác)<br>Ctrl + X: cắt đem đi chỗ khác<br>Ctrl + D: nhân đôi tại chỗ<br>Delete: xóa<br>Ctrl+Z / Ctrl+Y: lùi / tới<br>← →: nhích từng khung (giữ Shift: 1 giây)"})); return;
   }
   if (laDoan(chon)) {
     p.append(el("h4", {textContent: "ĐOẠN VIDEO"}), D_("Tốc độ", nhom([["0.5", "0.5x"], ["0.75", "0.75x"], ["1", "1x"], ["1.25", "1.25x"], ["1.5", "1.5x"], ["2", "2x"]], String(m.toc || 1), x => { nho(); doiDoan(D.doan.map(d => d.id === chon ? {...d, toc: +x} : {...d})); daDoi(); dongBo(true); })),
@@ -506,10 +535,12 @@ $("#b_ve").onclick = () => { choApp("Đang lưu..."); goiApp("dong"); };
 $("#chon_file").onchange = e => { nhapFile(e.target.files); e.target.value = ""; };
 addEventListener("dragover", e => e.preventDefault()); addEventListener("drop", e => { e.preventDefault(); if (D && e.dataTransfer.files.length) nhapFile(e.dataTransfer.files); });
 $("#b_xuat").onclick = () => { choApp("Đang đưa video vào hàng xuất..."); goiApp("xuat"); };
+/* Bấm vào timeline / khung xem thì thôi gõ chữ, để phím tắt ăn ngay. */
+["#tl", "#khung"].forEach(q => $(q).addEventListener("pointerdown", () => { const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) a.blur(); }, true));
 addEventListener("keydown", e => {
   if (!D || /TEXTAREA|SELECT/.test(e.target.tagName) || e.target.tagName === "INPUT" && /text|number/.test(e.target.type)) return;
   const k = e.key.toLowerCase(); let co = true;
-  if (k === " ") dangChay ? dung() : chay(); else if (e.ctrlKey && k === "z") quayLai(lui, toi); else if (e.ctrlKey && k === "y") quayLai(toi, lui); else if (e.ctrlKey && k === "d") nhanDoi();
+  if (k === " ") dangChay ? dung() : chay(); else if (e.ctrlKey && k === "z") quayLai(lui, toi); else if (e.ctrlKey && k === "y") quayLai(toi, lui); else if (e.ctrlKey && k === "d") nhanDoi(); else if (e.ctrlKey && k === "c") chep(); else if (e.ctrlKey && k === "x") chep(true); else if (e.ctrlKey && k === "v") dan();
   else if (k === "s" && !e.ctrlKey || e.ctrlKey && (k === "b" || e.code === "KeyB")) cat(); else if (k === "delete" || k === "backspace") xoa(); else if (k === "arrowleft") denGiay(t - (e.shiftKey ? 1 : 1 / 30)); else if (k === "arrowright") denGiay(t + (e.shiftKey ? 1 : 1 / 30)); else co = false;
   if (co) { e.preventDefault(); if (e.target.blur) e.target.blur(); }
 });
