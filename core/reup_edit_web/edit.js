@@ -10,7 +10,7 @@ const v = $("#v"), goc = $("#tieng_goc"), cv = $("#cv"), cx = cv.getContext("2d"
 const phuongTien = {}, tieng = {}, phien = id8();
 
 /* ---------- nói chuyện với app ---------- */
-function goiApp(viec, them) { clearTimeout(hen); gui("streamlit:setComponentValue", {value: {n: phien + (++so), viec, id: A.id, du_an: D, ...them}, dataType: "json"}); }
+function goiApp(viec, them) { clearTimeout(hen); gui("streamlit:setComponentValue", {value: {n: phien + (++so), viec, id: A.id, du_an: D, ten_video: A.ten, ...them}, dataType: "json"}); }
 function choApp(chu) { dung(); $("#che_chu").textContent = chu; $("#che").style.display = "flex"; }
 function daDoi(nhe) {
   caVideo();
@@ -33,8 +33,8 @@ window.addEventListener("message", e => {
     ban = a.ban; D = a.du_an; D.muc.forEach(m => { m.mo == null && m.loai !== "sub" && (m.mo = 1); }); caVideo();
     $("#che").style.display = "none"; if (chon && !tim(chon)) chon = null;
     Promise.all(PHONG.map(f => document.fonts.load(`800 40px "${f}"`, "ấ").catch(() => 0))).then(veHet); veHet();
-  } else if (tab === "tp" || tab === "khuon") veTrai();
-  $("#ten").textContent = a.ten || "";
+  } else if (tab === "tp" || tab === "nhac" || tab === "khuon") veTrai();
+  if (document.activeElement !== $("#ten")) $("#ten").value = a.ten || "";
 });
 
 /* ---------- thời gian ---------- */
@@ -99,7 +99,7 @@ function dongBo(cuong) {  // đưa hình và tiếng về đúng thời điểm 
   }
 }
 let moc = 0;
-function chay() { if (t >= tong() - 0.05) t = 0; dangChay = true; moc = performance.now(); $("#b_chay").textContent = "❚❚"; dongBo(true); requestAnimationFrame(nhip); }
+function chay() { tatNghe(); if (t >= tong() - 0.05) t = 0; dangChay = true; moc = performance.now(); $("#b_chay").textContent = "❚❚"; dongBo(true); requestAnimationFrame(nhip); }
 function dung() { dangChay = false; $("#b_chay").textContent = "▶"; if (D) { dongBo(); veKhung(); } }
 function nhip(now) {
   if (!dangChay) return;
@@ -167,7 +167,7 @@ cv.addEventListener("pointermove", e => {
     if (!keo.nho) { if (Math.hypot(p.x - keo.p.x, p.y - keo.p.y) < 3) return; nho(); keo.nho = true; }
     let x = keo.x + (p.x - keo.p.x) / cv.width, y = keo.y + (p.y - keo.p.y) / cv.height;
     canhGiua = {x: Math.abs(x - 0.5) < 0.012, y: Math.abs(y - 0.5) < 0.008}; if (canhGiua.x) x = 0.5; if (canhGiua.y) y = 0.5;
-    k.x = tron(kep(x, -0.3, 1.3), 4); k.y = tron(kep(y, -0.3, 1.3), 4);
+    k.x = tron(kep(x, -0.3, 1.3), 4); k.y = tron(kep(y, -0.3, 1.3), 4); if (k === D.phu_de) k.tu_y = false;
   } else {
     const b = vung[chon], loai = keo.m.loai;
     if (loai === "mo" || loai === "hinh_khoi") { k.w = tron(kep(Math.abs(p.x - k.x * cv.width) * 2 / cv.width, 0.02, 1.4), 4); k.h = tron(kep(Math.abs(p.y - k.y * cv.height) * 2 / cv.height, 0.01, 1.4), 4); }
@@ -228,31 +228,55 @@ function anhMau(ds, w = 300, h = 170) {  // ảnh xem trước 1 mẫu: vẽ th�
 }
 function veTrai() {
   const nd = $("#nd"), cuon = nd.scrollTop; nd.innerHTML = "";
-  $("#tabs").replaceChildren(...[["chu", "Chữ"], ["tp", "Thành phần"], ["sub", "Phụ đề"], ["khuon", "Khuôn"]].map(([k, x]) => el("button", {textContent: x, className: tab === k ? "on" : "", onclick: () => { tab = k; veTrai(); }})));
+  $("#tabs").replaceChildren(...[["chu", "Chữ"], ["tp", "Hình"], ["nhac", "Nhạc"], ["sub", "Phụ đề"], ["khuon", "Cài đặt sẵn"]].map(([k, x]) => el("button", {textContent: x, className: tab === k ? "on" : "", onclick: () => { tab = k; veTrai(); }})));
   if (tab === "chu") {
     nd.append(el("p", {className: "ghi", textContent: "Bấm 1 mẫu để thêm vào chỗ vạch đỏ, rồi sửa chữ ở cột bên phải."}), el("div", {className: "luoi"}, ...MAU.map(([ten, ds]) => el("button", {className: "o", onclick: () => them(ds, ten)}, anhMau(ds), el("span", {textContent: ten})))));
   } else if (tab === "tp") {
-    const kho = A.kho || [], hinh = kho.filter(k => k.loai !== "nhac"), nhac = kho.filter(k => k.loai === "nhac");
+    const kho = A.kho || [], hinh = kho.filter(k => k.loai !== "nhac");
     nd.append(el("h4", {textContent: "ẢNH / NHÂN VẬT CỦA BÁC"}));
     if (!hinh.length) nd.append(el("p", {className: "ghi", textContent: "Kho đang trống. Bấm «Thêm ảnh / video / nhạc vào kho» ở phía trên màn hình edit để đưa logo, ảnh sản phẩm, video nhân vật nền xanh vào."}));
     nd.append(el("div", {className: "luoi"}, ...hinh.slice().reverse().map(k => el("button", {className: "o", title: k.ten, onclick: () => themKho(k)}, k.loai === "vid" ? el("video", {src: A.url.kho[k.tep], muted: true, preload: "metadata", onmouseenter: e => e.target.play(), onmouseleave: e => e.target.pause()}) : el("img", {src: A.url.kho[k.tep]}), el("span", {textContent: (k.loai === "vid" ? "🎬 " : "") + k.ten}), nutBo(k)))));
-    nd.append(el("h4", {textContent: "NHẠC"})); if (!nhac.length) nd.append(el("p", {className: "ghi", textContent: "Chưa có nhạc trong kho."}));
-    nhac.forEach(k => nd.append(el("button", {className: "o", style: "width:100%;margin-bottom:6px", onclick: () => them([{loai: "nhac", tep: k.tep, ten: k.ten, am: 0.25}], k.ten, true)}, el("span", {textContent: `🎵 ${k.ten} (${fmt(k.dai)})`}), nutBo(k))));
     nd.append(el("h4", {textContent: "HÌNH KHỐI"}), el("div", {className: "luoi"}, ...HINH.map(([ten, h, w, cao, mau]) => el("button", {className: "o", onclick: () => them([HK(h, 0.5, 0.4, w, cao, mau)], ten)}, anhMau([HK(h, 0.5, 0.4, w, cao, mau)]), el("span", {textContent: ten}))),
       el("button", {className: "o", onclick: () => them([{loai: "mo", x: 0.5, y: 0.3, w: 0.6, h: 0.09, manh: 60}], "Làm mờ", true)}, el("span", {style: "padding:34px 4px", textContent: "Ô làm mờ (che chữ)"}))));
   } else if (tab === "sub") {
-    nd.append(el("h4", {textContent: "KIỂU PHỤ ĐỀ (ĐỔI TẤT CẢ CÂU)"}), el("div", {className: "luoi"}, ...Object.keys(KIEU).map(ten => el("button", {className: "o", onclick: () => { nho(); const {x, y, co, rong, vao, lap_cd} = D.phu_de; D.phu_de = {...kieu(ten), x, y, co, rong, vao, lap_cd}; daDoi(); }}, anhMau([C("Phụ đề mẫu", 0.5, 0.4, kieu(ten, {co: 7}))], 300, 100), el("span", {textContent: ten})))), el("h4", {textContent: "CÁC CÂU"}));
+    nd.append(el("h4", {textContent: "KIỂU PHỤ ĐỀ (ĐỔI TẤT CẢ CÂU)"}), el("div", {className: "luoi"}, ...Object.keys(KIEU).map(ten => el("button", {className: "o", onclick: () => { nho(); const {x, y, co, rong, vao, lap_cd, tu_y} = D.phu_de; D.phu_de = {...kieu(ten), x, y, co, rong, vao, lap_cd, tu_y}; daDoi(); }}, anhMau([C("Phụ đề mẫu", 0.5, 0.4, kieu(ten, {co: 7}))], 300, 100), el("span", {textContent: ten})))), el("h4", {textContent: "CÁC CÂU"}));
     D.muc.filter(m => m.loai === "sub").sort((a, b) => a.bd - b.bd).forEach(m => nd.append(el("div", {className: "cau", "data-id": m.id, onclick: () => { denGiay(m.bd + 0.01); chonMuc(m.id); }}, el("i", {textContent: fmt(m.bd)}), el("div", {}, m.chu || "(trống)", m.doc_lai || !m.tieng ? el("em", {textContent: "  · chưa có giọng"}) : null)))); danhDauCau();
-  } else {
-    nd.append(el("p", {className: "ghi", textContent: "Khuôn giữ lại kiểu phụ đề, chữ, nhân vật, logo, nhạc, âm lượng để dùng cho video khác. Phụ đề và đoạn cắt không nằm trong khuôn."}));
-    nd.append(el("button", {className: "chinh", style: "width:100%", textContent: "Lưu video này thành khuôn", onclick: () => { nd.querySelector("#o_khuon").style.display = "block"; nd.querySelector("#o_khuon input").focus(); }}));
-    const o = el("input", {type: "text", placeholder: "Tên khuôn, vd: Khuôn nhân vật nón xanh"});
-    nd.append(el("div", {id: "o_khuon", style: "display:none"}, el("div", {className: "d"}, o, el("button", {textContent: "Lưu", onclick: () => { if (o.value.trim()) { choApp("Đang lưu khuôn..."); goiApp("luu_khuon", {ten: o.value.trim()}); } }}))));
-    nd.append(el("h4", {textContent: "KHUÔN ĐÃ LƯU"})); if (!(A.khuon || []).length) nd.append(el("p", {className: "ghi", textContent: "Chưa có khuôn nào."}));
-    (A.khuon || []).forEach(k => nd.append(el("div", {className: "d"}, el("b", {textContent: k, style: "flex:1;overflow:hidden;text-overflow:ellipsis"}), el("button", {textContent: "Dùng", onclick: () => { choApp("Đang áp khuôn..."); goiApp("ap_khuon", {ten: k}); }}), el("button", {textContent: "Xóa", onclick: e => haiLan(e.target, () => goiApp("xoa_khuon", {ten: k}))}))));
+  } else if (tab === "nhac") veNhac(nd);
+  else {
+    nd.append(el("p", {className: "ghi", textContent: "Chỉnh 1 video mẫu theo ý, bấm «Lưu cài đặt sẵn», đặt tên. Video khác chỉ cần chọn tên đó. Bấm vào tên để đổi."}),
+      el("button", {className: "tim", style: "width:100%;margin-bottom:10px", textContent: "💾 Lưu cài đặt sẵn", onclick: moHop}),
+      el("div", {className: "kh"}, el("b", {textContent: "Mặc định (che mờ + phụ đề)"}), el("div", {className: "d"}, el("button", {textContent: "Dùng", onclick: () => { choApp("Đang đổi về mặc định..."); goiApp("ap_khuon", {ten: ""}); }}))));
+    (A.khuon || []).forEach(k => { const o = el("input", {type: "text", value: k, maxLength: 60, title: "Gõ tên mới rồi Enter", onkeydown: e => { if (e.key === "Enter") o.blur(); }, onchange: () => { const m = o.value.trim(); if (!m) { o.value = k; return; } goiApp("doi_ten_khuon", {ten: k, moi: m}); }});
+      nd.append(el("div", {className: "kh"}, o, el("div", {className: "d"}, el("button", {textContent: "Dùng", onclick: () => { choApp("Đang áp cài đặt..."); goiApp("ap_khuon", {ten: k}); }}), el("button", {textContent: "Xóa", onclick: e => haiLan(e.target, () => goiApp("xoa_khuon", {ten: k}))})))); });
   }
   nd.scrollTop = cuon;
 }
+/* Nhạc: nghe thử rồi chọn 1 bài làm nhạc nền cả video. Bài có sẵn trên máy được chép vào kho khi chọn. */
+const nghe = new Audio(); let ngheUrl = "";
+nghe.addEventListener("ended", () => { ngheUrl = ""; if (tab === "nhac") veTrai(); });
+function ngheThu(u) { if (ngheUrl === u) { nghe.pause(); ngheUrl = ""; } else { if (dangChay) dung(); nghe.src = ngheUrl = u; nghe.volume = 0.6; nghe.play().catch(() => 0); } veTrai(); }
+function tatNghe() { nghe.pause(); ngheUrl = ""; }
+const nhacNen = () => D.muc.find(m => m.loai === "nhac" && m.ca_video);
+function chonNhac(k) {
+  tatNghe(); const cu = nhacNen(); if (cu) { nho(); cu.tep = k.tep; cu.ten = k.ten; chon = cu.id; daDoi(); dongBo(true); }
+  else them([{loai: "nhac", tep: k.tep, ten: k.ten, am: 0.25}], k.ten, true);
+}
+function veNhac(nd) {
+  const dang = nhacNen(), kho = (A.kho || []).filter(k => k.loai === "nhac"), may = A.nhac_may || [];
+  nd.append(el("div", {className: "nh" + (dang ? "" : " on")}, el("b", {textContent: "Không dùng nhạc"}), el("button", {textContent: dang ? "Chọn" : "✓", disabled: !dang, onclick: () => { nho(); D.muc = D.muc.filter(m => m !== dang); donLop(); chon = null; daDoi(); dongBo(); }})));
+  if (dang) nd.append(truot("Âm lượng", dang, "am", 0, 1, 0.05, pc, 0.25));
+  const hang = (ten, u, chonNo, goi, bo) => el("div", {className: "nh" + (chonNo ? " on" : "")}, el("button", {textContent: ngheUrl === u ? "❚❚" : "▶", title: "Nghe thử", onclick: () => ngheThu(u)}), el("b", {textContent: ten, title: ten}), el("button", {textContent: chonNo ? "✓" : "Chọn", disabled: chonNo, onclick: goi}), bo);
+  if (kho.length) nd.append(el("h4", {textContent: "TRONG KHO"}), ...kho.map(k => hang(`${k.ten} (${fmt(k.dai).slice(0, -2)})`, A.url.kho[k.tep], !!dang && dang.tep === k.tep, () => chonNhac(k), el("button", {textContent: "🗑", title: "Xóa khỏi kho", onclick: e => haiLan(e.target, () => { if (D.muc.some(m => m.tep === k.tep)) { baoNho("Video này đang dùng bài đó, chọn bài khác trước."); return; } goiApp("xoa_kho", {tep: k.tep}); })}))));
+  if (may.length) nd.append(el("h4", {textContent: "CÓ SẴN TRÊN MÁY"}), ...may.map(k => hang(k.ten, k.url, false, () => { tatNghe(); choApp("Đang lấy nhạc..."); goiApp("lay_nhac", {duong: k.duong}); })));
+  nd.append(el("p", {className: "ghi", textContent: "Muốn thêm bài khác: bấm «Thêm ảnh / video / nhạc vào kho» ở trên màn hình edit. Nhạc ngắn hơn video thì tự lặp lại."}));
+}
+/* Hộp đặt tên khi lưu cài đặt sẵn */
+function moHop() {
+  if (dangChay) dung(); const o = $("#hop_ten"), ds = A.khuon || []; $("#hop").style.display = "flex"; o.value = "";
+  $("#hop_cu").replaceChildren(...(ds.length ? ["Lưu đè lên:", ...ds.map(k => el("button", {textContent: k, onclick: () => { o.value = k; tenHop(); }}))] : [])); tenHop(); o.focus();
+}
+function tenHop() { const x = $("#hop_ten").value.trim(), b = $("#hop_luu"); b.disabled = !x; b.textContent = (A.khuon || []).some(k => k.toLowerCase() === x.toLowerCase()) ? "Lưu đè" : "Lưu"; }
+function luuHop() { const x = $("#hop_ten").value.trim(); if (!x) return; const cu = (A.khuon || []).find(k => k.toLowerCase() === x.toLowerCase()); $("#hop").style.display = "none"; choApp("Đang lưu cài đặt..."); goiApp("luu_khuon", {ten: cu || x}); }
 function haiLan(b, viec) { if (b._cho) { viec(); return; } const cu = b.textContent; b._cho = true; b.textContent = "Chắc chưa?"; setTimeout(() => { b._cho = false; b.textContent = cu; }, 3000); }
 const nutBo = k => el("a", {className: "bo", style: "background:#b91c1c;color:#fff", textContent: "Xóa", onclick: e => { e.stopPropagation(); haiLan(e.target, () => { if (D.muc.some(m => m.tep === k.tep)) { baoNho("Video này đang dùng file đó, xóa khỏi timeline trước."); return; } goiApp("xoa_kho", {tep: k.tep}); }); }});
 function themKho(k) {
@@ -309,7 +333,7 @@ function vePhai() {
   }
   if (m.loai === "nhac") { p.append(el("h4", {textContent: "NHẠC: " + (m.ten || "")}), truot("Âm lượng", m, "am", 0, 1, 0.05, pc, 0.3), ...phanGio(m)); return; }
   if (m.loai === "mo") { p.append(el("h4", {textContent: "Ô LÀM MỜ"}), truot("Độ mờ", m, "manh", 15, 150, 5, x => x, 60), truot("Rộng", m, "w", 0.03, 1, 0.01, pc), truot("Cao", m, "h", 0.02, 1, 0.01, pc), ...phanGio(m)); return; }
-  if (m.loai === "chu") p.append(el("h4", {textContent: "CHỮ"}), el("textarea", {value: m.chu, oninput: e => doi(m, "chu", e.target.value, true)}), el("p", {className: "ghi", textContent: "Gõ {ten} để tự điền tên video (hợp khi lưu khuôn)."}), ...phanKieu(m));
+  if (m.loai === "chu") p.append(el("h4", {textContent: "CHỮ"}), el("textarea", {value: m.chu, oninput: e => doi(m, "chu", e.target.value, true)}), el("p", {className: "ghi", textContent: "Gõ {ten} để tự điền tên video (hợp khi lưu cài đặt sẵn)."}), ...phanKieu(m));
   else if (m.loai === "hinh_khoi") p.append(el("h4", {textContent: "HÌNH KHỐI"}), D_("Màu", mau(m, "mau")), truot("Rộng", m, "w", 0.02, 1.2, 0.01, pc), truot("Cao", m, "h", 0.01, 1.2, 0.01, pc), ...(m.hinh === "hop" || m.hinh === "khung" ? [truot("Bo góc", m, "bo", 0, 100, 5, x => x, 0)] : []));
   else {
     const xn = m.xoa_nen;
@@ -381,6 +405,9 @@ $("#b_chay").onclick = () => dangChay ? dung() : chay(); $("#b_dau").onclick = (
 $("#b_cat").onclick = cat; $("#b_xoa").onclick = xoa; $("#b_nhan").onclick = nhanDoi; $("#b_len").onclick = () => doiLop(-1); $("#b_xuong").onclick = () => doiLop(1);
 $("#b_lui").onclick = () => quayLai(lui, toi); $("#b_toi").onclick = () => quayLai(toi, lui); $("#r_zoom").oninput = veTimeline;
 $("#b_giong").onclick = () => { choApp("Đang tạo giọng đọc, mỗi câu khoảng 2-4 giây..."); goiApp("doc_giong"); };
+$("#b_luuk").onclick = moHop; $("#hop_huy").onclick = () => { $("#hop").style.display = "none"; }; $("#hop_luu").onclick = luuHop; $("#hop_ten").oninput = tenHop;
+$("#hop_ten").onkeydown = e => { if (e.key === "Enter") luuHop(); else if (e.key === "Escape") $("#hop").style.display = "none"; };
+$("#ten").oninput = e => { if (e.target.value.trim()) { A.ten = e.target.value.trim(); veKhung(); daDoi(true); } }; $("#ten").onkeydown = e => { if (e.key === "Enter") e.target.blur(); }; $("#ten").onblur = e => { e.target.value = A.ten; };
 $("#b_xuat").onclick = () => { choApp("Đang đưa video vào hàng xuất..."); goiApp("xuat"); };
 addEventListener("keydown", e => {
   if (!D || /TEXTAREA|SELECT/.test(e.target.tagName) || e.target.tagName === "INPUT" && /text|number/.test(e.target.type)) return;

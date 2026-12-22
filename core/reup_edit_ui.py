@@ -7,6 +7,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from . import reup, reup_edit
+from .config import save_settings
 
 _trinh_edit = components.declare_component("sonix_reup_edit", path=str(reup_edit.WEB))
 mimetypes.add_type("video/webm", ".webm")
@@ -68,8 +69,10 @@ def man_hinh(S, vid, giao):
                 st.error(str(e)[:300])
                 return
     if not v.get("edit"):
-        k = reup.cai(S, "reup_khuon")
-        v["edit"] = reup_edit.tao_du_an(v, S, reup_edit.doc_khuon(k) if k else None)
+        v["edit"] = reup_edit.tao_du_an(v, S, reup_edit.khuon_cua(v, S) or None)
+        reup.ghi_viec(v)
+    elif "ru_e_ban" not in st.session_state:
+        reup_edit.ve_mac_dinh(v, S)
         reup.ghi_viec(v)
     _khung(S, vid, giao)
 
@@ -84,10 +87,12 @@ def _khung(S, vid, giao):
     if ss.get("ru_e_bao"):
         st.warning(ss.pop("ru_e_bao"))
     kho = reup_edit.ds_kho()
+    if "ru_e_nhac" not in ss:
+        ss["ru_e_nhac"] = [{"ten": p.stem, "duong": str(p), "url": _url(p)} for p in reup_edit.nhac_may(S)]
     cb = ss["ru_e_cb"]
     gia = _trinh_edit(
         id=str(vid), ten=v.get("ten", ""), ban=ss["ru_e_ban"], du_an=v["edit"], goc_dai=v["edit"]["goc_dai"], kho=kho,
-        khuon=reup_edit.ds_khuon(), cao=900, key=f"ru_tr_{vid}", default=None,
+        khuon=reup_edit.ds_khuon(), nhac_may=ss["ru_e_nhac"], cao=900, key=f"ru_tr_{vid}", default=None,
         url={"proxy": _url(td / "proxy.mp4"), "strip": _url(td / "strip.jpg"), "strip_n": cb["strip_n"],
              "giong": {f.name: _url(f) for f in sorted((td / "giong_edit").glob("*.mp3"))},
              "kho": {x["tep"]: _url(reup_edit.KHO / x["tep"]) for x in kho}})
@@ -97,6 +102,8 @@ def _khung(S, vid, giao):
     viec, du = gia["viec"], gia["du_an"]
     v = reup.doc_viec(vid)
     reup_edit.nhan_du_an(v, du)
+    if (gia.get("ten_video") or "").strip():
+        v["ten"] = gia["ten_video"].strip()[:120]
     reup.ghi_viec(v)
     if viec == "luu":
         return
@@ -112,15 +119,29 @@ def _khung(S, vid, giao):
             if loi:
                 ss["ru_e_bao"] = f"{loi} câu chưa tạo được giọng, bác bấm Tạo giọng lần nữa."
         elif viec == "ap_khuon":
-            k = reup_edit.doc_khuon(gia["ten"])
-            if k:
-                reup_edit.ap_khuon(du, k)
+            reup_edit.chon_khuon(v, S, gia["ten"] or "-")
+            du = v["edit"]
         elif viec == "luu_khuon":
-            st.toast(f"Đã lưu khuôn «{reup_edit.luu_khuon(gia['ten'], du)}»")
+            v["khuon"] = reup_edit.luu_khuon(gia["ten"], du)
+            st.toast(f"Đã lưu cài đặt «{v['khuon']}». Ở tab Tiến trình chọn tên này cho video khác là xong.")
+        elif viec == "doi_ten_khuon":
+            m = reup_edit.doi_ten_khuon(gia["ten"], gia["moi"])
+            if v.get("khuon") == gia["ten"]:
+                v["khuon"] = m
+            if S.get("reup_khuon") == gia["ten"]:
+                S["reup_khuon"] = m
+                save_settings(S)
+        elif viec == "lay_nhac":
+            reup_edit.dat_nhac(du, reup_edit.lay_nhac(S, gia["duong"]))
+            ss.pop("ru_e_nhac", None)
         elif viec == "xoa_khuon":
             reup_edit.xoa_khuon(gia["ten"])
         elif viec == "xoa_kho":
+            dung = reup_edit.khuon_dung(gia["tep"])
+            if dung:
+                raise RuntimeError(f"File này đang nằm trong cài đặt sẵn «{', '.join(dung)}», xóa cài đặt đó trước.")
             reup_edit.xoa_kho(gia["tep"])
+            ss.pop("ru_e_nhac", None)
         reup_edit.nhan_du_an(v, du)
         reup.ghi_viec(v)
     except Exception as e:

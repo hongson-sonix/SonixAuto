@@ -43,8 +43,14 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
      Lớp nằm trên trong timeline thì đè lên lớp dưới. Riêng hàng "Video gốc" luôn là nền dưới cùng.
    - Cắt bỏ một đoạn video: các phần sau tự dồn lên, câu phụ đề nằm trong đoạn đó bị xóa theo.
    - Kho ảnh / video nhân vật / nhạc ở `data/reup/kho`, dùng chung mọi video. Nhân vật nền xanh được tự xóa nền.
-   - **Khuôn** (`data/reup/khuon`): lưu kiểu phụ đề, chữ, nhân vật, nhạc. Chọn khuôn ở đầu tab Tiến trình thì video
-     chưa tự edit sẽ xuất theo khuôn đó. Chữ `{ten}` tự thay bằng tên video.
+   - Mặc định khi mở là kiểu cũ: làm mờ chữ gốc + phụ đề theo tab Giọng & phụ đề. Muốn khác thì chỉnh sau.
+   - **Cài đặt sẵn** (`data/reup/khuon`, trong code gọi là khuôn): chỉnh 1 video mẫu, bấm **Lưu cài đặt sẵn**, đặt tên.
+     Giữ kiểu phụ đề, chữ, nhân vật, nhạc, âm lượng. Đổi tên / xóa trong Edit video hoặc ở đầu tab Tiến trình.
+   - Tab Tiến trình có ô "Cài đặt sẵn dùng chung" (cho mọi video) và ô chọn riêng ở từng video (`viec.json` khóa
+     `khuon`: không có = theo chung, `-` = mặc định). Video chưa edit và để mặc định thì xuất bằng đường cũ `reup.xuat`.
+   - Phụ đề trong cài đặt sẵn vẫn nằm đúng chỗ phụ đề gốc của từng video, trừ khi video mẫu đã kéo phụ đề đi chỗ khác.
+   - **Nhạc**: nghe thử, chọn 1 bài nền. Lấy từ kho, từ `TÀI NGUYÊN` của Xưởng Dựng Phim và thư mục nhạc đăng video.
+   - Bấm vào tên video ở góc trên để đổi tên (cũng là tên file xuất). Chữ `{ten}` tự thay bằng tên video.
    - Dự án lưu trong `viec.json` (khóa `edit`). Màn hình edit và lúc xuất dùng chung bộ vẽ `ve.js`.
    - "Làm lại từ đầu" trong Duyệt sub sẽ xóa cả bản edit.
 

@@ -42,7 +42,7 @@ MAC_DINH = {
     "reup_lat": False,           # lật gương trái/phải
     "reup_xung_ho": "em - bác",
     "reup_dung_sua": True,       # dịch xong dừng lại cho bác duyệt sub rồi mới lồng tiếng
-    "reup_khuon": "",            # khuôn edit tự áp cho video làm tự động ("" = không dùng)
+    "reup_khuon": "",            # cài đặt sẵn (edit) dùng chung cho mọi video ("" = mặc định)
     "reup_tu_luu": True,         # video xong tự chép vào <thư mục gốc>\REUP DOUYIN
 }
 
@@ -768,9 +768,10 @@ def lam(vid: str, S: dict, log=print, tu_buoc: str = "") -> dict:
                 log("Dịch xong: chờ bác xem & duyệt bản dịch (tab Tiến trình).")
                 return v
         from core import reup_edit
-        khuon = reup_edit.doc_khuon(cai(S, "reup_khuon")) if cai(S, "reup_khuon") and not v.get("edit") else None
+        reup_edit.ve_mac_dinh(v, S)
+        khuon = None if v.get("edit") else reup_edit.khuon_cua(v, S)
         if khuon:
-            log(f"   Áp khuôn edit «{khuon.get('ten')}»...")
+            log(f"   Dùng cài đặt sẵn «{khuon.get('ten')}»...")
             for c in v["cau"]:  # bản dịch có thể đã sửa: không dùng giọng cũ
                 c.pop("bd_doc", None)
                 c.pop("kt_doc", None)

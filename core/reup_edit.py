@@ -31,8 +31,27 @@ ANH = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 VID = {".mp4", ".mov", ".webm", ".mkv", ".avi", ".gif", ".m4v"}
 NHAC = {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac"}
 
-PHU_DE = {"font": "Arial", "co": 3.6, "mau": "#000000", "vien": "", "vien_day": 0, "nen": "#FFD900", "nen_mo": 1,
+# Kiểu mặc định của bản đầu (nền vàng): chỉ còn dùng để nhận ra dự án chưa chỉnh gì mà đổi về kiểu mặc định hiện nay
+PHU_DE_CU = {"font": "Arial", "co": 3.6, "mau": "#000000", "vien": "", "vien_day": 0, "nen": "#FFD900", "nen_mo": 1,
           "nen_kieu": "dong", "bo": 0, "dam": True, "rong": 0.94, "x": 0.5, "y": 0.8}
+
+
+def phu_de_goc(S: dict) -> dict:
+    """Kiểu phụ đề mặc định = đúng kiểu ở tab «Giọng & phụ đề» (chữ có viền, nằm trên vùng làm mờ), giống bản không edit.
+    tu_y: vị trí lên xuống theo từng video (đúng chỗ phụ đề gốc); người dùng kéo đi chỗ khác thì tắt."""
+    co = float(reup.cai(S, "reup_sub_co"))
+    y = {"giua": 0.6}.get(reup.cai(S, "reup_sub_vi_tri"), 0.84) - co / 200
+    # libass tính cỡ chữ theo cả phần trên + dưới của phông (Arial: 1,117 lần), viền = 1/12 cỡ chữ
+    return {"font": reup.cai(S, "reup_sub_font"), "co": round(co / 1.117, 2), "mau": reup.cai(S, "reup_sub_mau"),
+            "vien": reup.cai(S, "reup_sub_vien"), "vien_day": 9, "nen": "", "nen_mo": 1, "nen_kieu": "dong", "bo": 0,
+            "dam": True, "rong": 0.9, "x": 0.5, "y": round(y, 3), "tu_y": True}
+
+
+def ve_mac_dinh(v: dict, S: dict):
+    """Dự án tạo lúc mặc định còn là nền vàng mà bác chưa đổi kiểu phụ đề: đưa về kiểu mặc định hiện nay."""
+    pd = (v.get("edit") or {}).get("phu_de") or {}
+    if pd and {k: x for k, x in pd.items() if k not in "xy"} == {k: x for k, x in PHU_DE_CU.items() if k not in "xy"}:
+        v["edit"]["phu_de"] = {**phu_de_goc(S), "x": pd["x"], "y": pd["y"]}
 
 
 def _id() -> str:
@@ -163,13 +182,13 @@ def tao_du_an(v: dict, S: dict, khuon: dict = None) -> dict:
     td = reup.VIEC_DIR / str(v["id"])
     i = probe(str(td / "goc.mp4"))
     dai = round(i["duration"], 2)
-    pd = dict(PHU_DE)
+    pd = phu_de_goc(S)
     du = {"v": 1, "W": i["width"], "H": i["height"], "goc_dai": dai, "doan": [{"id": _id(), "s": 0, "e": dai, "toc": 1}],
           "lop": [{"id": "sub", "ten": "Phụ đề", "loai": "sub"}], "muc": [], "phu_de": pd,
           "am": {"giong": 1, "goc": round(int(reup.cai(S, "reup_tieng_goc") or 0) / 100, 2)},
           "zoom": round(1 + int(reup.cai(S, "reup_phong_to") or 0) / 100, 2), "lat": bool(reup.cai(S, "reup_lat"))}
     vung = v.get("vung") or []
-    if vung and vung[0][1] > 0.45:
+    if vung and vung[0][1] > 0.45 and reup.cai(S, "reup_sub_vi_tri") == "tu_dong":
         pd["y"] = round(min(0.93, vung[0][1] + vung[0][3] / 2), 3)
     da_doc = any(c.get("bd_doc") is not None for c in v["cau"])
     gd = td / "giong_edit"
@@ -193,7 +212,7 @@ def tao_du_an(v: dict, S: dict, khuon: dict = None) -> dict:
         for x, y, w, h in vung:
             m = {"id": _id(), "lop": "che", "bd": 0, "kt": dai, "ca_video": True, "x": round(x + w / 2, 4),
                  "y": round(y + h / 2, 4), "w": round(w, 4), "h": round(h, 4)}
-            m.update({"loai": "mo", "manh": 60} if che != "dai" else
+            m.update({"loai": "mo", "manh": max(30, min(75, round(24 / (i["width"] * 0.045) * 100)))} if che != "dai" else
                      {"loai": "hinh_khoi", "hinh": "hop", "mau": reup.cai(S, "reup_mau_dai"), "mo": 1, "goc": 0})
             du["muc"].append(m)
     if khuon:
@@ -201,7 +220,58 @@ def tao_du_an(v: dict, S: dict, khuon: dict = None) -> dict:
     return du
 
 
-# =============================== khuôn (mẫu edit dùng lại cho video khác) ===============================
+# =============================== nhạc có sẵn trên máy ===============================
+def nhac_may(S: dict) -> list:
+    """Nhạc trong TÀI NGUYÊN của Xưởng Dựng Phim và thư mục nhạc đăng video, chưa đưa vào kho."""
+    from core import channels, edit_video
+    ds = []
+    for lay in (lambda: edit_video.nhac_nen(edit_video.input_root(S)), lambda: channels.music_files(S.get("root_folder"))):
+        try:
+            ds += lay()
+        except Exception:
+            pass
+    da = {x.get("nguon") for x in ds_kho()}
+    return [p for p in dict.fromkeys(ds) if str(p) not in da]
+
+
+def lay_nhac(S: dict, duong: str) -> dict:
+    """Đưa 1 bài có sẵn trên máy vào kho (file video thì tách lấy tiếng). Chỉ nhận file nằm trong nhac_may."""
+    p = next((p for p in nhac_may(S) if str(p) == duong), None)
+    if not p:
+        raise RuntimeError("Không tìm thấy bài nhạc này trên máy.")
+    if p.suffix.lower() in NHAC:
+        x = them_kho(p.name, p.read_bytes())
+    else:
+        KHO.mkdir(parents=True, exist_ok=True)
+        tam = KHO / f"_{_id()}.m4a"
+        try:
+            r = reup._run([_ffmpeg(), "-y", "-v", "error", "-i", str(p), "-vn", "-c:a", "aac", "-b:a", "192k", str(tam)])
+            if r.returncode or not tam.exists():
+                raise RuntimeError("File này không có tiếng.")
+            x = them_kho(p.stem + ".m4a", tam.read_bytes())
+        finally:
+            tam.unlink(missing_ok=True)
+    ds = ds_kho()
+    for k in ds:
+        if k["tep"] == x["tep"]:
+            k["nguon"] = str(p)
+    _ghi_kho(ds)
+    return x
+
+
+def dat_nhac(du: dict, x: dict):
+    """Dùng 1 bài làm nhạc nền cả video, thay bài nền đang có (giữ âm lượng cũ)."""
+    cu = [m for m in du["muc"] if m["loai"] == "nhac" and m.get("ca_video")]
+    du["muc"] = [m for m in du["muc"] if m not in cu]
+    lop = next((k["id"] for k in du["lop"] if k["loai"] == "nhac" and not any(m["lop"] == k["id"] for m in du["muc"])), "")
+    if not lop:
+        lop = _id()
+        du["lop"].append({"id": lop, "ten": "Nhạc", "loai": "nhac"})
+    du["muc"].append({"id": _id(), "lop": lop, "loai": "nhac", "tep": x["tep"], "ten": x["ten"], "bd": 0,
+                      "kt": round(tong_dai(du), 2), "ca_video": True, "am": cu[0].get("am", 0.25) if cu else 0.25})
+
+
+# =============================== cài đặt sẵn (trong code gọi là khuôn: mẫu edit dùng lại cho video khác) ================
 def _ten_file(ten: str) -> str:
     return re.sub(r"[^\w\- ]", "", ten).strip()[:60] or "khuon"
 
@@ -237,6 +307,56 @@ def luu_khuon(ten: str, du: dict) -> str:
     return ten
 
 
+def khuon_goc(S: dict) -> dict:
+    """«Mặc định»: che mờ + phụ đề như bản không edit, không chữ / nhân vật / nhạc thêm."""
+    return {"ten": "Mặc định", "phu_de": phu_de_goc(S), "lop": [{"id": "sub", "ten": "Phụ đề", "loai": "sub"},
+            {"id": "che", "ten": "Che chữ gốc", "loai": "hinh"}], "muc": [],
+            "am": {"giong": 1, "goc": round(int(reup.cai(S, "reup_tieng_goc") or 0) / 100, 2)},
+            "zoom": round(1 + int(reup.cai(S, "reup_phong_to") or 0) / 100, 2), "lat": bool(reup.cai(S, "reup_lat"))}
+
+
+def khuon_cua(v: dict, S: dict) -> dict:
+    """Cài đặt sẵn mà video này dùng. {} = mặc định. v["khuon"]: chưa có = theo cài đặt chung, "-" = mặc định, còn lại = tên."""
+    ten = v.get("khuon")
+    ten = reup.cai(S, "reup_khuon") if ten is None else ten
+    return doc_khuon(ten) if ten and ten != "-" else {}
+
+
+def chon_khuon(v: dict, S: dict, ten):
+    """Chọn cài đặt sẵn cho 1 video. Video đã edit thì đổi kiểu ngay (giữ câu phụ đề, giọng, đoạn cắt)."""
+    if ten is None:
+        v.pop("khuon", None)
+    else:
+        v["khuon"] = ten
+    if v.get("edit"):
+        ap_khuon(v["edit"], khuon_cua(v, S) or khuon_goc(S))
+
+
+def doi_ten_khuon(cu: str, moi: str) -> str:
+    """Đổi tên cài đặt sẵn, các video đang dùng tên cũ cũng đổi theo."""
+    f, m = KHUON_DIR / f"{_ten_file(cu)}.json", _ten_file(moi)
+    if m == f.stem:
+        return m
+    if m.lower() != f.stem.lower() and any(m.lower() == x.lower() for x in ds_khuon()):
+        raise RuntimeError(f"Đã có cài đặt tên «{m}», bác chọn tên khác.")
+    k = doc_khuon(cu)
+    if not k:
+        raise RuntimeError("Không tìm thấy cài đặt này.")
+    k["ten"] = m
+    f.write_text(json.dumps(k, ensure_ascii=False, indent=1), encoding="utf-8")
+    f.rename(KHUON_DIR / f"{m}.json")
+    for v in reup.ds_viec():
+        if v.get("khuon") == f.stem:
+            v["khuon"] = m
+            reup.ghi_viec(v)
+    return m
+
+
+def khuon_dung(tep: str) -> list:
+    """Các cài đặt sẵn đang dùng 1 file trong kho."""
+    return [t for t in ds_khuon() if any(m.get("tep") == tep for m in doc_khuon(t).get("muc", []))]
+
+
 def xoa_khuon(ten: str):
     (KHUON_DIR / f"{_ten_file(ten)}.json").unlink(missing_ok=True)
 
@@ -262,7 +382,10 @@ def ap_khuon(du: dict, k: dict):
             continue
         m["kt"] = min(m["kt"], dai)
         du["muc"].append(m)  # chữ «{ten}» giữ nguyên, lúc vẽ mới thay bằng tên video
-    y = du["phu_de"].get("y") if k["phu_de"].get("y") is None else k["phu_de"]["y"]
+    y = k["phu_de"].get("y")
+    if k["phu_de"].get("tu_y") or y is None:  # vị trí tự động: giữ đúng chỗ phụ đề gốc của video này
+        vung = next((m for m in giu if m["lop"] == "che" and m["y"] - m["h"] / 2 > 0.45), None)
+        y = round(min(0.93, vung["y"]), 3) if vung else du["phu_de"].get("y") if du["phu_de"].get("tu_y") else y or 0.8
     du["phu_de"] = {**k["phu_de"], "y": y}
     du["am"], du["zoom"], du["lat"] = dict(k["am"]), k.get("zoom", 1), k.get("lat", False)
 

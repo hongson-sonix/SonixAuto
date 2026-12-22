@@ -3,9 +3,10 @@
 <body>
 <div id="app">
   <header>
-    <b id="ten"></b><span id="luu_tt"></span><i class="dan"></i>
+    <input id="ten" type="text" title="Tên video, cũng là tên file xuất ra. Bấm vào để đổi"><span id="luu_tt"></span><i class="dan"></i>
     <button id="b_lui" title="Lùi lại (Ctrl+Z)">↶ Lùi</button><button id="b_toi" title="Làm lại (Ctrl+Y)">↷ Tới</button>
     <button id="b_giong" class="cam"></button>
+    <button id="b_luuk" class="tim" title="Lưu kiểu phụ đề, chữ, nhân vật, nhạc của video này để dùng cho video khác">💾 Lưu cài đặt sẵn</button>
     <button id="b_xuat" class="chinh">Xuất video</button>
   </header>
   <main>
@@ -24,6 +25,9 @@
     </div>
     <div id="tl"><div id="tl_ten"></div><div id="tl_cuon"><div id="tl_nd"><div id="thuoc"></div><div id="hang"></div><div id="vach"><u></u></div></div></div></div>
   </footer>
+  <div id="hop"><div><h3>Lưu cài đặt sẵn</h3><p class="ghi">Lưu kiểu phụ đề, chữ, nhân vật, nhạc, âm lượng của video này. Video khác chỉ cần chọn tên này ở tab Tiến trình.</p>
+    <input id="hop_ten" type="text" maxlength="60" placeholder="Đặt tên dễ nhớ, vd: Cà phê - nhạc vui"><div id="hop_cu"></div>
+    <div class="d"><i class="dan"></i><button id="hop_huy">Hủy</button><button id="hop_luu" class="chinh">Lưu</button></div></div></div>
   <div id="che"><div><span class="quay"></span><p id="che_chu"></p></div></div>
 </div>
 <video id="v" muted playsinline preload="auto" hidden></video><audio id="tieng_goc" preload="auto"></audio>

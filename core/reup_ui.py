@@ -282,23 +282,65 @@ def _che_do_duyet(S):
     return not khong_duyet
 
 
+MAC_DINH_TEN = "Mặc định (che mờ + phụ đề)"
+
+
 def _mo_edit(vid):
     st.session_state["ru_edit"] = vid
     st.rerun()
 
 
 def _chon_khuon(S):
+    """Cài đặt sẵn dùng chung cho mọi video, kèm đổi tên / xóa."""
     ds = reup_edit.ds_khuon()
-    if not ds:
-        return
     cur = reup.cai(S, "reup_khuon")
-    c = st.columns([3, 5], vertical_alignment="center")
-    moi = c[0].selectbox("Khuôn edit tự áp cho video mới", ["", *ds], index=ds.index(cur) + 1 if cur in ds else 0,
-                         format_func=lambda x: x or "Không dùng khuôn", key="ru_khuon")
+    c = st.columns([3, 2, 4], vertical_alignment="bottom")
+    moi = c[0].selectbox("Cài đặt sẵn dùng chung", ["", *ds], index=ds.index(cur) + 1 if cur in ds else 0,
+                         format_func=lambda x: x or MAC_DINH_TEN, key=f"ru_khuon_{'|'.join(ds)}")
     if moi != cur:
         S["reup_khuon"] = moi
         save_settings(S)
-    c[1].caption("Video nào bác chưa tự edit thì lúc xuất sẽ mang kiểu phụ đề, nhân vật, chữ, nhạc của khuôn này.")
+    if not ds:
+        c[2].caption("Chưa có cài đặt sẵn nào. Bấm **Edit video** ở 1 video, chỉnh theo ý rồi bấm "
+                     "**Lưu cài đặt sẵn**. Sau đó các video khác chỉ cần chọn.")
+        return
+    with c[1].popover("Đổi tên / xóa", icon=":material/edit:", width="stretch"):
+        ten = st.selectbox("Cài đặt", ds, key="ru_kh_ql")
+        ten2 = st.text_input("Tên mới", ten, key=f"ru_kh_ten_{ten}")
+        b = st.columns(2)
+        if b[0].button("Đổi tên", type="primary", width="stretch", key="ru_kh_doi", disabled=not ten2.strip()):
+            try:
+                m = reup_edit.doi_ten_khuon(ten, ten2)
+                if cur == ten:
+                    S["reup_khuon"] = m
+                    save_settings(S)
+                st.rerun()
+            except Exception as e:
+                st.error(str(e)[:200])
+        if b[1].button("Xóa", width="stretch", key="ru_kh_xoa", help="Video đang chọn cài đặt này sẽ về mặc định."):
+            reup_edit.xoa_khuon(ten)
+            if cur == ten:
+                S["reup_khuon"] = ""
+                save_settings(S)
+            st.rerun()
+    c[2].caption("Áp dụng khi xuất cho mọi video, trừ video bác đã edit hoặc chọn cài đặt riêng ở từng hàng bên dưới.")
+
+
+def _khuon_video(S, v, o):
+    """Ô chọn cài đặt sẵn của riêng 1 video."""
+    ds = reup_edit.ds_khuon()
+    ch = [None, "-", *ds]
+    cur = v.get("khuon") if v.get("khuon") in ch else "-"
+    moi = o.selectbox("Cài đặt sẵn", ch, index=ch.index(cur), label_visibility="collapsed",
+                      format_func=lambda x: "Theo cài đặt chung" if x is None else MAC_DINH_TEN if x == "-" else x,
+                      key=f"ru_kh_{v['id']}_{'|'.join(ds)}_{cur}",
+                      help="Kiểu phụ đề, chữ, nhân vật, nhạc cho video này. Video đã edit mà đổi ở đây thì chữ / nhân "
+                           "vật / nhạc đã thêm sẽ được thay bằng của cài đặt mới.")
+    if moi != cur:
+        vv = reup.doc_viec(v["id"])
+        reup_edit.chon_khuon(vv, S, moi)
+        reup.ghi_viec(vv)
+        st.rerun()
 
 
 def _hang_lam(S):
@@ -341,7 +383,9 @@ def _hang_lam(S):
         tt = v.get("trang_thai", "cho")
         mau = mau_tt.get(tt, "#64748b")
         with st.container(border=True):
-            r = st.columns([1, 5, 2, 2, 2, 1], vertical_alignment="center")
+            r = st.columns([1, 4, 3, 2, 2, 2, 1], vertical_alignment="center")
+            if v.get("cau") and tt in ("sua", "loi", "cho") and reup_edit.ds_khuon():
+                _khuon_video(S, v, r[2])
             a = v.get("nguon", {}).get("anh_may", "")
             if a and Path(a).exists():
                 r[0].image(a, width=64)
@@ -353,25 +397,25 @@ def _hang_lam(S):
                           unsafe_allow_html=True)
             if v.get("loi") and tt == "loi":
                 r[1].caption("Lỗi: " + v["loi"][:200])
-            if tt in ("cho", "loi") and r[2].button("Làm" if tt == "cho" else "Làm lại", key=f"ru_l_{v['id']}",
+            if tt in ("cho", "loi") and r[3].button("Làm" if tt == "cho" else "Làm lại", key=f"ru_l_{v['id']}",
                                                      width="stretch"):
                 _giao([v["id"]])
                 st.rerun()
-            if tt == "sua" and r[2].button("Xuất luôn", key=f"ru_ok_{v['id']}", width="stretch",
+            if tt == "sua" and r[3].button("Xuất luôn", key=f"ru_ok_{v['id']}", width="stretch",
                                            help="Bản dịch ổn rồi, không cần sửa: lồng tiếng và xuất video luôn."):
                 st.session_state.pop("ru_sua", None)
                 _giao([v["id"]], "long_tieng")
                 st.rerun()
-            if v.get("cau") and tt not in ("dang",) and r[3].button(
+            if v.get("cau") and tt not in ("dang",) and r[4].button(
                     "Duyệt sub", key=f"ru_s_{v['id']}", width="stretch", icon=":material/subtitles:",
                     type="primary" if tt == "sua" else "secondary"):
                 st.session_state["ru_sua"] = None if st.session_state.get("ru_sua") == v["id"] else v["id"]
                 st.rerun()
-            if v.get("cau") and tt != "dang" and r[4].button(
+            if v.get("cau") and tt != "dang" and r[5].button(
                     "Edit video", key=f"ru_ev_{v['id']}", width="stretch", icon=":material/movie_edit:",
                     help="Mở màn hình edit có timeline: cắt ghép, chữ, nhân vật, nhạc, kiểu phụ đề."):
                 _mo_edit(v["id"])
-            if r[5].button("", icon=":material/delete:", key=f"ru_x_{v['id']}", disabled=tt == "dang",
+            if r[6].button("", icon=":material/delete:", key=f"ru_x_{v['id']}", disabled=tt == "dang",
                            help="Xóa video này khỏi tiến trình"):
                 reup.xoa_viec(v["id"])
                 st.rerun()
