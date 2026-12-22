@@ -9,7 +9,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from . import douyin, edit_job, reup
+from . import douyin, edit_job, reup, reup_edit
 from .config import save_settings
 from .edit_ui import _env, _flags, _job_box, _o_mau
 
@@ -282,9 +282,29 @@ def _che_do_duyet(S):
     return not khong_duyet
 
 
+def _mo_edit(vid):
+    st.session_state["ru_edit"] = vid
+    st.rerun()
+
+
+def _chon_khuon(S):
+    ds = reup_edit.ds_khuon()
+    if not ds:
+        return
+    cur = reup.cai(S, "reup_khuon")
+    c = st.columns([3, 5], vertical_alignment="center")
+    moi = c[0].selectbox("Khuôn edit tự áp cho video mới", ["", *ds], index=ds.index(cur) + 1 if cur in ds else 0,
+                         format_func=lambda x: x or "Không dùng khuôn", key="ru_khuon")
+    if moi != cur:
+        S["reup_khuon"] = moi
+        save_settings(S)
+    c[1].caption("Video nào bác chưa tự edit thì lúc xuất sẽ mang kiểu phụ đề, nhân vật, chữ, nhạc của khuôn này.")
+
+
 def _hang_lam(S):
     _job_box(J_LAM, "Làm video Reup")
     _che_do_duyet(S)
+    _chon_khuon(S)
     ds = [v for v in reup.ds_viec() if v.get("trang_thai") != "xong"]
     chay = edit_job.dang_chay(J_LAM)
     if not ds:
@@ -320,14 +340,15 @@ def _hang_lam(S):
         tt = v.get("trang_thai", "cho")
         mau = mau_tt.get(tt, "#64748b")
         with st.container(border=True):
-            r = st.columns([1, 6, 2, 2, 1], vertical_alignment="center")
+            r = st.columns([1, 5, 2, 2, 2, 1], vertical_alignment="center")
             a = v.get("nguon", {}).get("anh_may", "")
             if a and Path(a).exists():
                 r[0].image(a, width=64)
             r[1].markdown(f"**{v.get('ten', v['id'])[:80]}**  \n"
                           f'<span class="ru-pill" style="background:{mau}22;color:{mau}">{reup.TRANG_THAI.get(tt, tt)}</span>'
                           f' · {v.get("nguon", {}).get("giay", 0):.0f}s · {len(v.get("cau") or [])} câu'
-                          + (f" · điểm {v['nguon'].get('diem')}" if v.get("nguon", {}).get("diem") else ""),
+                          + (f" · điểm {v['nguon'].get('diem')}" if v.get("nguon", {}).get("diem") else "")
+                          + (" · 🎬 đã edit" if v.get("edit") else ""),
                           unsafe_allow_html=True)
             if v.get("loi") and tt == "loi":
                 r[1].caption("Lỗi: " + v["loi"][:200])
@@ -345,7 +366,11 @@ def _hang_lam(S):
                     type="primary" if tt == "sua" else "secondary"):
                 st.session_state["ru_sua"] = None if st.session_state.get("ru_sua") == v["id"] else v["id"]
                 st.rerun()
-            if r[4].button("", icon=":material/delete:", key=f"ru_x_{v['id']}", disabled=tt == "dang",
+            if v.get("cau") and tt != "dang" and r[4].button(
+                    "Edit video", key=f"ru_ev_{v['id']}", width="stretch", icon=":material/movie_edit:",
+                    help="Mở màn hình edit có timeline: cắt ghép, chữ, nhân vật, nhạc, kiểu phụ đề."):
+                _mo_edit(v["id"])
+            if r[5].button("", icon=":material/delete:", key=f"ru_x_{v['id']}", disabled=tt == "dang",
                            help="Xóa video này khỏi tiến trình"):
                 reup.xoa_viec(v["id"])
                 st.rerun()
@@ -380,7 +405,9 @@ def _sua_dich(S, v, chay):
         vv = reup.doc_viec(v["id"])
         vv["cau"] = [{"bd": float(r["Từ giây"]), "kt": float(r["Đến giây"]), "goc": r["Tiếng Trung"],
                       "viet": str(r["Tiếng Việt"] or "").strip()} for _, r in ed.iterrows()]
-        vv["cau"].sort(key=lambda x: x["bd"])
+        if not vv.get("edit"):
+            vv["cau"].sort(key=lambda x: x["bd"])
+        reup_edit.dong_bo_cau(vv)
         reup.ghi_viec(vv)
         return vv
     if c[0].button("Lưu", key=f"ru_luu_{v['id']}", width="stretch"):
@@ -395,6 +422,7 @@ def _sua_dich(S, v, chay):
         vv = luu()
         with st.spinner("AI đang dịch lại..."):
             reup.dich(vv["cau"], S, chu_de=vv.get("nguon", {}).get("mo_ta", ""), log=st.caption)
+        reup_edit.dong_bo_cau(vv)
         reup.ghi_viec(vv)
         st.session_state.pop(f"ru_ed_{v['id']}", None)
         st.rerun()
@@ -402,6 +430,7 @@ def _sua_dich(S, v, chay):
                    help="Nghe + dò chữ + dịch lại toàn bộ (dùng khi chia câu sai, nghe sai nhiều)."):
         vv = reup.doc_viec(v["id"])
         vv["cau"], vv["trang_thai"] = [], "cho"
+        vv.pop("edit", None)
         reup.ghi_viec(vv)
         st.session_state.pop("ru_sua", None)
         _giao([v["id"]])
@@ -480,8 +509,11 @@ def _video_xong(S):
                 except Exception as e:
                     st.error(f"Không lưu được: {str(e)[:150]}")
                 st.rerun()
+            if v.get("cau") and st.button("Edit video", key=f"ru_ex_{v['id']}", width="stretch",
+                                          icon=":material/movie_edit:"):
+                _mo_edit(v["id"])
             b = st.columns(2)
-            if b[0].button("Sửa", key=f"ru_ll_{v['id']}", width="stretch", help="Duyệt sub lại rồi xuất lại"):
+            if b[0].button("Sửa sub", key=f"ru_ll_{v['id']}", width="stretch", help="Duyệt sub lại rồi xuất lại"):
                 vv = reup.doc_viec(v["id"])
                 vv["trang_thai"] = "sua"
                 reup.ghi_viec(vv)
@@ -566,6 +598,10 @@ def _giong(S):
 # =============================== khu Xưởng Reup ===============================
 def render(S):
     st.markdown(CSS, unsafe_allow_html=True)
+    if st.session_state.get("ru_edit"):  # đang edit 1 video: dành cả màn hình cho phần edit
+        from . import reup_edit_ui
+        reup_edit_ui.man_hinh(S, st.session_state["ru_edit"], _giao)
+        return
     _douyin_bar()
     st.caption("Lưu ý: TikTok hạn chế video «không nguyên bản» (chỉ đăng lại của người khác). Video reup nên có giọng "
                "Việt, phụ đề Việt, và bác thêm góc nhìn / sản phẩm của mình để kênh an toàn.")

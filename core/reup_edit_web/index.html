@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><link rel="stylesheet" href="ve.css"><link rel="stylesheet" href="edit.css"></head>
+<body>
+<div id="app">
+  <header>
+    <b id="ten"></b><span id="luu_tt"></span><i class="dan"></i>
+    <button id="b_lui" title="Lùi lại (Ctrl+Z)">↶ Lùi</button><button id="b_toi" title="Làm lại (Ctrl+Y)">↷ Tới</button>
+    <button id="b_giong" class="cam"></button>
+    <button id="b_xuat" class="chinh">Xuất video</button>
+  </header>
+  <main>
+    <section id="trai"><nav id="tabs"></nav><div id="nd"></div></section>
+    <section id="giua"><div id="khung"><canvas id="cv"></canvas></div>
+      <div id="dk"><button id="b_dau" title="Về đầu">⏮</button><button id="b_chay" class="chinh" title="Phát / dừng (phím cách)">▶</button><span id="gio"></span></div>
+    </section>
+    <section id="phai"></section>
+  </main>
+  <footer>
+    <div id="tl_cc">
+      <button id="b_cat" title="Cắt tại vạch đỏ (phím S)">✂ Cắt</button><button id="b_xoa" title="Xóa phần đang chọn (Delete)">🗑 Xóa</button>
+      <button id="b_nhan" title="Nhân đôi (Ctrl+D)">⧉ Nhân đôi</button>
+      <button id="b_len" title="Đưa lớp này lên trên">▲ Lên trên</button><button id="b_xuong" title="Đưa lớp này xuống dưới">▼ Xuống dưới</button>
+      <i class="dan"></i><span>Thu phóng</span><input id="r_zoom" type="range" min="0" max="100" value="0">
+    </div>
+    <div id="tl"><div id="tl_ten"></div><div id="tl_cuon"><div id="tl_nd"><div id="thuoc"></div><div id="hang"></div><div id="vach"><u></u></div></div></div></div>
+  </footer>
+  <div id="che"><div><span class="quay"></span><p id="che_chu"></p></div></div>
+</div>
+<video id="v" muted playsinline preload="auto" hidden></video><audio id="tieng_goc" preload="auto"></audio>
+<script src="ve.js"></script><script src="mau.js"></script><script src="edit.js"></script>
+</body></html>

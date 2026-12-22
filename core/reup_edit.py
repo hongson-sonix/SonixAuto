@@ -1,0 +1,587 @@
+"""Edit video cho Xưởng Reup: dự án edit (timeline) của từng video, khuôn dùng lại, kho thành phần, xuất MP4.
+
+Dự án lưu trong viec.json, khóa "edit":
+  doan: các đoạn giữ lại của video gốc [{id, s, e, toc}] (giây trong video gốc)
+  lop : thứ tự lớp, lớp đứng TRƯỚC nằm TRÊN cùng [{id, ten, loai}]   loai: sub | hinh | nhac
+  muc : mọi thành phần trên timeline [{id, lop, loai, bd, kt, ...}]  loai: sub | chu | hinh_khoi | anh | vid | mo | nhac
+  phu_de: kiểu chữ + vị trí chung của phụ đề;  am: âm lượng giọng / tiếng gốc;  zoom, lat
+Mọi vị trí / cỡ đều tính theo tỉ lệ khung hình (0-1), nên khuôn dùng được cho video cỡ khác.
+
+Chữ, hình khối, ảnh được vẽ bằng ĐÚNG hàm JavaScript của màn hình edit (reup_edit_web/ve.js, chạy trong Chrome ẩn)
+rồi ffmpeg ghép vào video: xem trên màn hình sao thì xuất ra vậy."""
+import base64
+import copy
+import json
+import re
+import shutil
+import subprocess
+import sys
+import time
+import uuid
+from pathlib import Path
+
+from core import reup
+from core.video_utils import _ffmpeg, probe
+
+WEB = Path(__file__).resolve().parent / "reup_edit_web"
+KHO = reup.REUP_DIR / "kho"
+KHUON_DIR = reup.REUP_DIR / "khuon"
+SR = 44100
+ANH = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
+VID = {".mp4", ".mov", ".webm", ".mkv", ".avi", ".gif", ".m4v"}
+NHAC = {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac"}
+
+PHU_DE = {"font": "Arial", "co": 3.6, "mau": "#000000", "vien": "", "vien_day": 0, "nen": "#FFD900", "nen_mo": 1,
+          "nen_kieu": "dong", "bo": 0, "dam": True, "rong": 0.94, "x": 0.5, "y": 0.8}
+
+
+def _id() -> str:
+    return uuid.uuid4().hex[:8]
+
+
+def _codec(path) -> str:
+    err = reup._run([_ffmpeg(), "-hide_banner", "-i", str(path)]).stderr.decode("utf-8", "ignore")
+    return next((ln for ln in err.splitlines() if "Video:" in ln), "")
+
+
+# =============================== kho thành phần (ảnh, nhân vật, nhạc dùng chung) ===============================
+def ds_kho() -> list:
+    try:
+        ds = json.loads((KHO / "kho.json").read_text(encoding="utf-8"))
+    except Exception:
+        ds = []
+    return [x for x in ds if (KHO / x["tep"]).exists()]
+
+
+def _ghi_kho(ds: list):
+    KHO.mkdir(parents=True, exist_ok=True)
+    (KHO / "kho.json").write_text(json.dumps(ds, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def them_kho(ten: str, du_lieu: bytes) -> dict:
+    """Thêm 1 file vào kho. Video đổi về MP4 (hoặc WebM nếu có nền trong suốt) để trình duyệt nào cũng xem được."""
+    duoi = Path(ten).suffix.lower()
+    KHO.mkdir(parents=True, exist_ok=True)
+    ma = _id()
+    tam = KHO / f"_{ma}{duoi}"
+    tam.write_bytes(du_lieu)
+    x = {"ten": Path(ten).stem[:60], "luc": time.time()}
+    try:
+        if duoi in ANH:
+            out = KHO / f"{ma}{duoi}"
+            tam.replace(out)
+            i = probe(str(out))
+            if not i["width"]:
+                raise RuntimeError("Không đọc được ảnh này.")
+            x.update(loai="anh", tl=i["width"] / i["height"], dai=0)
+        elif duoi in VID:
+            trong = bool(re.search(r"yuva|rgba|bgra|argb|abgr|gbrap|pal8", _codec(tam))) or duoi == ".webm" and \
+                "alpha_mode" in reup._run([_ffmpeg(), "-hide_banner", "-i", str(tam)]).stderr.decode("utf-8", "ignore")
+            vf = "scale='min(1080,iw)':-2,fps=30"
+            if trong:
+                out = KHO / f"{ma}.webm"
+                vao = ["-c:v", "libvpx-vp9"] if duoi == ".webm" else []
+                a = [*vao, "-i", str(tam), "-vf", vf + ",format=yuva420p", "-c:v", "libvpx-vp9", "-b:v", "0", "-crf",
+                     "30", "-deadline", "realtime", "-cpu-used", "6", "-row-mt", "1", "-auto-alt-ref", "0", "-an"]
+            else:
+                out = KHO / f"{ma}.mp4"
+                a = ["-i", str(tam), "-vf", vf + ",format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf",
+                     "19", "-g", "15", "-an", "-movflags", "+faststart"]
+            p = reup._run([_ffmpeg(), "-y", "-v", "error", *a, str(out)])
+            i = probe(str(out))
+            if p.returncode or not i["width"]:
+                raise RuntimeError("Không đọc được video này: " + p.stderr.decode("utf-8", "ignore")[-200:])
+            x.update(loai="vid", tl=i["width"] / i["height"], dai=i["duration"], trong=trong)
+        elif duoi in NHAC:
+            out = KHO / f"{ma}{duoi}"
+            tam.replace(out)
+            d = probe(str(out))["duration"]
+            if not d:
+                raise RuntimeError("Không đọc được file nhạc này.")
+            x.update(loai="nhac", dai=d)
+        else:
+            raise RuntimeError(f"Chưa hỗ trợ loại file {duoi}.")
+    finally:
+        tam.unlink(missing_ok=True)
+    x["tep"] = out.name
+    _ghi_kho(ds_kho() + [x])
+    return x
+
+
+def xoa_kho(tep: str):
+    ds = ds_kho()
+    if any(x["tep"] == tep for x in ds):
+        _ghi_kho([x for x in ds if x["tep"] != tep])
+        (KHO / tep).unlink(missing_ok=True)
+
+
+# =============================== dự án edit ===============================
+def tong_dai(du: dict) -> float:
+    """Thời lượng video sau khi cắt (giọng cuối dài hơn hình thì giữ khung cuối cho đọc hết)."""
+    d = sum((x["e"] - x["s"]) / (x.get("toc") or 1) for x in du["doan"])
+    return max([d] + [m["kt"] for m in du["muc"] if m["loai"] == "sub" and m.get("tieng")])
+
+
+def chuan_bi(vid: str) -> dict:
+    """File nhẹ để xem trong màn hình edit: proxy.mp4 (tua mượt) + strip.jpg (dải ảnh trên timeline)."""
+    td = reup.VIEC_DIR / str(vid)
+    goc, px, st_ = td / "goc.mp4", td / "proxy.mp4", td / "strip.jpg"
+    if not px.exists():
+        tam = td / "proxy_tam.mp4"
+        p = reup._run([_ffmpeg(), "-y", "-v", "error", "-i", str(goc), "-vf",
+                       "scale='if(gt(iw,ih),960,540)':-2,fps=30,format=yuv420p", "-c:v", "libx264", "-preset",
+                       "veryfast", "-crf", "24", "-g", "10", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart",
+                       str(tam)])
+        if p.returncode or not tam.exists():
+            raise RuntimeError("Không tạo được bản xem thử: " + p.stderr.decode("utf-8", "ignore")[-300:])
+        tam.replace(px)
+    dai = probe(str(px))["duration"] or 1
+    n = max(1, min(100, int(dai) + 1))
+    if not st_.exists():
+        reup._run([_ffmpeg(), "-y", "-v", "error", "-i", str(px), "-frames:v", "1", "-vf",
+                   f"fps={n / dai:.5f},scale=-2:54,tile={n}x1", "-q:v", "4", str(st_)])
+    return {"dai": dai, "strip_n": n}
+
+
+def _sap_giong(du: dict):
+    """Xếp các câu có giọng cho không đè nhau: dài hơn chỗ trống thì đọc nhanh lên (tối đa 1.4), vẫn dài thì đẩy câu sau."""
+    ds = sorted((m for m in du["muc"] if m["loai"] == "sub"), key=lambda m: m["bd"])
+    het = sum((x["e"] - x["s"]) / (x.get("toc") or 1) for x in du["doan"])
+    con = 0.0
+    for i, m in enumerate(ds):
+        if not m.get("tieng"):
+            continue
+        trong = (ds[i + 1]["bd"] if i + 1 < len(ds) else max(het, m["bd"] + 0.5)) - m["bd"]
+        m["toc"] = round(min(1.4, max(1.0, m["dai"] / trong)), 3) if trong > 0.3 else 1.0
+        m["bd"] = round(max(m["bd"], con), 2)
+        m["kt"] = round(m["bd"] + m["dai"] / m["toc"], 2)
+        con = m["kt"] + 0.05
+
+
+def tao_du_an(v: dict, S: dict, khuon: dict = None) -> dict:
+    """Dự án edit ban đầu từ video đã dịch: phụ đề theo câu (kèm giọng đã đọc nếu có), vùng che chữ Trung."""
+    td = reup.VIEC_DIR / str(v["id"])
+    i = probe(str(td / "goc.mp4"))
+    dai = round(i["duration"], 2)
+    pd = dict(PHU_DE)
+    du = {"v": 1, "W": i["width"], "H": i["height"], "goc_dai": dai, "doan": [{"id": _id(), "s": 0, "e": dai, "toc": 1}],
+          "lop": [{"id": "sub", "ten": "Phụ đề", "loai": "sub"}], "muc": [], "phu_de": pd,
+          "am": {"giong": 1, "goc": round(int(reup.cai(S, "reup_tieng_goc") or 0) / 100, 2)},
+          "zoom": round(1 + int(reup.cai(S, "reup_phong_to") or 0) / 100, 2), "lat": bool(reup.cai(S, "reup_lat"))}
+    vung = v.get("vung") or []
+    if vung and vung[0][1] > 0.45:
+        pd["y"] = round(min(0.93, vung[0][1] + vung[0][3] / 2), 3)
+    da_doc = any(c.get("bd_doc") is not None for c in v["cau"])
+    gd = td / "giong_edit"
+    for n, c in enumerate(v["cau"]):
+        chu = (c.get("viet") or "").strip()
+        if not chu:
+            continue
+        m = {"id": _id(), "lop": "sub", "loai": "sub", "bd": c["bd"], "kt": c["kt"], "chu": chu, "cau": n, "tieng": "",
+             "dai": 0, "toc": 1}
+        f = td / "giong" / f"{n:03d}.mp3"
+        if da_doc and f.exists() and f.stat().st_size > 500:
+            gd.mkdir(exist_ok=True)
+            m["tieng"] = f"{m['id']}.mp3"
+            shutil.copy(f, gd / m["tieng"])
+            m["dai"] = round(len(reup._pcm(f)) / 24000, 2)
+        du["muc"].append(m)
+    _sap_giong(du)
+    che = reup.cai(S, "reup_che")
+    if vung and che != "khong":
+        du["lop"].append({"id": "che", "ten": "Che chữ gốc", "loai": "hinh"})
+        for x, y, w, h in vung:
+            m = {"id": _id(), "lop": "che", "bd": 0, "kt": dai, "ca_video": True, "x": round(x + w / 2, 4),
+                 "y": round(y + h / 2, 4), "w": round(w, 4), "h": round(h, 4)}
+            m.update({"loai": "mo", "manh": 60} if che != "dai" else
+                     {"loai": "hinh_khoi", "hinh": "hop", "mau": reup.cai(S, "reup_mau_dai"), "mo": 1, "goc": 0})
+            du["muc"].append(m)
+    if khuon:
+        ap_khuon(du, khuon)
+    return du
+
+
+# =============================== khuôn (mẫu edit dùng lại cho video khác) ===============================
+def _ten_file(ten: str) -> str:
+    return re.sub(r"[^\w\- ]", "", ten).strip()[:60] or "khuon"
+
+
+def ds_khuon() -> list:
+    return sorted(p.stem for p in KHUON_DIR.glob("*.json")) if KHUON_DIR.exists() else []
+
+
+def doc_khuon(ten: str) -> dict:
+    try:
+        return json.loads((KHUON_DIR / f"{_ten_file(ten)}.json").read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def luu_khuon(ten: str, du: dict) -> str:
+    """Khuôn giữ: kiểu phụ đề, mọi chữ / ảnh / nhân vật / nhạc, âm lượng, phóng to. Không giữ câu phụ đề, đoạn cắt và vùng
+    che chữ gốc (mỗi video mỗi khác)."""
+    dai = tong_dai(du)
+    muc = []
+    for m in du["muc"]:
+        if m["loai"] in ("sub", "mo") or m["lop"] == "che":
+            continue
+        m = copy.deepcopy(m)
+        m["ca_video"] = bool(m.get("ca_video")) or (m["bd"] < 0.3 and m["kt"] > dai - 0.5)
+        muc.append(m)
+    dung = {m["lop"] for m in muc} | {"sub", "che"}
+    k = {"v": 1, "ten": ten, "phu_de": du["phu_de"], "am": du["am"], "zoom": du.get("zoom", 1), "lat": du.get("lat", False),
+         "lop": [x for x in du["lop"] if x["id"] in dung], "muc": muc}
+    KHUON_DIR.mkdir(parents=True, exist_ok=True)
+    ten = _ten_file(ten)
+    (KHUON_DIR / f"{ten}.json").write_text(json.dumps(k, ensure_ascii=False, indent=1), encoding="utf-8")
+    return ten
+
+
+def xoa_khuon(ten: str):
+    (KHUON_DIR / f"{_ten_file(ten)}.json").unlink(missing_ok=True)
+
+
+def ap_khuon(du: dict, k: dict):
+    """Áp khuôn vào dự án: giữ phụ đề, đoạn cắt, vùng che của video này; thay các thành phần còn lại bằng của khuôn."""
+    dai = tong_dai(du)
+    giu = [m for m in du["muc"] if m["loai"] in ("sub", "mo") or m["lop"] == "che"]
+    lop_cu = {x["id"]: x for x in du["lop"]}
+    lop = copy.deepcopy(k["lop"])
+    co = {x["id"] for x in lop}
+    lop += [lop_cu[i] for i in dict.fromkeys(m["lop"] for m in giu) if i not in co and i in lop_cu]
+    if not any(m["lop"] == "che" for m in giu):
+        lop = [x for x in lop if x["id"] != "che"]
+    du["lop"], du["muc"] = lop, giu
+    for m in copy.deepcopy(k["muc"]):
+        m["id"] = _id()
+        if m.get("tep") and not (KHO / m["tep"]).exists():
+            continue
+        if m.get("ca_video"):
+            m["bd"], m["kt"] = 0, dai
+        elif m["bd"] >= dai - 0.2:
+            continue
+        m["kt"] = min(m["kt"], dai)
+        du["muc"].append(m)  # chữ «{ten}» giữ nguyên, lúc vẽ mới thay bằng tên video
+    y = du["phu_de"].get("y") if k["phu_de"].get("y") is None else k["phu_de"]["y"]
+    du["phu_de"] = {**k["phu_de"], "y": y}
+    du["am"], du["zoom"], du["lat"] = dict(k["am"]), k.get("zoom", 1), k.get("lat", False)
+
+
+# =============================== giọng đọc từng câu ===============================
+def can_doc(du: dict) -> list:
+    return [m for m in du["muc"] if m["loai"] == "sub" and m["chu"].strip() and (not m.get("tieng") or m.get("doc_lai"))]
+
+
+def doc_giong(v: dict, du: dict, S: dict, ids=None, log=print, buoc=None) -> int:
+    """Đọc giọng cho các câu chưa có giọng / vừa sửa chữ (hoặc đúng các câu trong ids). Trả về số câu bị lỗi."""
+    from core import edit_video
+    S2 = reup._S_giong(S)
+    gd = reup.VIEC_DIR / str(v["id"]) / "giong_edit"
+    gd.mkdir(parents=True, exist_ok=True)
+    ds = [m for m in du["muc"] if m["loai"] == "sub" and m["id"] in ids and m["chu"].strip()] if ids else can_doc(du)
+    moi_het = len(ds) and not any(m.get("tieng") for m in du["muc"] if m["loai"] == "sub")
+    loi = 0
+    for i, m in enumerate(ds):
+        if buoc:
+            buoc(i, len(ds))
+        f = gd / f"{m['id']}_{_id()}.mp3"
+        for lan in range(2):
+            try:
+                edit_video.tao_giong(m["chu"].strip(), f, S2, log=lambda x: None)
+                break
+            except Exception as e:
+                if lan == 0 and S2.get("edit_voice_engine") != "mien_phi":
+                    log(f"   !! Giọng đã chọn lỗi ({str(e)[:160]}). Chuyển sang giọng miễn phí.")
+                    S2["edit_voice_engine"] = "mien_phi"
+        dai = len(reup._pcm(f)) / 24000 if f.exists() and f.stat().st_size > 500 else 0
+        if dai < 0.1:
+            loi += 1
+            log(f"   !! Câu «{m['chu'][:30]}» không tạo được giọng, chỉ hiện phụ đề.")
+            if loi > max(2, len(ds) // 3):
+                raise RuntimeError("Giọng đọc lỗi quá nhiều câu, thử lại sau hoặc đổi giọng khác.")
+            continue
+        m["tieng"], m["dai"] = f.name, round(dai, 2)
+        m.pop("doc_lai", None)
+        if not moi_het:  # đọc lại lẻ vài câu: giữ chỗ bác đã xếp, chỉ chỉnh độ dài câu đó
+            sau = min([x["bd"] for x in du["muc"] if x["loai"] == "sub" and x["bd"] > m["bd"]] or [m["bd"] + dai + 1])
+            m["toc"] = round(min(1.4, max(1.0, dai / max(0.3, sau - m["bd"]))), 3)
+            m["kt"] = round(m["bd"] + dai / m["toc"], 2)
+        if (i + 1) % 5 == 0:
+            log(f"   lồng tiếng {i + 1}/{len(ds)} câu")
+    if moi_het:
+        _sap_giong(du)
+    return loi
+
+
+def dong_bo_cau(v: dict):
+    """Bác sửa ở bảng Duyệt sub sau khi đã edit: đưa chữ mới sang dự án edit (câu đó sẽ được đọc lại)."""
+    du = v.get("edit")
+    if not du:
+        return
+    dem = {}
+    for m in du["muc"]:
+        if m["loai"] == "sub":
+            dem[m.get("cau")] = dem.get(m.get("cau"), 0) + 1
+    for m in du["muc"]:
+        n = m.get("cau")
+        if m["loai"] != "sub" or n is None or n >= len(v["cau"]) or dem[n] > 1:  # câu đã cắt đôi trong edit: giữ
+            continue
+        moi = (v["cau"][n].get("viet") or "").strip()
+        if moi != m["chu"].strip():
+            m["chu"], m["doc_lai"] = moi, True
+
+
+def nhan_du_an(v: dict, du: dict):
+    """Lưu dự án từ màn hình edit vào việc, đồng bộ ngược chữ phụ đề về bảng dịch."""
+    v["edit"] = du
+    theo = {}
+    for m in sorted((m for m in du["muc"] if m["loai"] == "sub"), key=lambda m: m["bd"]):
+        if m.get("cau") is not None and m["cau"] < len(v["cau"]):
+            theo.setdefault(m["cau"], []).append(m["chu"].strip())
+    for n, c in enumerate(v["cau"]):
+        c["viet"] = " ".join(theo.get(n, []))
+
+
+# =============================== xuất video ===============================
+def _pcm2(path, loc: str = ""):
+    import numpy as np
+    raw = reup._run([_ffmpeg(), "-v", "error", "-i", str(path), "-vn", *(["-filter:a", loc] if loc else []), "-ac", "2",
+                     "-ar", str(SR), "-f", "f32le", "-"]).stdout
+    return np.frombuffer(raw, np.float32).reshape(-1, 2)
+
+
+def _tron_tieng(du: dict, td: Path, dai: float, co_tieng_goc: bool) -> Path:
+    """Trộn giọng Việt + nhạc + tiếng gốc (theo đoạn cắt) thành 1 file wav."""
+    import wave
+    import numpy as np
+    tong = np.zeros((int(dai * SR) + 1, 2), np.float32)
+
+    def dat(a, bd, am):
+        i = int(bd * SR)
+        a = a[:max(0, len(tong) - i)]
+        tong[i:i + len(a)] += a * am
+    am = du["am"]
+    for m in du["muc"]:
+        if m["loai"] == "sub" and m.get("tieng"):
+            f = td / "giong_edit" / m["tieng"]
+            if f.exists():
+                t = m.get("toc") or 1
+                dat(_pcm2(f, f"atempo={t:.3f}" if abs(t - 1) > 0.01 else ""), m["bd"], am.get("giong", 1))
+        elif m["loai"] == "nhac" and (KHO / m["tep"]).exists():
+            a = _pcm2(KHO / m["tep"])
+            n = int((m["kt"] - m["bd"]) * SR)
+            if len(a) and n > 0:
+                a = np.tile(a, (n // len(a) + 1, 1))[:n].copy()
+                k = min(int(0.8 * SR), n // 2)  # nhỏ dần ở cuối cho êm
+                if k:
+                    a[-k:] *= np.linspace(1, 0, k, dtype=np.float32)[:, None]
+                dat(a, m["bd"], m.get("am", 0.3))
+    if am.get("goc", 0) > 0 and co_tieng_goc:
+        t0 = 0.0
+        for d in du["doan"]:
+            toc = d.get("toc") or 1
+            loc = f"atrim={d['s']}:{d['e']},asetpts=PTS-STARTPTS" + (f",atempo={toc:.3f}" if abs(toc - 1) > 0.01 else "")
+            dat(_pcm2(td / "goc.mp4", loc), t0, am["goc"])
+            t0 += (d["e"] - d["s"]) / toc
+    out = td / "edit_tieng.wav"
+    with wave.open(str(out), "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes((np.clip(tong, -1, 1) * 32767).astype(np.int16).tobytes())
+    return out
+
+
+def _trinh_duyet(p):
+    """Chrome của máy; không có thì Edge (Windows nào cũng có); không có nữa thì trình duyệt của Playwright."""
+    from core.tiktok import chrome_exe
+    exe = chrome_exe()
+    if exe:
+        return p.chromium.launch(headless=True, executable_path=exe)
+    if sys.platform == "win32":
+        return p.chromium.launch(headless=True, channel="msedge")
+    return p.chromium.launch(headless=True)
+
+
+def _ve(du: dict, W: int, H: int, td: Path, ten: str = "") -> dict:
+    """Vẽ mọi chữ / hình khối / ảnh thành PNG nền trong bằng Chrome ẩn -> {id: (file, x, y, w, h)}."""
+    from playwright.sync_api import sync_playwright
+    ds = [m for m in du["muc"] if m["loai"] in ("sub", "chu", "hinh_khoi", "anh")]
+    if not ds:
+        return {}
+    ra = td / "edit_hinh"
+    shutil.rmtree(ra, ignore_errors=True)
+    ra.mkdir(parents=True)
+    out = {}
+    with sync_playwright() as p:
+        b = _trinh_duyet(p)
+        try:
+            pg = b.new_page()
+            pg.goto((WEB / "ve.html").as_uri())
+            for m in ds:
+                if m.get("chu"):
+                    m = {**m, "chu": m["chu"].replace("{ten}", ten)}
+                anh = ""
+                if m["loai"] == "anh":
+                    f = KHO / m["tep"]
+                    if not f.exists():
+                        continue
+                    kieu = {".jpg": "jpeg"}.get(f.suffix.lower(), f.suffix.lower()[1:])
+                    anh = f"data:image/{kieu};base64," + base64.b64encode(f.read_bytes()).decode()
+                r = pg.evaluate("([m,pd,W,H,a])=>xuatMuc(m,pd,W,H,a)", [m, du["phu_de"], W, H, anh])
+                if r:
+                    f = ra / f"{m['id']}.png"
+                    f.write_bytes(base64.b64decode(r["png"].split(",", 1)[1]))
+                    out[m["id"]] = (f, r["x"], r["y"], r["w"], r["h"])
+        finally:
+            b.close()
+    return out
+
+
+def _bieu_thuc(m: dict, x: float, y: float, W: int, H: int) -> tuple:
+    """Vị trí x, y (biểu thức ffmpeg theo t) có chuyển động. Phải khớp hàm chuyenDong() trong ve.js."""
+    ex, ey = f"{x:.1f}", f"{y:.1f}"
+    p = f"clip((t-{m['bd']:.3f})/0.35,0,1)"
+    vao, lap = m.get("vao") or "", m.get("lap_cd") or ""
+    if vao == "len":
+        ey += f"+(1-{p})*{H * 0.12:.1f}"
+    elif vao == "xuong":
+        ey += f"-(1-{p})*{H * 0.12:.1f}"
+    elif vao == "trai":
+        ex += f"-(1-{p})*{W * 0.6:.1f}"
+    elif vao == "phai":
+        ex += f"+(1-{p})*{W * 0.6:.1f}"
+    if lap == "nhun":
+        ey += f"+{H * 0.008:.2f}*sin((t-{m['bd']:.3f})*7)"
+    elif lap == "lac":
+        ex += f"+{W * 0.012:.2f}*sin((t-{m['bd']:.3f})*7)"
+    return ex, ey
+
+
+def xuat(viec: dict, thu_muc: Path, S: dict, log=print) -> Path:
+    """Xuất dự án edit ra MP4 đúng như màn hình edit."""
+    du = copy.deepcopy(viec["edit"])
+    for m in du["muc"]:
+        if m.get("ca_video"):
+            m["bd"], m["kt"] = 0, tong_dai(du)
+    td = Path(thu_muc)
+    goc = td / "goc.mp4"
+    info = probe(str(goc))
+    W, H = info["width"] - info["width"] % 2, info["height"] - info["height"] % 2
+    dai = tong_dai(du)
+    hinh = sum((x["e"] - x["s"]) / (x.get("toc") or 1) for x in du["doan"])
+    co_tieng = "Audio:" in reup._run([_ffmpeg(), "-hide_banner", "-i", str(goc)]).stderr.decode("utf-8", "ignore")
+    log("   Trộn giọng, nhạc...")
+    tieng = _tron_tieng(du, td, dai, co_tieng)
+    log("   Vẽ chữ và thành phần...")
+    png = _ve(du, W, H, td, viec.get("ten") or "")
+
+    vao = ["-i", str(goc), "-i", str(tieng)]
+    n_vao = 2
+    f = []
+    ds = du["doan"]
+    f.append(f"[0:v]setsar=1,fps=30,scale={W}:{H},split={len(ds)}" + "".join(f"[g{i}]" for i in range(len(ds))))
+    for i, d in enumerate(ds):
+        f.append(f"[g{i}]trim=start={d['s']}:end={d['e']},setpts=(PTS-STARTPTS)/{d.get('toc') or 1}[d{i}]")
+    k = float(du.get("zoom") or 1)
+    duoi = f"concat=n={len(ds)}:v=1:a=0,fps=30"
+    if k > 1.001:
+        duoi += f",scale={int(W * k) // 2 * 2}:{int(H * k) // 2 * 2},crop={W}:{H}"
+    if du.get("lat"):
+        duoi += ",hflip"
+    if dai > hinh + 0.05:
+        duoi += f",tpad=stop_mode=clone:stop_duration={dai - hinh + 0.2:.2f}"
+    f.append("".join(f"[d{i}]" for i in range(len(ds))) + duoi + "[v]")
+    cur, z = "v", 0
+    thu_tu = {x["id"]: i for i, x in enumerate(du["lop"])}
+    muc = [m for m in du["muc"] if m["loai"] != "nhac" and m["bd"] < dai and m["kt"] > m["bd"]]
+    muc.sort(key=lambda m: -thu_tu.get(m["lop"], 0))  # sắp ổn định: lớp dưới vẽ trước, cùng lớp theo thứ tự thêm
+    for m in muc:
+        if m["loai"] == "sub":  # chuyển động của phụ đề đặt chung ở phu_de
+            m = {**m, "vao": du["phu_de"].get("vao", ""), "lap_cd": du["phu_de"].get("lap_cd", "")}
+        bat = f"enable='between(t,{m['bd']:.3f},{m['kt'] - 0.001:.3f})'"
+        z += 1
+        if m["loai"] == "mo":
+            ww, hh = max(8, int(m["w"] * W) // 2 * 2), max(8, int(m["h"] * H) // 2 * 2)
+            ww, hh = min(ww, W), min(hh, H)
+            X = max(0, min(W - ww, int((m["x"] - m["w"] / 2) * W))) // 2 * 2
+            Y = max(0, min(H - hh, int((m["y"] - m["h"] / 2) * H))) // 2 * 2
+            r0 = max(2, int(m.get("manh", 60) / 100 * W * 0.045))
+            r, rc = max(1, min(r0, min(ww, hh) // 2 - 1)), max(1, min(r0 // 2, min(ww, hh) // 4 - 1))
+            f.append(f"[{cur}]split[a{z}][b{z}];[b{z}]crop={ww}:{hh}:{X}:{Y},boxblur=luma_radius={r}:luma_power=3:"
+                     f"chroma_radius={rc}:chroma_power=3[m{z}];[a{z}][m{z}]overlay={X}:{Y}:{bat}[c{z}]")
+        elif m["loai"] == "vid":
+            tep = KHO / m["tep"]
+            if not tep.exists():
+                continue
+            w = max(4, int(m["w"] * W) // 2 * 2)
+            h = max(4, int(w / (m.get("tl") or 1)) // 2 * 2)
+            vao += ["-stream_loop", "-1", *(["-c:v", "libvpx-vp9"] if tep.suffix == ".webm" else []), "-i", str(tep)]
+            c = [f"[{n_vao}:v]setpts=PTS-STARTPTS", f"trim=duration={m['kt'] - m['bd'] + 0.1:.3f}",
+                 f"setpts=PTS+{m['bd']:.3f}/TB", f"scale={w}:{h}", "format=yuva444p"]
+            n_vao += 1
+            xn = m.get("xoa_nen")
+            if xn:
+                mau = xn["mau"].lstrip("#")
+                c.append(f"chromakey=0x{mau}:{max(0.01, xn['do']):.3f}:{xn.get('bien', 0.06):.3f}")
+                r_, g_, b_ = (int(mau[i:i + 2], 16) for i in (0, 2, 4))
+                if xn.get("khu") and max(g_, b_) > r_ + 40:
+                    c.append(f"format=gbrap,despill=type={'green' if g_ >= b_ else 'blue'}")
+            if m.get("lat"):
+                c.append("hflip")
+            goc_x = float(m.get("goc") or 0)
+            if abs(goc_x) > 0.1:
+                a = goc_x * 3.14159265 / 180
+                c.append(f"format=rgba,rotate={a:.5f}:c=none:ow=rotw({a:.5f}):oh=roth({a:.5f})")
+            if (m.get("mo") or 1) < 0.99:
+                c.append(f"format=rgba,colorchannelmixer=aa={m['mo']:.2f}")
+            c.append(_vao_mo(m))
+            f.append(",".join(x for x in c if x) + f"[m{z}]")
+            ex, ey = _bieu_thuc(m, m["x"] * W, m["y"] * H, W, H)
+            f.append(f"[{cur}][m{z}]overlay=x='{ex}-w/2':y='{ey}-h/2':eval=frame:eof_action=pass:{bat}[c{z}]")
+        elif m["id"] in png:
+            tep, x, y, w, h = png[m["id"]]
+            if m.get("vao") in ("mo", "to"):  # hiện dần / phóng to: cần ảnh chạy theo thời gian
+                vao += ["-loop", "1", "-framerate", "30", "-t", f"{m['kt'] - m['bd'] + 0.1:.3f}", "-i", str(tep)]
+                loc = [f"[{n_vao}:v]format=rgba,setpts=PTS+{m['bd']:.3f}/TB", _vao_mo(m)]
+            else:
+                vao += ["-i", str(tep)]
+                loc = [f"[{n_vao}:v]format=rgba"]
+            n_vao += 1
+            f.append(",".join(q for q in loc if q) + f"[m{z}]")
+            ex, ey = _bieu_thuc(m, x + w / 2, y + h / 2, W, H)
+            f.append(f"[{cur}][m{z}]overlay=x='{ex}-w/2':y='{ey}-h/2':eval=frame:{bat}[c{z}]")
+        else:
+            continue
+        cur = f"c{z}"
+    f.append(f"[{cur}]format=yuv420p[vo]")
+    kb = td / "edit_loc.txt"  # bộ lọc dài: để trong file cho khỏi vượt giới hạn độ dài lệnh của Windows
+    kb.write_text(";\n".join(f), encoding="utf-8")
+    reup.KQ_DIR.mkdir(parents=True, exist_ok=True)
+    ten = re.sub(r"[^\w\- ]", "", (viec.get("ten") or viec["id"]))[:50].strip() or viec["id"]
+    out = reup.KQ_DIR / f"{time.strftime('%Y%m%d')}_{ten}.mp4"
+    tam = td / "edit_ra.mp4"
+    log(f"   Ghép video {dai:.0f} giây, {len(muc)} thành phần...")
+    sau = ["-map", "[vo]", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", "-b:a",
+           "192k", "-movflags", "+faststart", "-t", f"{dai:.2f}", str(tam)]
+    for co in ("-filter_complex_script", "-/filter_complex"):  # ffmpeg 8 bỏ kiểu đầu
+        p = subprocess.run([_ffmpeg(), "-y", "-v", "error", *vao, co, str(kb), *sau], capture_output=True,
+                           creationflags=reup._NO_WINDOW)
+        err = p.stderr.decode("utf-8", "ignore")
+        if p.returncode == 0 or "Unrecognized option" not in err:
+            break
+    if p.returncode or not tam.exists():
+        raise RuntimeError("Xuất video edit lỗi: " + err[-900:])
+    shutil.move(str(tam), str(out))
+    shutil.rmtree(td / "edit_hinh", ignore_errors=True)
+    return out
+
+
+def _vao_mo(m: dict) -> str:
+    """Bộ lọc cho kiểu vào 'mờ dần' và 'phóng to'. Phải khớp hàm chuyenDong() trong ve.js."""
+    if m.get("vao") == "mo":
+        return f"format=rgba,fade=t=in:st={m['bd']:.3f}:d=0.35:alpha=1"
+    if m.get("vao") == "to":
+        s = f"(0.3+0.7*clip((t-{m['bd']:.3f})/0.35,0,1))"
+        return f"scale=w='max(2,iw*{s})':h='max(2,ih*{s})':eval=frame"
+    return ""

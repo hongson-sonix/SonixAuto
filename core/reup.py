@@ -42,6 +42,7 @@ MAC_DINH = {
     "reup_lat": False,           # lật gương trái/phải
     "reup_xung_ho": "em - bác",
     "reup_dung_sua": True,       # dịch xong dừng lại cho bác duyệt sub rồi mới lồng tiếng
+    "reup_khuon": "",            # khuôn edit tự áp cho video làm tự động ("" = không dùng)
     "reup_tu_luu": True,         # video xong tự chép vào <thư mục gốc>\REUP DOUYIN
 }
 
@@ -766,16 +767,32 @@ def lam(vid: str, S: dict, log=print, tu_buoc: str = "") -> dict:
                 ghi_viec(v)
                 log("Dịch xong: chờ bác xem & duyệt bản dịch (tab Tiến trình).")
                 return v
-        dur = probe(str(goc)).get("duration") or 0
-        log("   Lồng tiếng...")
-        for c in v["cau"]:
-            c.pop("bd_doc", None)
-            c.pop("kt_doc", None)
-        import shutil
-        shutil.rmtree(td / "giong", ignore_errors=True)  # bản dịch có thể đã sửa: đọc lại hết
-        long_tieng(v["cau"], td, dur, S, log=log)
-        log("   Xuất video...")
-        out = xuat(v, td, S, log=log)
+        from core import reup_edit
+        khuon = reup_edit.doc_khuon(cai(S, "reup_khuon")) if cai(S, "reup_khuon") and not v.get("edit") else None
+        if khuon:
+            log(f"   Áp khuôn edit «{khuon.get('ten')}»...")
+            for c in v["cau"]:  # bản dịch có thể đã sửa: không dùng giọng cũ
+                c.pop("bd_doc", None)
+                c.pop("kt_doc", None)
+            v["edit"] = reup_edit.tao_du_an(v, S, khuon)
+        if v.get("edit"):  # video có dự án edit: chỉ đọc các câu chưa có giọng, xuất đúng như màn hình edit
+            if reup_edit.can_doc(v["edit"]):
+                log("   Lồng tiếng...")
+                reup_edit.doc_giong(v, v["edit"], S, log=log)
+            ghi_viec(v)
+            log("   Xuất video theo bản edit...")
+            out = reup_edit.xuat(v, td, S, log=log)
+        else:
+            dur = probe(str(goc)).get("duration") or 0
+            log("   Lồng tiếng...")
+            for c in v["cau"]:
+                c.pop("bd_doc", None)
+                c.pop("kt_doc", None)
+            import shutil
+            shutil.rmtree(td / "giong", ignore_errors=True)  # bản dịch có thể đã sửa: đọc lại hết
+            long_tieng(v["cau"], td, dur, S, log=log)
+            log("   Xuất video...")
+            out = xuat(v, td, S, log=log)
         v["ra"], v["trang_thai"], v["xong_luc"] = str(out), "xong", time.time()
         ghi_viec(v)
         log(f"XONG: {out}")

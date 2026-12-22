@@ -2,7 +2,7 @@
 
 Xưởng Reup lấy video Douyin, dịch sang tiếng Việt, lồng tiếng, chèn phụ đề và che chữ Trung, rồi xuất ra file MP4.
 Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `core/reup_viec.py` (việc chạy nền),
-`core/reup_ui.py` (giao diện).
+`core/reup_ui.py` (giao diện), `core/reup_edit.py` + `core/reup_edit_ui.py` + `core/reup_edit_web/` (Edit video).
 
 ## Quy trình
 
@@ -37,6 +37,16 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
    - Mỗi hàng có 6 video. Mỗi video có nút **Tải xuống**; có nút **Tải hết về** để tải tất cả.
    - Video được chép vào `<thư mục gốc>\REUP DOUYIN`; trên máy anh Sơn là `D:\SONIX_UP_VIDEO\REUP DOUYIN`.
    - Nút **Xong tự tải về: ĐANG BẬT / ĐANG TẮT** (mặc định bật): video làm xong tự chép vào thư mục đó.
+
+5. **Edit video** (nút ở Tiến trình và Video xong)
+   - Timeline (dòng thời gian): kéo khối để dời, kéo mép để dài / ngắn, **S** cắt, **Delete** xóa, Ctrl+Z lùi.
+     Lớp nằm trên trong timeline thì đè lên lớp dưới. Riêng hàng "Video gốc" luôn là nền dưới cùng.
+   - Cắt bỏ một đoạn video: các phần sau tự dồn lên, câu phụ đề nằm trong đoạn đó bị xóa theo.
+   - Kho ảnh / video nhân vật / nhạc ở `data/reup/kho`, dùng chung mọi video. Nhân vật nền xanh được tự xóa nền.
+   - **Khuôn** (`data/reup/khuon`): lưu kiểu phụ đề, chữ, nhân vật, nhạc. Chọn khuôn ở đầu tab Tiến trình thì video
+     chưa tự edit sẽ xuất theo khuôn đó. Chữ `{ten}` tự thay bằng tên video.
+   - Dự án lưu trong `viec.json` (khóa `edit`). Màn hình edit và lúc xuất dùng chung bộ vẽ `ve.js`.
+   - "Làm lại từ đầu" trong Duyệt sub sẽ xóa cả bản edit.
 
 ## Lỗi đã gặp và cách sửa
 
