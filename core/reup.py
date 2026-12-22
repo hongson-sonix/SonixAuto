@@ -40,6 +40,7 @@ MAC_DINH = {
     "reup_sub_vi_tri": "tu_dong",  # tu_dong = nằm đúng chỗ phụ đề gốc | duoi | giua
     "reup_phong_to": 0,          # % phóng to video (đổi khung hình so với bản gốc)
     "reup_lat": False,           # lật gương trái/phải
+    "reup_khop": True,           # hình tự tua nhanh / chậm theo giọng đọc từng câu
     "reup_xung_ho": "em - bác",
     "reup_dung_sua": True,       # dịch xong dừng lại cho bác duyệt sub rồi mới lồng tiếng
     "reup_khuon": "",            # cài đặt sẵn (edit) dùng chung cho mọi video ("" = mặc định)
@@ -829,16 +830,19 @@ def lam(vid: str, S: dict, log=print, tu_buoc: str = "") -> dict:
         from core import reup_edit
         reup_edit.ve_mac_dinh(v, S)
         khuon = None if v.get("edit") else reup_edit.khuon_cua(v, S)
-        if khuon:
-            log(f"   Dùng cài đặt sẵn «{khuon.get('ten')}»...")
+        if khuon or not v.get("edit") and cai(S, "reup_khop"):
+            if khuon:
+                log(f"   Dùng cài đặt sẵn «{khuon.get('ten')}»...")
             for c in v["cau"]:  # bản dịch có thể đã sửa: không dùng giọng cũ
                 c.pop("bd_doc", None)
                 c.pop("kt_doc", None)
-            v["edit"] = reup_edit.tao_du_an(v, S, khuon)
+            v["edit"] = reup_edit.tao_du_an(v, S, khuon or None)
         if v.get("edit"):  # video có dự án edit: chỉ đọc các câu chưa có giọng, xuất đúng như màn hình edit
             if reup_edit.can_doc(v["edit"]):
                 log("   Lồng tiếng...")
                 reup_edit.doc_giong(v, v["edit"], S, log=log)
+            elif reup_edit.bat_khop(v["edit"], S) and not v["edit"].get("khop_da"):
+                reup_edit.khop_hinh(v, v["edit"])
             ghi_viec(v)
             log("   Xuất video theo bản edit...")
             out = reup_edit.xuat(v, td, S, log=log)

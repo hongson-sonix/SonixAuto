@@ -612,6 +612,8 @@ def _cai_dat(S):
         _w(S, "reup_tieng_goc", "ru_tg", st.slider, "Giữ lại tiếng gốc (%)", 0, 50, int(reup.cai(S, "reup_tieng_goc")), 5,
            help="0 = tắt hẳn tiếng gốc (chỉ còn giọng Việt). 10-20 = nghe nhỏ tiếng động / nhạc gốc phía sau.")
         st.markdown("**Video**")
+        _w(S, "reup_khop", "ru_khop", st.toggle, "Hình tự chạy nhanh / chậm theo giọng đọc", bool(reup.cai(S, "reup_khop")),
+           help="Mỗi câu đọc tới đâu hình chạy tới đó, không còn đoạn chỉ có hình mà không có tiếng.")
         cc = st.columns(2)
         _w(S, "reup_phong_to", "ru_pt", cc[0].slider, "Phóng to (%)", 0, 15, int(reup.cai(S, "reup_phong_to")),
            help="Cắt bớt mép video, khác khung hình bản gốc (thường cắt luôn logo Douyin ở góc).")

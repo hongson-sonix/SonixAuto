@@ -209,6 +209,157 @@ def _sap_giong(du: dict):
         con = m["kt"] + 0.05
 
 
+# =============================== hình chạy theo giọng đọc ===============================
+NGHI = 0.12                    # nghỉ giữa 2 câu (giây)
+TOC_CHAM, TOC_NHANH = 0.4, 2.0  # hình tua chậm / nhanh nhất
+
+
+def bat_khop(du: dict, S: dict) -> bool:
+    """Video này có cho hình chạy theo giọng không (chưa chỉnh riêng thì theo cài đặt chung)."""
+    return bool(reup.cai(S, "reup_khop") if du.get("khop") is None else du["khop"])
+
+
+def _ban_do(doan: list):
+    """(giây trên timeline -> giây của video gốc, chiều ngược lại, tổng dài)."""
+    def ra_goc(x):
+        c = 0.0
+        for d in doan:
+            n = (d["e"] - d["s"]) / (d.get("toc") or 1)
+            if x < c + n - 1e-6:
+                return d["s"] + (x - c) * (d.get("toc") or 1)
+            c += n
+        return doan[-1]["e"] + (x - c)
+
+    def ra_tl(s):
+        c = 0.0
+        for d in doan:
+            if s < d["s"]:
+                return c
+            if s <= d["e"]:
+                return c + (s - d["s"]) / (d.get("toc") or 1)
+            c += (d["e"] - d["s"]) / (d.get("toc") or 1)
+        return c + max(0.0, s - doan[-1]["e"])
+    return ra_goc, ra_tl, sum((d["e"] - d["s"]) / (d.get("toc") or 1) for d in doan)
+
+
+def nguon_cau(v: dict, du: dict) -> dict:
+    """{id câu: câu đó nói về giây thứ mấy của video gốc}. Lần khớp trước đã nhớ (khop_s) mà câu chưa bị dời thì dùng lại."""
+    ra_goc = _ban_do(du["doan"])[0]
+    dem = {}
+    for m in du["muc"]:
+        if m["loai"] == "sub":
+            dem[m.get("cau")] = dem.get(m.get("cau"), 0) + 1
+    ra = {}
+    for m in du["muc"]:
+        if m["loai"] != "sub":
+            continue
+        s, n = ra_goc(m["bd"]), m.get("cau")
+        if m.get("khop_s") is not None:
+            if abs(m["bd"] - m.get("khop_bd", -9)) < 0.02:
+                s = m["khop_s"]
+        elif n is not None and n < len(v["cau"]) and dem[n] == 1 and abs(v["cau"][n]["bd"] - s) < 3:
+            s = v["cau"][n]["bd"]  # lần đầu: lấy đúng mốc câu gốc (câu có thể đã bị câu trước đẩy lùi)
+        ra[m["id"]] = s
+    return ra
+
+
+def _doi_doan(du: dict, moi: list, cau: dict):
+    """Thay các đoạn hình: câu phụ đề về chỗ trong `cau` {id: (bd, kt)}, thành phần khác dời theo hình."""
+    ra_goc, _, dai_cu = _ban_do(du["doan"])
+    du["doan"] = moi
+    ra_tl = _ban_do(moi)[1]
+    for m in du["muc"]:
+        if m["id"] in cau:
+            m["bd"], m["kt"] = cau[m["id"]]
+    dai = round(tong_dai(du), 2)
+    for m in du["muc"]:
+        if m.get("ca_video"):
+            m["bd"], m["kt"] = 0, dai
+        elif m["loai"] != "sub":
+            het = m["kt"] >= dai_cu - 0.06
+            m["bd"] = round(ra_tl(ra_goc(m["bd"])), 2)
+            m["kt"] = dai if het else round(ra_tl(ra_goc(m["kt"])), 2)
+    du["muc"] = [m for m in du["muc"] if m["kt"] - m["bd"] > 0.05]
+
+
+def _giu_lai(du: dict) -> list:
+    """Các khoảng [s, e] của video gốc còn giữ (đoạn liền nhau gộp lại)."""
+    giu = []
+    for d in du["doan"]:
+        if giu and abs(giu[-1][1] - d["s"]) < 0.01:
+            giu[-1][1] = d["e"]
+        else:
+            giu.append([d["s"], d["e"]])
+    return giu
+
+
+def khop_hinh(v: dict, du: dict, nguon: dict = None) -> bool:
+    """Tua nhanh / chậm từng đoạn hình cho vừa giọng đọc của từng câu: tiếng liền mạch, hình vẫn đúng câu đang nói."""
+    nguon = nguon or nguon_cau(v, du)
+    subs = sorted((m for m in du["muc"] if m["loai"] == "sub"), key=lambda m: (nguon[m["id"]], m["bd"]))
+    if not any(m.get("tieng") for m in subs):
+        return False
+    if not du.get("khop_da"):  # trước đây giọng bị ép nhanh cho vừa hình: trả về đúng tốc độ bác chọn
+        for m in subs:
+            m["toc"] = 1
+    giu = _giu_lai(du)
+    nhom = []  # các câu cùng nằm trên 1 đoạn hình
+    for m in subs:
+        s = max(giu[0][0], nguon[m["id"]])
+        if nhom and s - nhom[-1][0] < 0.3:
+            nhom[-1][1].append(m)
+        else:
+            nhom.append((s, [m]))
+    moc = [giu[0][0]] + [s for s, _ in nhom] + [giu[-1][1]]
+    moi, cau, t, con = [], {}, 0.0, 0.0
+    for i, (a, b) in enumerate(zip(moc, moc[1:])):
+        khuc = [[max(a, s), min(b, e)] for s, e in giu if min(b, e) - max(a, s) > 0.04]
+        dai = sum(e - s for s, e in khuc)
+        ds = nhom[i - 1][1] if i else []
+        can = sum((m["dai"] / (m.get("toc") or 1) if m.get("tieng") else m["kt"] - m["bd"]) + NGHI for m in ds)
+        if not i:
+            toc = min(TOC_NHANH, max(1.0, dai / 0.6))  # đoạn dạo đầu chưa có lời
+        elif not all(m.get("tieng") for m in ds):
+            toc = 1.0
+        else:
+            toc = min(TOC_NHANH, max(TOC_CHAM, dai / can))
+        toc = 1 if abs(toc - 1) < 0.02 else round(toc, 4)
+        c = max(t, con)
+        for m in ds:
+            n = m["dai"] / (m.get("toc") or 1) if m.get("tieng") else m["kt"] - m["bd"]
+            cau[m["id"]] = (round(c, 2), round(c + n, 2))
+            m["khop_s"], m["khop_bd"] = round(nguon[m["id"]], 3), round(c, 2)
+            c += n + NGHI
+        con = c
+        for s, e in khuc:
+            moi.append({"id": _id(), "s": round(s, 3), "e": round(e, 3), "toc": toc})
+            t += (e - s) / toc
+    if not moi:
+        return False
+    _doi_doan(du, moi, cau)
+    du["khop"], du["khop_da"] = True, True
+    return True
+
+
+def bo_khop(v: dict, du: dict):
+    """Tắt: hình về tốc độ gốc, câu về đúng mốc trong video gốc."""
+    nguon = nguon_cau(v, du)
+    moi = [{"id": _id(), "s": s, "e": e, "toc": 1} for s, e in _giu_lai(du)]
+    ra_tl = _ban_do(moi)[1]
+    cau = {m["id"]: (round(ra_tl(nguon[m["id"]]), 2), round(ra_tl(nguon[m["id"]]) + m["kt"] - m["bd"], 2))
+           for m in du["muc"] if m["loai"] == "sub"}
+    _doi_doan(du, moi, cau)
+    for m in du["muc"]:
+        m.pop("khop_s", None)
+        m.pop("khop_bd", None)
+    du["khop"] = False
+    du.pop("khop_da", None)
+    _sap_giong(du)
+    for m in du["muc"]:
+        if m.get("ca_video"):
+            m["kt"] = round(tong_dai(du), 2)
+
+
 def tao_du_an(v: dict, S: dict, khuon: dict = None) -> dict:
     """Dự án edit ban đầu từ video đã dịch: phụ đề theo câu (kèm giọng đã đọc nếu có), vùng che chữ Trung."""
     td = reup.VIEC_DIR / str(v["id"])
@@ -500,6 +651,8 @@ def doc_giong(v: dict, du: dict, S: dict, ids=None, log=print, buoc=None, du_pho
     ds = [m for m in du["muc"] if m["loai"] == "sub" and m["id"] in ids and m["chu"].strip()] if ids else can_doc(du)
     theo, tep = {m["id"]: m for m in ds}, {m["id"]: gd / f"{m['id']}_{_id()}.mp3" for m in ds}
     moc = sorted(m["bd"] for m in du["muc"] if m["loai"] == "sub")
+    khop = bat_khop(du, S)
+    nguon = nguon_cau(v, du)
     cam = {}
 
     def xong(k, i, n):
@@ -510,7 +663,7 @@ def doc_giong(v: dict, du: dict, S: dict, ids=None, log=print, buoc=None, du_pho
         m["tieng"], m["dai"] = tep[k].name, round(dai, 2)
         m.pop("doc_lai", None)
         sau = min([x for x in moc if x > m["bd"] + 0.01] or [m["bd"] + dai + 1])
-        m["toc"] = round(min(1.4, max(1.0, dai / max(0.3, sau - m["bd"]))), 3)
+        m["toc"] = 1 if khop else round(min(1.4, max(1.0, dai / max(0.3, sau - m["bd"]))), 3)  # khớp hình: giọng giữ đúng tốc độ đã chọn
         m["kt"] = round(m["bd"] + dai / m["toc"], 2)
         if i % 5 == 0:
             log(f"   lồng tiếng {i}/{n} câu")
@@ -518,9 +671,11 @@ def doc_giong(v: dict, du: dict, S: dict, ids=None, log=print, buoc=None, du_pho
             buoc(i, n)
     loi = {**reup.doc_loat([(m["id"], m["chu"].strip(), tep[m["id"]]) for m in ds], S_giong(S, du.get("giong")), log, xong,
                            du_phong), **cam}
+    if khop:
+        khop_hinh(v, du, nguon)
     con = 0.0
     for m in sorted((m for m in du["muc"] if m["loai"] == "sub" and m.get("tieng")), key=lambda m: m["bd"]):
-        if m["bd"] < con:  # câu trước đọc lấn sang: đẩy câu này lùi lại, 2 giọng không đè nhau
+        if not khop and m["bd"] < con:  # câu trước đọc lấn sang: đẩy câu này lùi lại, 2 giọng không đè nhau
             m["bd"], m["kt"] = round(con, 2), round(con + m["kt"] - m["bd"], 2)
         con = m["kt"] + 0.03
     for k, x in loi.items():
@@ -611,7 +766,9 @@ def _tron_tieng(du: dict, td: Path, dai: float, co_tieng_goc: bool) -> Path:
         t0 = 0.0
         for d in du["doan"]:
             toc = d.get("toc") or 1
-            loc = f"atrim={d['s']}:{d['e']},asetpts=PTS-STARTPTS" + (f",atempo={toc:.3f}" if abs(toc - 1) > 0.01 else "")
+            loc = f"atrim={d['s']}:{d['e']},asetpts=PTS-STARTPTS"
+            if abs(toc - 1) > 0.001:  # atempo chỉ nhận từ 0.5 trở lên
+                loc += f",atempo={toc:.4f}" if toc >= 0.5 else f",atempo=0.5,atempo={toc / 0.5:.4f}"
             dat(_pcm2(td / "goc.mp4", loc), t0, am["goc"])
             t0 += (d["e"] - d["s"]) / toc
     out = td / "edit_tieng.wav"

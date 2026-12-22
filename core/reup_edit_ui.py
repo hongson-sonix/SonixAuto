@@ -69,6 +69,9 @@ def man_hinh(S, vid, giao):
     elif "ru_e_ban" not in st.session_state:
         reup_edit.ve_mac_dinh(v, S)
         reup.ghi_viec(v)
+    du = v["edit"]
+    if reup_edit.bat_khop(du, S) and not du.get("khop_da") and not reup_edit.can_doc(du) and reup_edit.khop_hinh(v, du):
+        reup.ghi_viec(v)
     st.markdown("<style>iframe[title*='sonix_reup_edit']{position:fixed!important;inset:0;width:100vw!important;"
                 "height:100vh!important;z-index:9990;background:#101012}[data-testid='stProgress']{position:fixed;"
                 "z-index:9991;left:50%;top:calc(50% + 50px);width:320px;transform:translateX(-50%);pointer-events:none}[data-testid='stProgress'] p{"
@@ -90,7 +93,7 @@ def _khung(S, vid, giao):
     gia = _trinh_edit(
         id=str(vid), ten=v.get("ten", ""), ban=ss["ru_e_ban"], du_an=v["edit"], goc_dai=v["edit"]["goc_dai"], kho=kho,
         khuon=reup_edit.ds_khuon(), nhac_may=ss["ru_e_nhac"], nhan=ss.get("ru_e_nhan"), bao=ss.pop("ru_e_bao", ""),
-        ds_giong=_ds_giong(S), giong_chung=reup_edit.giong_chung(S), nghe=ss.get("ru_e_nghe"),
+        ds_giong=_ds_giong(S), giong_chung=reup_edit.giong_chung(S), khop=reup_edit.bat_khop(v["edit"], S), nghe=ss.get("ru_e_nghe"),
         bo_cuc=S.get("reup_edit_bo_cuc") or {}, key=f"ru_tr_{vid}", default=None,
         url={"proxy": _url(td / "proxy.mp4"), "strip": _url(td / "strip.jpg"), "strip_n": cb["strip_n"],
              "giong": {f.name: _url(f) for f in sorted((td / "giong_edit").glob("*.mp3"))},
@@ -130,6 +133,13 @@ def _khung(S, vid, giao):
             if loi:
                 ss["ru_e_bao"] = (f"{len(loi)} câu chưa đọc được ({next(iter(loi.values()))[:130]}). "
                                   "Bấm Tạo giọng lần nữa hoặc chọn giọng khác.")
+        elif viec == "khop":
+            if not gia["bat"]:
+                reup_edit.bo_khop(v, du)
+            else:
+                du["khop"] = True
+                if not reup_edit.khop_hinh(v, du):
+                    ss["ru_e_bao"] = "Chưa có giọng đọc. Bấm Tạo giọng, đọc xong hình tự khớp."
         elif viec == "tach_nguoi":
             tt = st.progress(0.0, "Đang chuẩn bị...")
             reup_edit.tach_nguoi(du, gia["muc"], bool(gia["bat"]),

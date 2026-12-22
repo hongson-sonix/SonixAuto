@@ -47,6 +47,9 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
      lặp lại từ `lap`, đoạn đã bỏ không hiện lại. Ô «Bỏ đầu (giây)» bỏ đoạn đầu mà vẫn hiện từ đầu video.
    - Ctrl + C / X / V: chép, cắt, dán phần đang chọn tại vạch trắng, dán được sang video khác. Vạch nằm trên khối cùng loại
      thì dán nối ngay sau khối đó.
+   - Hình chạy theo giọng (`reup_khop`, mặc định bật; `reup_edit.khop_hinh`): mỗi câu là 1 đoạn hình, tua 0.4x - 2x cho vừa
+     giọng đọc, nghỉ 0,12 giây giữa 2 câu. Tạo giọng xong là tự khớp; dời / xóa câu thì bấm «Khớp lại». Bật thì video không
+     edit cũng xuất qua dự án edit (cùng kiểu mặc định).
    - Kéo vạch giữa các ô (trái / giữa / xem video / timeline) để chỉnh cỡ, bấm đúp vạch để về như cũ. App nhớ cỡ cho
      mọi video (`reup_edit_bo_cuc`). Dưới khung xem có thanh thời lượng, kéo để tua.
    - Video nhân vật: bấm vào video, chọn **Tách người khỏi nền** (`core/tach_nguoi.py`, AI RobustVideoMatting chạy CPU

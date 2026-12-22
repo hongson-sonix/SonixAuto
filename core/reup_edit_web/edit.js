@@ -379,8 +379,12 @@ function thanhGiong() {
   return el("div", {className: "giong"}, el("div", {className: "d"}, el("b", {textContent: "Giọng đọc"}),
     el("select", {id: "s_giong", title: "Giọng đọc của video này", onchange: e => { const x = ds[e.target.value]; doiGiong({eng: x.eng, ma: x.ma, toc: x.eng === g.eng ? g.toc : {mien_phi: 1.2, vbee: 1.05}[x.eng] || 1}); }}, ...(i0 < 0 ? [el("option", {value: -1, textContent: g.ma || g.eng, selected: true})] : []), ...nhomG.map(t => el("optgroup", {label: t}, ...ds.map((x, i) => x.nhom === t ? el("option", {value: i, textContent: x.ten, selected: i === i0}) : null)))),
     el("select", {id: "s_toc", title: "Tốc độ đọc", onchange: e => doiGiong({...g, toc: +e.target.value})}, ...tocs.map(x => el("option", {value: x, textContent: x + "x", selected: x === g.toc}))),
-    el("button", {id: "b_nghe", textContent: "▶ Nghe thử", onclick: () => { choApp("Đang đọc thử..."); goiApp("nghe_thu", {giong: g}); }})));
+    el("button", {id: "b_nghe", textContent: "▶ Nghe thử", onclick: () => { choApp("Đang đọc thử..."); goiApp("nghe_thu", {giong: g}); }})),
+    el("div", {className: "d khop"}, el("button", {id: "b_khop", className: dangKhop() ? "on" : "", textContent: "Hình chạy theo giọng: " + (dangKhop() ? "ĐANG BẬT" : "ĐANG TẮT"), title: "Tự tua nhanh / chậm hình từng câu cho vừa giọng đọc", onclick: () => khopHinh(!dangKhop()) }),
+      dangKhop() ? el("button", {id: "b_khoplai", textContent: "↻ Khớp lại", title: "Bấm sau khi dời, xóa câu hoặc cắt video", onclick: () => khopHinh(true)}) : null));
 }
+const dangKhop = () => D.khop == null ? !!A.khop : !!D.khop;
+function khopHinh(bat) { choApp(bat ? "Đang khớp hình theo giọng..." : "Đang trả hình về tốc độ gốc..."); goiApp("khop", {bat}); }
 function vaGiong() { const o = $(".giong"); if (o) o.replaceWith(thanhGiong()); }
 function vePhuDe(p) {
   const ds = cauDs(), ky = "s" + ds.map(m => m.id).join();
@@ -433,7 +437,7 @@ function vePhai() {
 function veChinh(p, m) {
   if (ptab === "kieu") {
     const s = m && m.loai === "sub" ? m : null;
-    if (s && s.tieng) { const o = truot("Tốc độ đọc", s, "toc", 0.8, 1.6, 0.05, x => (+x).toFixed(2) + "x", 1); o.querySelector("input").addEventListener("input", () => { s.kt = tron(s.bd + s.dai / s.toc); veTimeline(); }); p.append(el("h4", {textContent: "CÂU ĐANG CHỌN"}), o); }
+    if (s && s.tieng) { const o = truot("Tốc độ đọc", s, "toc", 0.8, 1.6, 0.05, x => (+x).toFixed(2) + "x", 1); o.querySelector("input").addEventListener("input", () => { s.kt = tron(s.bd + s.dai / s.toc); veTimeline(); }); o.querySelector("input").addEventListener("change", () => { if (dangKhop()) khopHinh(true); }); p.append(el("h4", {textContent: "CÂU ĐANG CHỌN"}), o); }
     p.append(el("h4", {textContent: "CHỈNH KIỂU (ÁP DỤNG CHO MỌI CÂU)"}), ...phanKieu(D.phu_de), ...phanCD(D.phu_de), el("h4", {textContent: "KIỂU DỰNG SẴN"}), el("div", {className: "luoi"}, ...Object.keys(KIEU).map(ten => el("button", {className: "o", onclick: () => { nho(); const {x, y, co, rong, vao, lap_cd, tu_y} = D.phu_de; D.phu_de = {...kieu(ten), x, y, co, rong, vao, lap_cd, tu_y}; daDoi(); }}, anhMau([C("Phụ đề", 0.5, 0.4, kieu(ten, {co: 11}))], 300, 150), el("span", {textContent: ten})))));
     return;
   }
@@ -483,7 +487,7 @@ function khoi(m) {
 function khoiDoan(d, bd, n) {
   const e = el("div", {className: "k doan" + (d.id === chon ? " on" : ""), style: `left:${bd * pps}px;width:${Math.max(6, n * pps - 1)}px`}), N = A.url.strip_n, w = 50 * D.W / D.H, rong = n * pps;
   for (let x = 0; x < rong; x += w) { const s = d.s + (x + w / 2) / rong * (d.e - d.s), i = kep(Math.floor(s / A.goc_dai * N), 0, N - 1); e.append(el("u", {style: `left:${x}px;width:${w}px;background-image:url("${A.url.strip}");background-size:${w * N}px 100%;background-position:${-i * w}px 0`})); }
-  if ((d.toc || 1) !== 1) e.append(el("b", {textContent: d.toc + "x", style: "position:absolute;left:10px;top:3px;background:#000a;padding:1px 5px;border-radius:5px"}));
+  if ((d.toc || 1) !== 1) e.append(el("b", {textContent: +(+d.toc).toFixed(2) + "x", style: "position:absolute;left:10px;top:3px;background:#000a;padding:1px 5px;border-radius:5px"}));
   e.append(el("span", {className: "mep t"}), el("span", {className: "mep p"}));
   e.addEventListener("pointerdown", ev => {
     const mep = ev.target.classList.contains("t") ? "s" : ev.target.classList.contains("p") ? "e" : ""; if (chon !== d.id) chonMuc(d.id);
