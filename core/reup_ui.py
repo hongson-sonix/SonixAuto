@@ -366,10 +366,9 @@ def _hang_lam(S):
                    icon=":material/play_arrow:", key="ru_lam_all"):
         _giao(cho)
         st.rerun()
-    st.markdown("<style>.st-key-ru_xuat_all button:not(:disabled){background:linear-gradient(90deg,#f59e0b,#ea580c);"
-                "color:#fff;border:none;font-weight:700}.st-key-ru_xuat_all button:not(:disabled):hover{"
-                "filter:brightness(1.1)}[class*='st-key-ru_ev_'] button{background:linear-gradient(90deg,#0d9488,#0ea5e9);"
-                "color:#fff;border:none;font-weight:700}</style>", unsafe_allow_html=True)
+    st.markdown("<style>.st-key-ru_xuat_all button:not(:disabled){background:linear-gradient(90deg,#f59e0b,#ea580c)"
+                "!important;color:#fff!important;border:0!important}.st-key-ru_xuat_all button:not(:disabled) p{"
+                "color:#fff!important;font-weight:700}</style>", unsafe_allow_html=True)
     if c[1].button(f"Lồng tiếng & xuất {len(sua)} video đã dịch", disabled=not sua, width="stretch",
                    icon=":material/record_voice_over:", key="ru_xuat_all",
                    help="Không xem lại, lồng tiếng và xuất luôn các video đã dịch xong."):
@@ -486,12 +485,19 @@ def _sua_dich(S, v, chay):
 
 
 # =============================== tab Video xong ===============================
+# giao diện chung của app đặt màu nút bằng !important nên ở đây cũng phải !important thì mới ăn
+CSS_EDIT = ("[class*='st-key-ru_ev_'] button,[class*='st-key-ru_ex_'] button{background:linear-gradient(90deg,#0d9488,"
+            "#0ea5e9)!important;color:#fff!important;border:0!important}[class*='st-key-ru_ev_'] button p,"
+            "[class*='st-key-ru_ex_'] button p{color:#fff!important;font-weight:700}[class*='st-key-ru_ev_'] button:hover,"
+            "[class*='st-key-ru_ex_'] button:hover{filter:brightness(1.12)}")
+
+
 def _cong_tac(label, bat: bool, key, help=None) -> bool:
     """Công tắc dạng nút to, dễ thấy: bật = nút xanh '✓ ... : ĐANG BẬT', tắt = nút viền '... : ĐANG TẮT'.
     Trả về True khi bác bấm (đổi trạng thái)."""
     st.markdown(f"<style>.st-key-{key} button{{min-height:46px;font-size:15px;font-weight:700;"
-                + ("background:linear-gradient(90deg,#16a34a,#0d9488);color:#fff;border:none}"
-                   if bat else "border:2px dashed #64748b}")
+                + ("background:linear-gradient(90deg,#16a34a,#0d9488)!important;color:#fff!important;border:0!important}"
+                   if bat else "border:2px dashed #64748b!important}")
                 + "</style>", unsafe_allow_html=True)
     return st.button(f"{label}: ĐANG BẬT" if bat else f"{label}: ĐANG TẮT", key=key, width="stretch",
                      icon=":material/toggle_on:" if bat else ":material/toggle_off:", help=help)
@@ -642,7 +648,7 @@ def _giong(S):
 
 # =============================== khu Xưởng Reup ===============================
 def render(S):
-    st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(CSS + f"<style>{CSS_EDIT}</style>", unsafe_allow_html=True)
     if st.session_state.get("ru_edit"):  # đang edit 1 video: dành cả màn hình cho phần edit
         from . import reup_edit_ui
         reup_edit_ui.man_hinh(S, st.session_state["ru_edit"], _giao)

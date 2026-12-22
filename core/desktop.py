@@ -181,17 +181,18 @@ def is_up(port=PORT) -> bool:
 
 
 UI_MARK = DATA_DIR / "giao_dien_bat.txt"  # lúc bật giao diện, để biết giao diện đang chạy có cũ hơn code không
+RUN_MARK = DATA_DIR / "bo_dang_bat.txt"    # lúc bật bộ đăng, để biết nó đang chạy code cũ hay mới
 
 
-def ui_cu() -> bool:
-    """Giao diện đang chạy nền được bật TRƯỚC lần sửa code gần nhất (đóng cửa sổ không tắt giao diện)."""
+def ui_cu(mark=None) -> bool:
+    """Giao diện (hoặc bộ đăng: mark=RUN_MARK) đang chạy nền được bật TRƯỚC lần sửa code gần nhất."""
     try:
-        bat = float(UI_MARK.read_text())
+        bat = float((mark or UI_MARK).read_text())
     except Exception:
         return True
     goc = Path(__file__).resolve().parent.parent
     now = time.time()
-    return any(bat < f.stat().st_mtime <= now for f in [goc / "app.py", *(goc / "core").rglob("*.py")])
+    return any(bat < f.stat().st_mtime <= now for f in [goc / "app.py", goc / "runner.py", *(goc / "core").rglob("*.py")])
 
 
 def tat_ui(port=PORT) -> bool:

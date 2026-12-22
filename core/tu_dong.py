@@ -307,7 +307,7 @@ def dang_dung() -> bool:
 
 def bat_dau_dung(S: dict, kenh: str, log=print, ly_do="") -> bool:
     """Chạy việc dựng tự động (nền) theo lệnh của kênh."""
-    from . import desktop, edit_job
+    from . import desktop, edit_job, tat_may
     c = cai_lenh(S, kenh)
     pc = c["pc"]
     if dang_dung():
@@ -326,7 +326,7 @@ def bat_dau_dung(S: dict, kenh: str, log=print, ly_do="") -> bool:
         env, flags = None, 0
     edit_job.chay_ngam("tu_dong_x", "tu_dong", "x", str(cfg), env=env, flags=flags)
     them_lan(pc, kenh=kenh, bat_dau=datetime.now().strftime(FMT), so_muon=sum(sp.values()),
-             tat_may_bat=bool(c.get("tat_may")), ghi_chu=ly_do)
+             tat_may_bat=tat_may.bat(S), ghi_chu=ly_do)
     log(f"Tự động: bắt đầu dựng {sum(sp.values())} video ({pc}) cho {kenh} {ly_do}".strip())
     return True
 
@@ -343,17 +343,6 @@ def con_chua_len(kenh: str) -> int:
     mai = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
     return sum(1 for j in db.list_jobs(["analyzing", "draft", "pending", "running"], "tiktok", kenh) if j.get("tu_dong")
                and (j["status"] != "pending" or not j.get("scheduled_at") or j["scheduled_at"][:10] <= mai))
-
-
-def tat_may(log=print):
-    """Tắt Windows sau 2 phút (Start > Power > Shut down). Muốn hủy: Win+R gõ  shutdown /a"""
-    import subprocess
-    import sys
-    if sys.platform != "win32":
-        return
-    log("Tự động: xong hết, TẮT MÁY sau 2 phút (hủy: Win+R gõ shutdown /a)")
-    subprocess.run(["shutdown", "/s", "/t", "120", "/c", "Sonix Auto: làm tự động xong, máy tắt sau 2 phút. "
-                    "Muốn hủy: Win+R gõ shutdown /a"], creationflags=0x08000000)
 
 
 def can_ai(pc: str) -> bool:
@@ -415,8 +404,7 @@ def chu_ky(S: dict, log=print):
 
 
 def _theo_doi(S: dict, log=print):
-    """Các lần dựng: dựng xong thì chờ video lên TikTok hết -> ghi 'đăng xong'. Tắt máy (nếu có lệnh bật) khi hôm nay
-    không còn lệnh nào đang dựng / đang chờ / còn hẹn, và video các lần dựng hôm nay đã lên TikTok hết."""
+    """Các lần dựng: dựng xong thì chờ video lên TikTok hết -> ghi 'đăng xong' (tự tắt máy: xem tat_may.py)."""
     now = datetime.now()
     ds = [r for r in lich_su() if not r.get("bo_qua")]
     if not ds:
@@ -431,18 +419,6 @@ def _theo_doi(S: dict, log=print):
                                          "lên TikTok (lần mở máy sau đăng tiếp)").strip(" ·")} if con else {}))
                 log(f"Tự động ({r.get('kenh')}): video đã lên TikTok hẹn giờ hết" if not con else
                     f"Tự động ({r.get('kenh')}): quá {CHO_TOI_DA_GIO} tiếng, còn {con} video chưa lên TikTok")
-    hom_nay = now.strftime("%Y-%m-%d")
-    nay = [r for r in lich_su() if not r.get("bo_qua") and r.get("ngay") == hom_nay]
-    if not nay or not any(r.get("tat_may_bat") for r in nay) or any(r.get("tat_may") for r in nay):
-        return
-    if dang_dung() or lenh_toi_han(S, now) or lenh_sap_toi(S, now) or not all(r.get("dang_xong") for r in nay):
-        return
-    cuoi = max(r["dang_xong"] for r in nay)
-    if now - datetime.strptime(cuoi, FMT) <= timedelta(minutes=30):  # mở máy lại sau đó thì không tắt nữa
-        _ghi_lan(nay[-1], tat_may=now.strftime(FMT))
-        tat_may(log)
-    else:
-        _ghi_lan(nay[-1], tat_may="bỏ (đã quá 30 phút)")
 
 
 def _ghi_lan(r: dict, **f):

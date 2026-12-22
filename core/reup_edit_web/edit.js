@@ -4,7 +4,7 @@ const $ = s => document.querySelector(s), id8 = () => Math.random().toString(16)
 const kep = (x, a, b) => Math.min(b, Math.max(a, x)), sao = o => JSON.parse(JSON.stringify(o)), tron = (x, n = 2) => +(+x).toFixed(n);
 const gui = (type, d) => parent.postMessage({isStreamlitMessage: true, type, ...d}, "*");
 
-let A = null, D = null, ban = "", chon = null, t = 0, dangChay = false, tab = "chu", pps = 0, bat = false;
+let A = null, D = null, ban = "", chon = null, t = 0, dangChay = false, tab = "tp", ptab = "sub", pps = 0, bat = false;
 let lui = [], toi = [], hen = null, so = 0, vung = {}, keo = null, canhGiua = {x: false, y: false};
 const v = $("#v"), goc = $("#tieng_goc"), cv = $("#cv"), cx = cv.getContext("2d", {willReadFrequently: false});
 const phuongTien = {}, tieng = {}, phien = id8();
@@ -16,7 +16,7 @@ function daDoi(nhe) {
   caVideo();
   $("#luu_tt").textContent = "Đang lưu..."; clearTimeout(hen);
   hen = setTimeout(() => { goiApp("luu"); $("#luu_tt").textContent = "Đã lưu"; }, 500);
-  if (!nhe) veHet(); else veTimeline();
+  if (!nhe) veHet(); else { veTimeline(); if (tab === "chu") veTrai(); }
 }
 function caVideo() { const n = tron(tong()); D.muc.forEach(m => { if (m.ca_video) { m.bd = 0; m.kt = n; } }); }  // phần «hiện suốt video» luôn dài bằng cả video
 function nho() { lui.push(JSON.stringify(D)); if (lui.length > 80) lui.shift(); toi = []; }
@@ -25,7 +25,7 @@ function quayLai(tu, sang) { if (!tu.length) return; sang.push(JSON.stringify(D)
 window.addEventListener("message", e => {
   if (e.data.type !== "streamlit:render") return;
   const a = e.data.args; if (!a || !a.du_an) return;
-  gui("streamlit:setFrameHeight", {height: a.cao || 860});
+  nhanXong(a.nhan); if (a.bao) baoNho(a.bao);
   const khac = !A || a.id !== A.id, moi = khac || a.ban !== ban; A = a;
   if (khac) { v.src = a.url.proxy; goc.src = a.url.proxy; lui = []; toi = []; t = 0; chon = null; }
   if (moi) {
@@ -33,9 +33,27 @@ window.addEventListener("message", e => {
     ban = a.ban; D = a.du_an; D.muc.forEach(m => { m.mo == null && m.loai !== "sub" && (m.mo = 1); }); caVideo();
     $("#che").style.display = "none"; if (chon && !tim(chon)) chon = null;
     Promise.all(PHONG.map(f => document.fonts.load(`800 40px "${f}"`, "ấ").catch(() => 0))).then(veHet); veHet();
-  } else if (tab === "tp" || tab === "nhac" || tab === "khuon") veTrai();
+  } else if (tab !== "chu") veTrai();
   if (document.activeElement !== $("#ten")) $("#ten").value = a.ten || "";
 });
+
+/* Nhập file vào kho: gửi từng khúc 6 MB qua app, khúc nào app nhận rồi mới gửi khúc sau. */
+let choNhan = null;
+function nhanXong(n) { if (n && choNhan && n.ma === choNhan.ma && n.phan === choNhan.phan) { const c = choNhan; choNhan = null; c.xong(n); } }
+async function nhapFile(ds) {
+  ds = [...ds]; if (!ds.length) return; const KHUC = 6e6, loi = []; let coNhac = false, coHinh = false;
+  for (const f of ds) {
+    const ma = id8() + id8(), tongP = Math.max(1, Math.ceil(f.size / KHUC)); let kq;
+    for (let i = 0; i < tongP; i++) {
+      choApp(i === tongP - 1 ? `Đang xử lý ${f.name}...` : `Đang nhập ${f.name}: ${Math.round(i / tongP * 100)}%`);
+      const b64 = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(",") + 1)); r.readAsDataURL(f.slice(i * KHUC, (i + 1) * KHUC)); });
+      kq = await new Promise(xong => { choNhan = {ma, phan: i, xong}; goiApp("nhap", {ma, phan: i, tong: tongP, ten_file: f.name, du_lieu: b64}); });
+      if (kq.loi) break;
+    }
+    if (kq.loi) loi.push(`${f.name}: ${kq.loi}`); else if (kq.loai === "nhac") coNhac = true; else coHinh = true;
+  }
+  $("#che").style.display = "none"; goiApp("luu"); if (coHinh) tab = "tp"; else if (coNhac) tab = "nhac"; veTrai(); baoNho(loi.length ? loi.join(" · ") : `Đã nhập ${ds.length} file.`);
+}
 
 /* ---------- thời gian ---------- */
 const daiHinh = () => D.doan.reduce((s, d) => s + (d.e - d.s) / (d.toc || 1), 0);
@@ -99,19 +117,20 @@ function dongBo(cuong) {  // đưa hình và tiếng về đúng thời điểm 
   }
 }
 let moc = 0;
-function chay() { tatNghe(); if (t >= tong() - 0.05) t = 0; dangChay = true; moc = performance.now(); $("#b_chay").textContent = "❚❚"; dongBo(true); requestAnimationFrame(nhip); }
+function chay() { tatNghe(); if (t >= tong() - 0.05) t = 0; dangChay = true; moc = performance.now(); $("#b_chay").textContent = "⏸"; dongBo(true); requestAnimationFrame(nhip); }
 function dung() { dangChay = false; $("#b_chay").textContent = "▶"; if (D) { dongBo(); veKhung(); } }
 function nhip(now) {
   if (!dangChay) return;
   t += Math.min(0.2, (now - moc) / 1000); moc = now;
   if (t >= tong()) { t = tong(); dung(); return; }
-  dongBo(); veKhung(); datVach(true); requestAnimationFrame(nhip);
+  dongBo(); veKhung(); datVach(true); danhDauCau(true); requestAnimationFrame(nhip);
 }
-function denGiay(x) { t = kep(x, 0, tong()); dongBo(true); veKhung(); datVach(); if (tab === "sub") danhDauCau(); }
+function denGiay(x) { t = kep(x, 0, tong()); dongBo(true); veKhung(); datVach(); danhDauCau(); }
 v.addEventListener("seeked", () => veKhung()); v.addEventListener("loadeddata", () => { veKhung(); });
 
 /* ---------- vẽ khung xem ---------- */
 function coKhung() {
+  const q = D.W / D.H; $("#app").className = q > 1.2 ? "ngang" : q > 0.8 ? "vuong" : "";
   const b = $("#khung").getBoundingClientRect(), k = Math.min((b.width - 16) / D.W, (b.height - 16) / D.H), d = Math.min(2, devicePixelRatio || 1);
   const w = Math.max(80, Math.round(D.W * k)), h = Math.max(80, Math.round(D.H * k));
   if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); cv.style.width = w + "px"; cv.style.height = h + "px"; }
@@ -176,7 +195,7 @@ cv.addEventListener("pointermove", e => {
   veKhung();
 });
 cv.addEventListener("pointerup", () => { if (!keo) return; const doi = keo.kieu === "to" || keo.nho; keo = null; canhGiua = {x: false, y: false}; if (doi) daDoi(); else veKhung(); });
-cv.addEventListener("dblclick", () => { const x = $("#phai textarea"); if (x) { x.focus(); x.select(); } });
+cv.addEventListener("dblclick", () => { const x = $(".cau.on textarea") || $("#pn textarea"); if (x) { x.focus(); x.select(); } });
 const kieuCua = m => m.loai === "sub" ? D.phu_de : m;
 
 /* ---------- thêm / xóa / cắt ---------- */
@@ -190,7 +209,7 @@ function them(ds, ten, caVideo) {
   bd = Math.max(0, tron(bd));
   ds.forEach((m, i) => { const x = {...sao(m), id: id8(), bd, kt: tron(kt), ca_video: !!caVideo}; x.mo == null && (x.mo = 1);
     x.lop = lopMoi(x.loai === "chu" ? "Chữ" : x.loai === "nhac" ? "Nhạc" : x.loai === "mo" ? "Làm mờ" : x.loai === "hinh_khoi" ? "Hình khối" : "Ảnh / nhân vật", x.loai === "nhac" ? "nhac" : "hinh", bd, kt); D.muc.push(x); cuoi = x; });
-  chon = cuoi.id; if (dangChay) dung(); daDoi(); dongBo();
+  chon = cuoi.id; ptab = "chinh"; if (dangChay) dung(); daDoi(); dongBo();
 }
 function donLop() { const co = new Set(D.muc.map(m => m.lop)); D.lop = D.lop.filter(l => l.id === "sub" || co.has(l.id)); }
 function xoa() {
@@ -202,7 +221,7 @@ function xoa() {
 function cat() {
   const m = chon && !laDoan(chon) ? tim(chon) : null;
   if (m) {
-    if (t <= m.bd + 0.1 || t >= m.kt - 0.1) { baoNho("Đưa vạch đỏ vào giữa khối đang chọn rồi bấm Cắt."); return; }
+    if (t <= m.bd + 0.1 || t >= m.kt - 0.1) { baoNho("Đưa vạch trắng vào giữa khối đang chọn rồi bấm Cắt."); return; }
     nho(); const b = sao(m); b.id = id8(); b.bd = tron(t); b.ca_video = m.ca_video = false;
     if (m.loai === "sub") {  // chia chữ theo tỉ lệ thời gian, 2 nửa phải đọc lại giọng
       const tu = m.chu.split(/\s+/), n = kep(Math.round(tu.length * (t - m.bd) / (m.kt - m.bd)), 1, tu.length - 1);
@@ -210,13 +229,13 @@ function cat() {
     }
     m.kt = tron(t); D.muc.push(b); chon = b.id; daDoi(); return;
   }
-  const q = taiGiay(t); if (q.het || q.s - q.d.s < 0.15 || q.d.e - q.s < 0.15) { baoNho("Vạch đỏ sát mép quá, dời ra một chút rồi cắt."); return; }
+  const q = taiGiay(t); if (q.het || q.s - q.d.s < 0.15 || q.d.e - q.s < 0.15) { baoNho("Vạch trắng sát mép quá, dời ra một chút rồi cắt."); return; }
   nho(); const i = D.doan.indexOf(q.d), b = {...q.d, id: id8(), s: tron(q.s, 3)}; q.d.e = b.s; D.doan.splice(i + 1, 0, b); chon = b.id; daDoi();
 }
 function nhanDoi() { const m = chon && tim(chon); if (!m || laDoan(chon) || m.loai === "sub") return; nho(); const b = {...sao(m), id: id8()}; if (b.x) { b.x = tron(b.x + 0.04, 4); b.y = tron(b.y + 0.03, 4); } b.lop = lopMoi(D.lop[lopTT(m.lop)].ten, D.lop[lopTT(m.lop)].loai, 0, 1e9, true); D.muc.push(b); chon = b.id; daDoi(); }
 function doiLop(h) { const m = chon && !laDoan(chon) && tim(chon); if (!m || m.loai === "nhac") return; const i = lopTT(m.lop), j = i + h; if (j < 0 || j >= D.lop.length || D.lop[j].loai === "nhac") return; nho(); [D.lop[i], D.lop[j]] = [D.lop[j], D.lop[i]]; daDoi(); }
-let henBao; function baoNho(s) { const e = $("#luu_tt"); e.textContent = s; e.style.color = "#fbbf24"; clearTimeout(henBao); henBao = setTimeout(() => { e.style.color = ""; e.textContent = ""; }, 4500); }
-function chonMuc(i) { chon = i; vePhai(); veTimeline(); veKhung(); if (tab === "sub") danhDauCau(); }
+let henBao; function baoNho(s) { const e = $("#luu_tt"); e.textContent = s; e.style.color = "#fbbf24"; clearTimeout(henBao); henBao = setTimeout(() => { e.style.color = ""; e.textContent = ""; }, Math.max(4500, s.length * 90)); }
+function chonMuc(i) { chon = i; const m = i && tim(i); if (m) ptab = m.loai === "sub" ? (ptab === "kieu" ? "kieu" : "sub") : "chinh"; vePhai(); veTimeline(); veKhung(); }
 
 /* ---------- cột trái ---------- */
 const el = (tag, thuoc, ...con) => { const e = document.createElement(tag); for (const [k, x] of Object.entries(thuoc || {})) k.startsWith("on") ? e.addEventListener(k.slice(2), x) : k in e ? e[k] = x : e.setAttribute(k, x); e.append(...con.filter(c => c != null)); return e; };
@@ -226,25 +245,27 @@ function anhMau(ds, w = 300, h = 170) {  // ảnh xem trước 1 mẫu: vẽ th�
   let y0 = H, y1 = 0; ds.forEach(m => { const b = veMuc(og, W, H, {mo: 1, ...m, chu: (m.chu || "").replace("{ten}", "Tên video")}, null, null); y0 = Math.min(y0, b.y - b.h / 2); y1 = Math.max(y1, b.y + b.h / 2); });
   y0 = Math.max(0, y0 - 14); y1 = Math.min(H, y1 + 14); const k = Math.min(w / W, h / (y1 - y0)); g.drawImage(o, 0, y0, W, y1 - y0, (w - W * k) / 2, (h - (y1 - y0) * k) / 2, W * k, (y1 - y0) * k); return c;
 }
+const HINH_TAB = {tp: '<path d="M3 6h6l2 2h10v11H3z"/>', nhac: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>', chu: '<path d="M5 7V4h14v3M12 4v16M9 20h6"/>', hinh: '<circle cx="8.5" cy="8.5" r="5"/><path d="M12 12h9v9h-9z"/>', khuon: '<path d="M6 3h12v18l-6-4-6 4z"/>'};
+const nutNhap = () => el("button", {className: "nhap", textContent: "＋ Nhập ảnh / video / nhạc", title: "Lấy file trong máy. Nhập 1 lần, dùng được cho mọi video", onclick: () => $("#chon_file").click()});
 function veTrai() {
   const nd = $("#nd"), cuon = nd.scrollTop; nd.innerHTML = "";
-  $("#tabs").replaceChildren(...[["chu", "Chữ"], ["tp", "Hình"], ["nhac", "Nhạc"], ["sub", "Phụ đề"], ["khuon", "Cài đặt sẵn"]].map(([k, x]) => el("button", {textContent: x, className: tab === k ? "on" : "", onclick: () => { tab = k; veTrai(); }})));
+  $("#tabs").replaceChildren(...[["tp", "Tệp"], ["nhac", "Âm thanh"], ["chu", "Văn bản"], ["hinh", "Hình / mờ"], ["khuon", "Cài đặt sẵn"]].map(([k, x]) => { const b = el("button", {className: tab === k ? "on" : "", onclick: () => { tab = k; veTrai(); }}); b.innerHTML = `<svg viewBox="0 0 24 24">${HINH_TAB[k]}</svg>`; b.append(x); return b; }));
   if (tab === "chu") {
-    nd.append(el("p", {className: "ghi", textContent: "Bấm 1 mẫu để thêm vào chỗ vạch đỏ, rồi sửa chữ ở cột bên phải."}), el("div", {className: "luoi"}, ...MAU.map(([ten, ds]) => el("button", {className: "o", onclick: () => them(ds, ten)}, anhMau(ds), el("span", {textContent: ten})))));
+    const ds = D.muc.filter(m => m.loai === "chu").sort((a, b) => a.bd - b.bd);
+    nd.append(el("button", {className: "nhap", textContent: "＋ Thêm chữ", onclick: () => { them([C("Nhập chữ", 0.5, 0.2, kieu("Trắng viền đen", {co: 5}))], "Chữ"); const o = $("#pn textarea"); if (o) { o.focus(); o.select(); } }}),
+      el("p", {className: "ghi", textContent: "Chữ hiện tại vạch trắng. Gõ nội dung, chọn phông, màu, viền, nền, hiệu ứng ở cột bên cạnh. Kéo thẳng trên hình để dời hoặc phóng to."}));
+    if (ds.length) nd.append(el("h4", {textContent: "CHỮ TRONG VIDEO NÀY"}), ...ds.map(m => el("div", {className: "nh" + (m.id === chon ? " on" : ""), style: "cursor:pointer", onclick: () => { if (!dangHien(m)) denGiay(m.bd + 0.01); chonMuc(m.id); veTrai(); }}, el("b", {textContent: m.chu.replace(/\n/g, " ") || "(trống)"}), el("span", {textContent: fmt(m.bd)}))));
   } else if (tab === "tp") {
-    const kho = A.kho || [], hinh = kho.filter(k => k.loai !== "nhac");
-    nd.append(el("h4", {textContent: "ẢNH / NHÂN VẬT CỦA BÁC"}));
-    if (!hinh.length) nd.append(el("p", {className: "ghi", textContent: "Kho đang trống. Bấm «Thêm ảnh / video / nhạc vào kho» ở phía trên màn hình edit để đưa logo, ảnh sản phẩm, video nhân vật nền xanh vào."}));
+    const hinh = (A.kho || []).filter(k => k.loai !== "nhac"); nd.append(nutNhap());
+    if (!hinh.length) nd.append(el("p", {className: "ghi", textContent: "Chưa có file nào. Nhập logo, ảnh sản phẩm (PNG nền trong), video nhân vật quay phông xanh. Kéo thả file vào đây cũng được."}));
     nd.append(el("div", {className: "luoi"}, ...hinh.slice().reverse().map(k => el("button", {className: "o", title: k.ten, onclick: () => themKho(k)}, k.loai === "vid" ? el("video", {src: A.url.kho[k.tep], muted: true, preload: "metadata", onmouseenter: e => e.target.play(), onmouseleave: e => e.target.pause()}) : el("img", {src: A.url.kho[k.tep]}), el("span", {textContent: (k.loai === "vid" ? "🎬 " : "") + k.ten}), nutBo(k)))));
-    nd.append(el("h4", {textContent: "HÌNH KHỐI"}), el("div", {className: "luoi"}, ...HINH.map(([ten, h, w, cao, mau]) => el("button", {className: "o", onclick: () => them([HK(h, 0.5, 0.4, w, cao, mau)], ten)}, anhMau([HK(h, 0.5, 0.4, w, cao, mau)]), el("span", {textContent: ten}))),
-      el("button", {className: "o", onclick: () => them([{loai: "mo", x: 0.5, y: 0.3, w: 0.6, h: 0.09, manh: 60}], "Làm mờ", true)}, el("span", {style: "padding:34px 4px", textContent: "Ô làm mờ (che chữ)"}))));
-  } else if (tab === "sub") {
-    nd.append(el("h4", {textContent: "KIỂU PHỤ ĐỀ (ĐỔI TẤT CẢ CÂU)"}), el("div", {className: "luoi"}, ...Object.keys(KIEU).map(ten => el("button", {className: "o", onclick: () => { nho(); const {x, y, co, rong, vao, lap_cd, tu_y} = D.phu_de; D.phu_de = {...kieu(ten), x, y, co, rong, vao, lap_cd, tu_y}; daDoi(); }}, anhMau([C("Phụ đề mẫu", 0.5, 0.4, kieu(ten, {co: 7}))], 300, 100), el("span", {textContent: ten})))), el("h4", {textContent: "CÁC CÂU"}));
-    D.muc.filter(m => m.loai === "sub").sort((a, b) => a.bd - b.bd).forEach(m => nd.append(el("div", {className: "cau", "data-id": m.id, onclick: () => { denGiay(m.bd + 0.01); chonMuc(m.id); }}, el("i", {textContent: fmt(m.bd)}), el("div", {}, m.chu || "(trống)", m.doc_lai || !m.tieng ? el("em", {textContent: "  · chưa có giọng"}) : null)))); danhDauCau();
+  } else if (tab === "hinh") {
+    nd.append(el("div", {className: "luoi"}, el("button", {className: "o", onclick: () => them([{loai: "mo", x: 0.5, y: 0.3, w: 0.6, h: 0.09, manh: 60}], "Làm mờ", true)}, el("span", {style: "height:78px;display:grid;place-items:center;white-space:normal;background:#26262b", textContent: "Làm mờ"}), el("span", {textContent: "Ô che chữ"})),
+      ...HINH.map(([ten, h, w, cao, mau]) => el("button", {className: "o", onclick: () => them([HK(h, 0.5, 0.4, w, cao, mau)], ten)}, anhMau([HK(h, 0.5, 0.4, w, cao, mau)]), el("span", {textContent: ten})))));
   } else if (tab === "nhac") veNhac(nd);
   else {
     nd.append(el("p", {className: "ghi", textContent: "Chỉnh 1 video mẫu theo ý, bấm «Lưu cài đặt sẵn», đặt tên. Video khác chỉ cần chọn tên đó. Bấm vào tên để đổi."}),
-      el("button", {className: "tim", style: "width:100%;margin-bottom:10px", textContent: "💾 Lưu cài đặt sẵn", onclick: moHop}),
+      el("button", {className: "tim", style: "width:100%;margin-bottom:10px", textContent: "Lưu cài đặt sẵn", onclick: moHop}),
       el("div", {className: "kh"}, el("b", {textContent: "Mặc định (che mờ + phụ đề)"}), el("div", {className: "d"}, el("button", {textContent: "Dùng", onclick: () => { choApp("Đang đổi về mặc định..."); goiApp("ap_khuon", {ten: ""}); }}))));
     (A.khuon || []).forEach(k => { const o = el("input", {type: "text", value: k, maxLength: 60, title: "Gõ tên mới rồi Enter", onkeydown: e => { if (e.key === "Enter") o.blur(); }, onchange: () => { const m = o.value.trim(); if (!m) { o.value = k; return; } goiApp("doi_ten_khuon", {ten: k, moi: m}); }});
       nd.append(el("div", {className: "kh"}, o, el("div", {className: "d"}, el("button", {textContent: "Dùng", onclick: () => { choApp("Đang áp cài đặt..."); goiApp("ap_khuon", {ten: k}); }}), el("button", {textContent: "Xóa", onclick: e => haiLan(e.target, () => goiApp("xoa_khuon", {ten: k}))})))); });
@@ -263,12 +284,12 @@ function chonNhac(k) {
 }
 function veNhac(nd) {
   const dang = nhacNen(), kho = (A.kho || []).filter(k => k.loai === "nhac"), may = A.nhac_may || [];
-  nd.append(el("div", {className: "nh" + (dang ? "" : " on")}, el("b", {textContent: "Không dùng nhạc"}), el("button", {textContent: dang ? "Chọn" : "✓", disabled: !dang, onclick: () => { nho(); D.muc = D.muc.filter(m => m !== dang); donLop(); chon = null; daDoi(); dongBo(); }})));
+  nd.append(nutNhap(), el("div", {className: "nh" + (dang ? "" : " on")}, el("b", {textContent: "Không dùng nhạc"}), el("button", {textContent: dang ? "Chọn" : "✓", disabled: !dang, onclick: () => { nho(); D.muc = D.muc.filter(m => m !== dang); donLop(); chon = null; daDoi(); dongBo(); }})));
   if (dang) nd.append(truot("Âm lượng", dang, "am", 0, 1, 0.05, pc, 0.25));
   const hang = (ten, u, chonNo, goi, bo) => el("div", {className: "nh" + (chonNo ? " on" : "")}, el("button", {textContent: ngheUrl === u ? "❚❚" : "▶", title: "Nghe thử", onclick: () => ngheThu(u)}), el("b", {textContent: ten, title: ten}), el("button", {textContent: chonNo ? "✓" : "Chọn", disabled: chonNo, onclick: goi}), bo);
   if (kho.length) nd.append(el("h4", {textContent: "TRONG KHO"}), ...kho.map(k => hang(`${k.ten} (${fmt(k.dai).slice(0, -2)})`, A.url.kho[k.tep], !!dang && dang.tep === k.tep, () => chonNhac(k), el("button", {textContent: "🗑", title: "Xóa khỏi kho", onclick: e => haiLan(e.target, () => { if (D.muc.some(m => m.tep === k.tep)) { baoNho("Video này đang dùng bài đó, chọn bài khác trước."); return; } goiApp("xoa_kho", {tep: k.tep}); })}))));
   if (may.length) nd.append(el("h4", {textContent: "CÓ SẴN TRÊN MÁY"}), ...may.map(k => hang(k.ten, k.url, false, () => { tatNghe(); choApp("Đang lấy nhạc..."); goiApp("lay_nhac", {duong: k.duong}); })));
-  nd.append(el("p", {className: "ghi", textContent: "Muốn thêm bài khác: bấm «Thêm ảnh / video / nhạc vào kho» ở trên màn hình edit. Nhạc ngắn hơn video thì tự lặp lại."}));
+  nd.append(el("p", {className: "ghi", textContent: "Nhạc ngắn hơn video thì tự lặp lại."}));
 }
 /* Hộp đặt tên khi lưu cài đặt sẵn */
 function moHop() {
@@ -292,7 +313,34 @@ function doMauNen(e) {  // 4 góc trên cùng màu xanh lá / xanh dương: tự
   if (ds.some(d => Math.abs(d[0] - tb[0]) + Math.abs(d[1] - tb[1]) + Math.abs(d[2] - tb[2]) > 90) || Math.max(tb[1], tb[2]) < tb[0] + 50) return null;
   return {mau: "#" + tb.map(x => x.toString(16).padStart(2, "0")).join(""), do: 0.12, bien: 0.06};
 }
-function danhDauCau() { document.querySelectorAll(".cau").forEach(e => { const m = tim(e.dataset.id); e.classList.toggle("on", !!m && (chon === m.id || !chon && dangHien(m))); }); }
+/* Danh sách toàn bộ phụ đề: sửa thẳng trong từng dòng. Giữ nguyên ô đang gõ, chỉ dựng lại khi thêm / bớt / đổi thứ tự câu. */
+const cauDs = () => D.muc.filter(m => m.loai === "sub").sort((a, b) => a.bd - b.bd);
+const gianO = o => { o.style.height = "auto"; o.style.height = o.scrollHeight + 2 + "px"; };
+let dauCu = "";
+function danhDauCau(cuon) {
+  if (ptab !== "sub") return; const s = chon && tim(chon), m = !dangChay && s && s.loai === "sub" ? s : cauDs().find(dangHien), i = m ? m.id : "";
+  document.querySelectorAll(".cau").forEach(e => { const on = e.dataset.id === i; e.classList.toggle("on", on); if (on && i !== dauCu && !e.contains(document.activeElement)) { const p = $("#pn"), a = e.offsetTop - p.offsetTop; if (a < p.scrollTop || a + e.offsetHeight > p.scrollTop + p.clientHeight) p.scrollTop = a - p.clientHeight / 3; } }); dauCu = i;
+}
+function docCau(ids) { choApp("Đang đọc giọng..."); goiApp("doc_giong", {ids}); }
+function vePhuDe(p) {
+  const ds = cauDs(), ky = "s" + ds.map(m => m.id).join();
+  if (p.dataset.ky !== ky) {
+    p.innerHTML = ""; p.dataset.ky = ky; dauCu = "";
+    if (!ds.length) p.append(el("p", {className: "ghi", textContent: "Video này không còn câu phụ đề nào."}));
+    ds.forEach((m0, i) => { const id = m0.id, m = () => tim(id);
+      const o = el("textarea", {rows: 1, value: m0.chu, spellcheck: false, onfocus: () => { if (dangChay) dung(); chon = id; if (!dangHien(m())) denGiay(m().bd + 0.01); veTimeline(); veKhung(); danhDauCau(); },
+        oninput: () => { gianO(o); if (m().chu !== o.value) { m().doc_lai = true; doi(m(), "chu", o.value, true); vaCau(); } },
+        onkeydown: e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); const s = o.closest(".cau").nextElementSibling; s && s.querySelector("textarea") ? s.querySelector("textarea").focus() : o.blur(); } else if (e.key === "Escape") o.blur(); }});
+      p.append(el("div", {className: "cau", "data-id": id, onclick: e => { if (e.target.closest("button,textarea")) return; denGiay(m().bd + 0.01); chonMuc(id); }}, el("i", {textContent: i + 1}), el("div", {}, o, el("small", {})),
+        el("div", {className: "n"}, el("button", {className: "doc", title: "Đọc lại giọng câu này theo chữ đang có", textContent: "Đọc lại", onclick: () => docCau([id])}), el("button", {title: "Xóa câu này (Ctrl+Z để lấy lại)", textContent: "✕", onclick: () => { chon = id; xoa(); }}))));
+    });
+  }
+  vaCau(); danhDauCau();
+}
+function vaCau() {
+  document.querySelectorAll(".cau").forEach(e => { const m = tim(e.dataset.id), o = e.querySelector("textarea"); if (!m) return; if (o !== document.activeElement && o.value !== m.chu) o.value = m.chu; if (o !== document.activeElement) gianO(o);
+    const thieu = !m.tieng || m.doc_lai; e.querySelector("small").replaceChildren(`${fmt(m.bd)} → ${fmt(m.kt)}`, ...(thieu ? [" · ", el("b", {textContent: m.tieng ? "chữ đã sửa, cần đọc lại" : "chưa có giọng"})] : [])); const b = e.querySelector(".doc"); b.className = "doc" + (thieu ? " cam" : ""); b.textContent = m.tieng ? "Đọc lại" : "Tạo giọng"; });
+}
 
 /* ---------- cột phải: chỉnh thành phần đang chọn ---------- */
 let gopNho = 0;
@@ -315,21 +363,26 @@ const phanCD = k => [D_("Hiện ra", nhom(VAO, k.vao, x => { doi(k, "vao", x); }
 const phanGio = m => [el("h4", {textContent: "THỜI GIAN"}), D_("Từ - đến", el("input", {type: "number", step: 0.1, min: 0, value: m.bd, onchange: e => { m.ca_video = false; doi(m, "bd", kep(+e.target.value, 0, m.kt - 0.2)); }}), el("input", {type: "number", step: 0.1, min: 0, value: m.kt, onchange: e => { m.ca_video = false; doi(m, "kt", kep(+e.target.value, m.bd + 0.2, tong())); }})),
   D_("", el("button", {className: m.ca_video ? "on" : "", textContent: "Hiện suốt video", onclick: () => { if (!m.ca_video) { nho(); gopNho = performance.now(); m.bd = 0; m.kt = tron(tong()); } doi(m, "ca_video", !m.ca_video); }}))];
 function vePhai() {
-  const p = $("#phai"); p.innerHTML = ""; const m = chon && tim(chon);
-  if (!m) {
+  const p = $("#pn"), m = chon && tim(chon);
+  $("#ptabs").replaceChildren(...[["sub", `Phụ đề (${cauDs().length})`], ["kieu", "Kiểu phụ đề"], ["chinh", m && m.loai !== "sub" ? "Chỉnh phần đang chọn" : "Cả video"]].map(([k, x]) => el("button", {textContent: x, className: ptab === k ? "on" : "", onclick: () => { ptab = k; if (k === "chinh" && m && m.loai === "sub") { chon = null; veTimeline(); veKhung(); } vePhai(); }})));
+  if (ptab === "sub") { vePhuDe(p); return; }
+  const cuon = p.dataset.ky === ptab ? p.scrollTop : 0; p.innerHTML = ""; p.dataset.ky = ptab; veChinh(p, m); p.scrollTop = cuon;
+}
+function veChinh(p, m) {
+  if (ptab === "kieu") {
+    const s = m && m.loai === "sub" ? m : null;
+    if (s && s.tieng) { const o = truot("Tốc độ đọc", s, "toc", 0.8, 1.6, 0.05, x => (+x).toFixed(2) + "x", 1); o.querySelector("input").addEventListener("input", () => { s.kt = tron(s.bd + s.dai / s.toc); veTimeline(); }); p.append(el("h4", {textContent: "CÂU ĐANG CHỌN"}), o); }
+    p.append(el("h4", {textContent: "CHỈNH KIỂU (ÁP DỤNG CHO MỌI CÂU)"}), ...phanKieu(D.phu_de), ...phanCD(D.phu_de), el("h4", {textContent: "KIỂU DỰNG SẴN"}), el("div", {className: "luoi"}, ...Object.keys(KIEU).map(ten => el("button", {className: "o", onclick: () => { nho(); const {x, y, co, rong, vao, lap_cd, tu_y} = D.phu_de; D.phu_de = {...kieu(ten), x, y, co, rong, vao, lap_cd, tu_y}; daDoi(); }}, anhMau([C("Phụ đề", 0.5, 0.4, kieu(ten, {co: 11}))], 300, 150), el("span", {textContent: ten})))));
+    return;
+  }
+  if (!m || m.loai === "sub") {
     p.append(el("h4", {textContent: "CẢ VIDEO"}), truot("Giọng đọc", D.am, "giong", 0, 1, 0.05, pc, 1), truot("Tiếng gốc", D.am, "goc", 0, 1, 0.05, pc, 0), truot("Phóng to", D, "zoom", 1, 1.5, 0.01, pc, 1), D_("Lật gương", el("button", {className: D.lat ? "on" : "", textContent: D.lat ? "Đang lật" : "Lật trái ↔ phải", onclick: () => doi(D, "lat", !D.lat)})),
       el("p", {className: "ghi", textContent: "Bấm vào chữ, nhân vật trên hình hoặc một khối dưới timeline để chỉnh riêng phần đó."}),
-      el("h4", {textContent: "PHÍM TẮT"}), el("p", {className: "ghi", innerHTML: "Phím cách: phát / dừng<br>S: cắt tại vạch đỏ<br>Delete: xóa<br>Ctrl+Z / Ctrl+Y: lùi / tới<br>← →: nhích từng khung (giữ Shift: 1 giây)"})); return;
+      el("h4", {textContent: "PHÍM TẮT"}), el("p", {className: "ghi", innerHTML: "Ctrl + lăn chuột: giãn / thu timeline<br>Phím cách: phát / dừng<br>S: cắt tại vạch trắng<br>Delete: xóa<br>Ctrl+Z / Ctrl+Y: lùi / tới<br>← →: nhích từng khung (giữ Shift: 1 giây)"})); return;
   }
   if (laDoan(chon)) {
     p.append(el("h4", {textContent: "ĐOẠN VIDEO"}), D_("Tốc độ", nhom([["0.5", "0.5x"], ["0.75", "0.75x"], ["1", "1x"], ["1.25", "1.25x"], ["1.5", "1.5x"], ["2", "2x"]], String(m.toc || 1), x => { nho(); doiDoan(D.doan.map(d => d.id === chon ? {...d, toc: +x} : {...d})); daDoi(); dongBo(true); })),
       el("p", {className: "ghi", textContent: `Lấy từ giây ${fmt(m.s)} đến ${fmt(m.e)} của video gốc. Kéo 2 mép khối dưới timeline để lấy ngắn / dài. Xóa đoạn thì phần sau tự dồn lên, câu phụ đề nằm trong đoạn đó bị xóa theo.`})); return;
-  }
-  if (m.loai === "sub") {
-    const o = el("textarea", {value: m.chu, oninput: e => { if (m.chu !== e.target.value) { m.doc_lai = true; doi(m, "chu", e.target.value, true); nutGiong(); } }});
-    p.append(el("h4", {textContent: "CÂU NÀY"}), o, el("div", {className: "d"}, el("button", {className: m.doc_lai || !m.tieng ? "cam" : "", textContent: m.tieng ? "Đọc lại giọng câu này" : "Tạo giọng câu này", onclick: () => { choApp("Đang đọc giọng..."); goiApp("doc_giong", {ids: [m.id]}); }})),
-      ...(m.tieng ? [truot("Tốc độ đọc", m, "toc", 0.8, 1.6, 0.05, x => (+x).toFixed(2) + "x", 1)] : []), el("p", {className: "ghi", textContent: "Sửa chữ xong thì đọc lại giọng cho khớp. Lúc xuất, app tự đọc các câu còn thiếu."}), el("h4", {textContent: "KIỂU PHỤ ĐỀ (CHUNG MỌI CÂU)"}), ...phanKieu(D.phu_de), ...phanCD(D.phu_de));
-    const r = [...p.querySelectorAll("label")].find(l => l.textContent === "Tốc độ đọc"); if (r) r.parentElement.querySelector("input").addEventListener("input", () => { m.kt = tron(m.bd + m.dai / m.toc); veTimeline(); }); return;
   }
   if (m.loai === "nhac") { p.append(el("h4", {textContent: "NHẠC: " + (m.ten || "")}), truot("Âm lượng", m, "am", 0, 1, 0.05, pc, 0.3), ...phanGio(m)); return; }
   if (m.loai === "mo") { p.append(el("h4", {textContent: "Ô LÀM MỜ"}), truot("Độ mờ", m, "manh", 15, 150, 5, x => x, 60), truot("Rộng", m, "w", 0.03, 1, 0.01, pc), truot("Cao", m, "h", 0.02, 1, 0.01, pc), ...phanGio(m)); return; }
@@ -353,9 +406,9 @@ function veTimeline() {
   const buoc = [0.5, 1, 2, 5, 10, 15, 30, 60].find(b => b * pps > 62) || 60, th = $("#thuoc"); th.innerHTML = ""; for (let i = 0; i <= tong(); i += buoc) th.append(el("i", {textContent: buoc < 1 ? i.toFixed(1) : fmt(i).slice(0, -2), style: `left:${i * pps}px`}));
   const hang = $("#hang"), ten = $("#tl_ten"); hang.innerHTML = ""; ten.innerHTML = ""; const lc = chon && !laDoan(chon) && tim(chon) ? tim(chon).lop : "";
   const ve = l => { ten.append(el("div", {textContent: l.ten, className: l.id === lc ? "on" : ""})); const h = el("div", {className: "h", "data-lop": l.id}); D.muc.filter(m => m.lop === l.id).forEach(m => h.append(khoi(m))); hang.append(h); };
+  D.lop.filter(l => l.loai !== "nhac").forEach(ve);
   ten.append(el("div", {className: "chinh_v", textContent: "Video gốc"})); const h = el("div", {className: "h chinh_v"}); let c = 0;
   for (const d of D.doan) { const n = (d.e - d.s) / (d.toc || 1); h.append(khoiDoan(d, c, n)); c += n; } hang.append(h);
-  D.lop.filter(l => l.loai !== "nhac").forEach(ve);
   D.lop.filter(l => l.loai === "nhac").forEach(ve); datVach(); nutGiong();
   const m = chon && !laDoan(chon) && tim(chon); $("#b_len").disabled = $("#b_xuong").disabled = !m || m.loai === "nhac"; $("#b_nhan").disabled = !m || m.loai === "sub"; $("#b_xoa").disabled = !chon; $("#b_lui").disabled = !lui.length; $("#b_toi").disabled = !toi.length;
 }
@@ -397,7 +450,13 @@ function datVach(theo) { const x = t * pps, c = $("#tl_cuon"); $("#vach").style.
 function giayTu(ev, giu) { if (dangChay) dung(); const f = e => denGiay((e.clientX - $("#tl_nd").getBoundingClientRect().left) / pps); f(ev); const tha = () => { removeEventListener("pointermove", f); removeEventListener("pointerup", tha); }; addEventListener("pointermove", f); addEventListener("pointerup", tha); }
 $("#thuoc").addEventListener("pointerdown", giayTu);
 $("#hang").addEventListener("pointerdown", e => { if (e.target.classList.contains("h")) { chonMuc(null); giayTu(e); } });
-$("#tl_cuon").addEventListener("wheel", e => { if (e.ctrlKey) { e.preventDefault(); $("#r_zoom").value = +$("#r_zoom").value - Math.sign(e.deltaY) * 8; veTimeline(); } else if (Math.abs(e.deltaX) < Math.abs(e.deltaY) && e.shiftKey) { e.preventDefault(); $("#tl_cuon").scrollLeft += e.deltaY; } }, {passive: false});
+function gianTL(buoc, clientX) {  // giữ nguyên thời điểm dưới con trỏ (hoặc vạch trắng) khi giãn / thu
+  if (!D) return; const c = $("#tl_cuon"), r = c.getBoundingClientRect(), x = clientX >= r.left && clientX <= r.right ? clientX - r.left : kep(t * pps - c.scrollLeft, 0, r.width), s = (c.scrollLeft + x) / pps;
+  $("#r_zoom").value = +$("#r_zoom").value + buoc; veTimeline(); c.scrollLeft = s * pps - x;
+}
+addEventListener("wheel", e => { if (e.ctrlKey) { e.preventDefault(); gianTL(-Math.sign(e.deltaY) * 6, e.clientX); } }, {passive: false, capture: true});
+$("#tl_cuon").addEventListener("wheel", e => { if (!e.ctrlKey && e.shiftKey && Math.abs(e.deltaX) < Math.abs(e.deltaY)) { e.preventDefault(); $("#tl_cuon").scrollLeft += e.deltaY; } }, {passive: false});
+$("#z_tru").onclick = () => gianTL(-10, -1); $("#z_cong").onclick = () => gianTL(10, -1);
 
 /* ---------- nút + phím ---------- */
 function veHet() { if (!D) return; coKhung(); veTrai(); vePhai(); veTimeline(); veKhung(); }
@@ -408,6 +467,9 @@ $("#b_giong").onclick = () => { choApp("Đang tạo giọng đọc, mỗi câu k
 $("#b_luuk").onclick = moHop; $("#hop_huy").onclick = () => { $("#hop").style.display = "none"; }; $("#hop_luu").onclick = luuHop; $("#hop_ten").oninput = tenHop;
 $("#hop_ten").onkeydown = e => { if (e.key === "Enter") luuHop(); else if (e.key === "Escape") $("#hop").style.display = "none"; };
 $("#ten").oninput = e => { if (e.target.value.trim()) { A.ten = e.target.value.trim(); veKhung(); daDoi(true); } }; $("#ten").onkeydown = e => { if (e.key === "Enter") e.target.blur(); }; $("#ten").onblur = e => { e.target.value = A.ten; };
+$("#b_ve").onclick = () => { choApp("Đang lưu..."); goiApp("dong"); };
+$("#chon_file").onchange = e => { nhapFile(e.target.files); e.target.value = ""; };
+addEventListener("dragover", e => e.preventDefault()); addEventListener("drop", e => { e.preventDefault(); if (D && e.dataTransfer.files.length) nhapFile(e.dataTransfer.files); });
 $("#b_xuat").onclick = () => { choApp("Đang đưa video vào hàng xuất..."); goiApp("xuat"); };
 addEventListener("keydown", e => {
   if (!D || /TEXTAREA|SELECT/.test(e.target.tagName) || e.target.tagName === "INPUT" && /text|number/.test(e.target.type)) return;
@@ -417,4 +479,4 @@ addEventListener("keydown", e => {
   if (co) { e.preventDefault(); if (e.target.blur) e.target.blur(); }
 });
 new ResizeObserver(() => { if (D) { coKhung(); veTimeline(); veKhung(); } }).observe($("#khung"));
-gui("streamlit:componentReady", {apiVersion: 1}); gui("streamlit:setFrameHeight", {height: 860});
+gui("streamlit:componentReady", {apiVersion: 1});

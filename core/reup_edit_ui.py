@@ -1,5 +1,7 @@
 """Màn hình «Edit video» của Xưởng Reup: gắn trình edit (core/reup_edit_web) vào app và xử lý việc nó gửi về."""
+import base64
 import mimetypes
+import re
 import time
 from pathlib import Path
 
@@ -34,32 +36,12 @@ def _dong(tab="Tiến trình"):
 def man_hinh(S, vid, giao):
     v = reup.doc_viec(vid)
     goc = reup.VIEC_DIR / str(vid) / "goc.mp4"
-    c = st.columns([2, 5, 3], vertical_alignment="center")
-    if c[0].button("Quay lại Tiến trình", icon=":material/arrow_back:", width="stretch", key="ru_e_dong"):
-        _dong()
-    if not v or not v.get("cau") or not goc.exists():
-        st.warning("Video này chưa tải / chưa dịch xong nên chưa edit được.")
-        return
-    c[1].caption("App tự lưu khi bác chỉnh. Thoát ra vào lại vẫn còn. Bấm **Xuất video** là app làm ra file MP4 "
-                 "đúng như đang thấy.")
-    with c[2].popover("Thêm ảnh / video / nhạc vào kho", icon=":material/add_photo_alternate:", width="stretch"):
-        st.caption("Logo, ảnh sản phẩm (PNG nền trong), video nhân vật nền xanh, nhạc. Thêm 1 lần, dùng cho mọi video.")
-        st.session_state.setdefault("ru_e_lan", 0)
-        ds = st.file_uploader("Chọn file", accept_multiple_files=True, key=f"ru_e_file_{st.session_state['ru_e_lan']}",
-                              type=[x[1:] for x in sorted(reup_edit.ANH | reup_edit.VID | reup_edit.NHAC)])
-        if ds and st.button(f"Đưa {len(ds)} file vào kho", type="primary", width="stretch", key="ru_e_them"):
-            for f in ds:
-                with st.spinner(f"Đang xử lý {f.name}..."):
-                    try:
-                        reup_edit.them_kho(f.name, f.getvalue())
-                    except Exception as e:
-                        st.session_state["ru_e_loi"] = f"{f.name}: {str(e)[:200]}"
-            st.session_state["ru_e_lan"] += 1  # ô chọn file trống lại
-            st.rerun()
-    if st.session_state.get("ru_e_loi"):
-        st.error(st.session_state.pop("ru_e_loi"))
-    if v.get("trang_thai") == "dang":
-        st.info("Máy đang làm video này, chờ xong rồi edit tiếp.")
+    dang = bool(v) and v.get("trang_thai") == "dang"
+    if not v or not v.get("cau") or not goc.exists() or dang:
+        if st.button("Quay lại Tiến trình", icon=":material/arrow_back:", key="ru_e_dong"):
+            _dong()
+        st.info("Máy đang làm video này, chờ xong rồi edit tiếp." if dang else
+                "Video này chưa tải / chưa dịch xong nên chưa edit được.")
         return
     if "ru_e_cb" not in st.session_state:
         with st.spinner("Đang chuẩn bị bản xem thử (lần đầu mất vài giây)..."):
@@ -67,6 +49,8 @@ def man_hinh(S, vid, giao):
                 st.session_state["ru_e_cb"] = reup_edit.chuan_bi(vid)
             except Exception as e:
                 st.error(str(e)[:300])
+                if st.button("Quay lại Tiến trình", icon=":material/arrow_back:", key="ru_e_dong"):
+                    _dong()
                 return
     if not v.get("edit"):
         v["edit"] = reup_edit.tao_du_an(v, S, reup_edit.khuon_cua(v, S) or None)
@@ -74,6 +58,8 @@ def man_hinh(S, vid, giao):
     elif "ru_e_ban" not in st.session_state:
         reup_edit.ve_mac_dinh(v, S)
         reup.ghi_viec(v)
+    st.markdown("<style>iframe[title*='sonix_reup_edit']{position:fixed!important;inset:0;width:100vw!important;"
+                "height:100vh!important;z-index:9990;background:#101012}</style>", unsafe_allow_html=True)  # trọn cửa sổ
     _khung(S, vid, giao)
 
 
@@ -84,15 +70,13 @@ def _khung(S, vid, giao):
     v = reup.doc_viec(vid)
     td = reup.VIEC_DIR / str(vid)
     ss.setdefault("ru_e_ban", f"{time.time():.2f}")
-    if ss.get("ru_e_bao"):
-        st.warning(ss.pop("ru_e_bao"))
     kho = reup_edit.ds_kho()
     if "ru_e_nhac" not in ss:
         ss["ru_e_nhac"] = [{"ten": p.stem, "duong": str(p), "url": _url(p)} for p in reup_edit.nhac_may(S)]
     cb = ss["ru_e_cb"]
     gia = _trinh_edit(
         id=str(vid), ten=v.get("ten", ""), ban=ss["ru_e_ban"], du_an=v["edit"], goc_dai=v["edit"]["goc_dai"], kho=kho,
-        khuon=reup_edit.ds_khuon(), nhac_may=ss["ru_e_nhac"], cao=900, key=f"ru_tr_{vid}", default=None,
+        khuon=reup_edit.ds_khuon(), nhac_may=ss["ru_e_nhac"], nhan=ss.get("ru_e_nhan"), bao=ss.pop("ru_e_bao", ""), key=f"ru_tr_{vid}", default=None,
         url={"proxy": _url(td / "proxy.mp4"), "strip": _url(td / "strip.jpg"), "strip_n": cb["strip_n"],
              "giong": {f.name: _url(f) for f in sorted((td / "giong_edit").glob("*.mp3"))},
              "kho": {x["tep"]: _url(reup_edit.KHO / x["tep"]) for x in kho}})
@@ -107,6 +91,11 @@ def _khung(S, vid, giao):
     reup.ghi_viec(v)
     if viec == "luu":
         return
+    if viec == "dong":
+        _dong()
+    if viec == "nhap":
+        ss["ru_e_nhan"] = _nhap(gia)
+        st.rerun(scope="fragment")
     if viec == "xuat":
         giao([str(vid)], "long_tieng")
         ss["ru_e_xuat"] = True
@@ -148,6 +137,25 @@ def _khung(S, vid, giao):
         ss["ru_e_bao"] = str(e)[:300]
     ss["ru_e_ban"] = f"{time.time():.2f}"  # báo trình edit nạp lại dự án và mở khóa màn hình
     st.rerun(scope="fragment")
+
+
+def _nhap(gia) -> dict:
+    """Nhận 1 khúc của file bác nhập từ trong trình edit; khúc cuối thì đưa file vào kho. Trả lời cho trình edit."""
+    ra = {"ma": gia["ma"], "phan": gia["phan"]}
+    tam = reup_edit.KHO / f"_nhap_{re.sub(r'[^0-9a-f]', '', gia['ma'])}"
+    try:
+        if Path(gia["ten_file"]).suffix.lower() not in reup_edit.ANH | reup_edit.VID | reup_edit.NHAC:
+            raise RuntimeError("không phải ảnh, video hoặc nhạc.")
+        reup_edit.KHO.mkdir(parents=True, exist_ok=True)
+        with open(tam, "ab" if gia["phan"] else "wb") as f:
+            f.write(base64.b64decode(gia["du_lieu"]))
+        if gia["phan"] == gia["tong"] - 1:
+            ra["loai"] = reup_edit.them_kho(gia["ten_file"], tam.read_bytes())["loai"]
+            tam.unlink(missing_ok=True)
+    except Exception as e:
+        tam.unlink(missing_ok=True)
+        ra["loi"] = str(e)[:200]
+    return ra
 
 
 def _ra_app():

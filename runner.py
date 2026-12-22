@@ -732,6 +732,8 @@ def main():
         time.sleep(10)
         return
     _ALIVE.set()
+    from core import desktop as _dk
+    _dk.RUN_MARK.write_text(str(time.time()))
     try:  # đường dẫn còn ghi thư mục cũ (trước khi đổi tên SonixDangVideo -> Sonix Auto) -> sửa
         from core import updater as _up
         _up.sua_duong_dan_cu(log=log)
@@ -739,7 +741,6 @@ def main():
         _sd.sua_thu_muc_video(load_settings(), log)
     except Exception as e:
         log(f"! Sửa đường dẫn cũ lỗi: {e}")
-    from core import desktop as _dk
     _dk.low_priority()  # nhường CPU cho việc khác của bác (Chrome, ffmpeg tool mở cũng nhường theo)
     threading.Thread(target=_beat_forever, name="nhip-tim", daemon=True).start()
     db.reset_stuck()
@@ -784,6 +785,11 @@ def main():
             vq.chay_den_gio(load_settings(), log)
         except Exception as e:
             log(f"! Lỗi đăng Shopee/YouTube: {e}")
+        try:  # nút «Tự tắt máy khi xong» ở Trang chủ
+            from core import tat_may
+            tat_may.kiem_tra(load_settings(), log, bo=blocked_channels())
+        except Exception as e:
+            log(f"! Lỗi tự tắt máy: {e}")
         for _ in range(4):
             if stop_flag.exists():  # người dùng bấm "Tắt hẳn tool" trong giao diện
                 stop_flag.unlink(missing_ok=True)

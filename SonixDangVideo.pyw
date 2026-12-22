@@ -85,8 +85,31 @@ def refresh_shortcuts_once():
         pass
 
 
+def doi_bo_dang():
+    """Bộ đăng đang chạy code cũ: nhờ nó tự dừng (đăng xong video đang dở mới dừng) rồi bật bộ mới."""
+    co = DATA_DIR / "stop_runner.flag"
+    co.write_text("nap code moi", encoding="utf-8")
+    het = time.time() + 1800
+    while HEARTBEAT_FILE.exists() and runner_alive() and time.time() < het:
+        time.sleep(2)
+    for _ in range(4):
+        time.sleep(4)
+        if runner_alive():
+            return
+        start_runner()
+        time.sleep(12)
+
+
 if __name__ == "__main__":
-    start_runner()
+    if "--doi-bo-dang" in sys.argv:
+        doi_bo_dang()
+        sys.exit(0)
+    bo_dang_cu = runner_alive() and desktop.ui_cu(desktop.RUN_MARK)
+    if not bo_dang_cu:
+        start_runner()
+    elif not (DATA_DIR / "stop_runner.flag").exists():  # đã có cờ dừng = lần mở trước đang đổi rồi
+        subprocess.Popen([PY, str(Path(__file__).resolve()), "--doi-bo-dang"], cwd=str(BASE), env=desktop.env(),
+                         creationflags=desktop.no_window_flags(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if "--nen" in sys.argv:
         start_ui()
         sys.exit(0)

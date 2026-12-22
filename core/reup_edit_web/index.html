@@ -3,28 +3,28 @@
 <body>
 <div id="app">
   <header>
+    <button id="b_ve" title="Về tab Tiến trình. Mọi chỉnh sửa đã tự lưu">← Tiến trình</button>
     <input id="ten" type="text" title="Tên video, cũng là tên file xuất ra. Bấm vào để đổi"><span id="luu_tt"></span><i class="dan"></i>
-    <button id="b_lui" title="Lùi lại (Ctrl+Z)">↶ Lùi</button><button id="b_toi" title="Làm lại (Ctrl+Y)">↷ Tới</button>
     <button id="b_giong" class="cam"></button>
-    <button id="b_luuk" class="tim" title="Lưu kiểu phụ đề, chữ, nhân vật, nhạc của video này để dùng cho video khác">💾 Lưu cài đặt sẵn</button>
+    <button id="b_luuk" class="tim" title="Lưu kiểu phụ đề, chữ, nhân vật, nhạc của video này để dùng cho video khác">Lưu cài đặt sẵn</button>
     <button id="b_xuat" class="chinh">Xuất video</button>
   </header>
-  <main>
-    <section id="trai"><nav id="tabs"></nav><div id="nd"></div></section>
-    <section id="giua"><div id="khung"><canvas id="cv"></canvas></div>
-      <div id="dk"><button id="b_dau" title="Về đầu">⏮</button><button id="b_chay" class="chinh" title="Phát / dừng (phím cách)">▶</button><span id="gio"></span></div>
-    </section>
-    <section id="phai"></section>
-  </main>
+  <section id="trai"><nav id="tabs"></nav><div id="nd"></div></section>
+  <section id="phai"><nav id="ptabs"></nav><div id="pn"></div></section>
+  <section id="giua"><div id="khung"><canvas id="cv"></canvas></div>
+    <div id="dk"><span id="gio"></span><button id="b_dau" title="Về đầu">⏮</button><button id="b_chay" title="Phát / dừng (phím cách)">▶</button></div>
+  </section>
   <footer>
     <div id="tl_cc">
-      <button id="b_cat" title="Cắt tại vạch đỏ (phím S)">✂ Cắt</button><button id="b_xoa" title="Xóa phần đang chọn (Delete)">🗑 Xóa</button>
+      <button id="b_lui" title="Lùi lại (Ctrl+Z)">↶</button><button id="b_toi" title="Làm lại (Ctrl+Y)">↷</button><i class="vach"></i>
+      <button id="b_cat" title="Cắt tại vạch trắng (phím S)">✂ Cắt</button><button id="b_xoa" title="Xóa phần đang chọn (Delete)">🗑 Xóa</button>
       <button id="b_nhan" title="Nhân đôi (Ctrl+D)">⧉ Nhân đôi</button>
-      <button id="b_len" title="Đưa lớp này lên trên">▲ Lên trên</button><button id="b_xuong" title="Đưa lớp này xuống dưới">▼ Xuống dưới</button>
-      <i class="dan"></i><span>Thu phóng</span><input id="r_zoom" type="range" min="0" max="100" value="0">
+      <button id="b_len" title="Đưa lớp này lên trên">▲ Lên</button><button id="b_xuong" title="Đưa lớp này xuống dưới">▼ Xuống</button>
+      <i class="dan"></i><button id="z_tru" title="Thu gọn timeline (Ctrl + lăn chuột xuống)">−</button><input id="r_zoom" type="range" min="0" max="100" value="0" title="Giãn / thu timeline. Nhanh hơn: giữ Ctrl rồi lăn chuột"><button id="z_cong" title="Giãn timeline (Ctrl + lăn chuột lên)">+</button>
     </div>
     <div id="tl"><div id="tl_ten"></div><div id="tl_cuon"><div id="tl_nd"><div id="thuoc"></div><div id="hang"></div><div id="vach"><u></u></div></div></div></div>
   </footer>
+  <input id="chon_file" type="file" multiple hidden>
   <div id="hop"><div><h3>Lưu cài đặt sẵn</h3><p class="ghi">Lưu kiểu phụ đề, chữ, nhân vật, nhạc, âm lượng của video này. Video khác chỉ cần chọn tên này ở tab Tiến trình.</p>
     <input id="hop_ten" type="text" maxlength="60" placeholder="Đặt tên dễ nhớ, vd: Cà phê - nhạc vui"><div id="hop_cu"></div>
     <div class="d"><i class="dan"></i><button id="hop_huy">Hủy</button><button id="hop_luu" class="chinh">Lưu</button></div></div></div>

@@ -214,6 +214,13 @@ button:disabled,[data-testid="stBaseButton-primary"]:disabled{{opacity:.42!impor
 </style>"""
 
 
+def cong_tac_css(key, bat: bool, mau: str) -> str:
+    """Nút bật / tắt có màu: bật = màu riêng, tắt = xám đậm. Chữ luôn trắng cho dễ đọc."""
+    return (f"<style>.st-key-{key} button{{background:linear-gradient(90deg,{mau if bat else '#64748b,#475569'})!important;"
+            f"color:#fff!important;border:0!important;padding:0 10px}}.st-key-{key} button p{{color:#fff!important;"
+            f"font-weight:700;font-size:13.5px;white-space:nowrap}}.st-key-{key} button:hover{{filter:brightness(1.1)}}</style>")
+
+
 def theme_script(settings) -> str:
     """Giữ đúng sáng/tối bác chọn (mặc định SÁNG kể cả khi Windows để chế độ tối)."""
     want = json.dumps("Dark" if mode(settings) == "dark" else "Light")
