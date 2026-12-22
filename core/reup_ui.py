@@ -111,7 +111,7 @@ def _tim(S):
                              format_func=lambda x: "Không giới hạn" if not x else f"{x} giây")
         kh = cc[2].selectbox("Khung hình", list(KHUNG), key="ru_khung", format_func=KHUNG.get)
         if st.button("Tìm & chấm điểm", type="primary", icon=":material/travel_explore:", width="stretch",
-                     disabled=not tu.strip() or _dang_chay_douyin(), key="ru_tim_b"):
+                     disabled=not tu.strip() or edit_job.dang_chay(J_TIM), key="ru_tim_b"):
             _chay("reup_tim", {"tu_khoa": tu.strip(), "n": n, "giay_max": gm, "khung": kh})
             st.rerun()
     with c[1].container(border=True):
@@ -121,7 +121,7 @@ def _tim(S):
         links = douyin.tach_link(txt)
         lam_luon = st.checkbox("Lấy xong làm luôn", value=True, key="ru_lam_luon")
         if st.button(f"Lấy {len(links)} video" if links else "Lấy video", icon=":material/link:", width="stretch",
-                     disabled=not links or _dang_chay_douyin(), key="ru_link_b"):
+                     disabled=not links or edit_job.dang_chay(J_LINK), key="ru_link_b"):
             _chay("reup_link", {"links": links, "lam_luon": lam_luon})
             st.rerun()
     _job_box(J_DN, "Đăng nhập Douyin")
@@ -257,17 +257,9 @@ def _xem(x):
 # =============================== tab Tiến trình ===============================
 def _giao(ids, tu_buoc=""):
     """Giao video cho máy làm. Máy đang bận thì xếp hàng: làm xong video đang chạy sẽ tự làm tiếp."""
-    if not ids:
-        return
-    if edit_job.dang_chay(J_LAM):
-        for vid in ids:
-            v = reup.doc_viec(vid)
-            if v and v.get("trang_thai") != "dang":
-                v["trang_thai"] = "da_duyet" if tu_buoc == "long_tieng" else "xep"
-                reup.ghi_viec(v)
+    from .reup_viec import giao_lam
+    if giao_lam(ids, tu_buoc) == "xep":
         st.toast(f"Đã xếp {len(ids)} video vào hàng, máy làm xong video đang chạy sẽ làm tiếp.")
-    else:
-        _chay("reup_lam", {"ids": list(ids), "tu_buoc": tu_buoc})
 
 
 def _che_do_duyet(S):

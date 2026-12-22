@@ -24,6 +24,44 @@ class CanXacNhan(Exception):
     """Douyin bắt giải mã xác nhận / đăng nhập."""
 
 
+KHOA = REUP_DIR / "douyin.khoa"
+
+
+class _Khoa:
+    """Chỉ 1 Chrome được mở hồ sơ Douyin một lúc (2 Chrome chung 1 hồ sơ sẽ lỗi). Việc tìm / lấy link / đăng nhập
+    chạy cùng lúc thì việc sau chờ việc trước đóng Chrome (thường vài chục giây) rồi chạy tiếp."""
+
+    def __init__(self, log=None, cho_toi_da=900):
+        self.log, self.cho = log, cho_toi_da
+
+    def __enter__(self):
+        import os
+        REUP_DIR.mkdir(parents=True, exist_ok=True)
+        bao, t0 = False, time.time()
+        while True:
+            try:
+                fd = os.open(str(KHOA), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.write(fd, str(os.getpid()).encode())
+                os.close(fd)
+                return self
+            except FileExistsError:
+                try:  # khóa bỏ quên (việc bị tắt ngang) quá 15 phút thì gỡ
+                    if time.time() - KHOA.stat().st_mtime > 900:
+                        KHOA.unlink(missing_ok=True)
+                        continue
+                except FileNotFoundError:
+                    continue
+                if not bao and self.log:
+                    self.log("   Chrome Douyin đang bận việc khác (tìm / lấy link), chờ xong rồi chạy tiếp...")
+                    bao = True
+                if time.time() - t0 > self.cho:
+                    raise RuntimeError("Chờ Chrome Douyin quá lâu, bác thử lại sau.")
+                time.sleep(2)
+
+    def __exit__(self, *a):
+        KHOA.unlink(missing_ok=True)
+
+
 def _ctx(p, headless=False, profile=None, an=False):
     """an=True: Chrome có cửa sổ nhưng đặt ra ngoài màn hình (bác không thấy). Chế độ headless (chạy nền không cửa sổ)
     bị Douyin bắt mã xác nhận mọi lần (đã thấy 12/12/2026), cửa sổ thật thì không."""
@@ -60,7 +98,7 @@ def dang_nhap(log=print, phut: int = 6) -> bool:
     """Mở cửa sổ Chrome tới Douyin để bác bấm Đăng nhập (登录) và quét mã QR bằng app Douyin.
     Đăng nhập xong tool tự nhận ra và đóng cửa sổ."""
     from playwright.sync_api import sync_playwright
-    with sync_playwright() as p:
+    with _Khoa(log), sync_playwright() as p:
         ctx = _ctx(p, headless=False)
         pg = ctx.pages[0] if ctx.pages else ctx.new_page()
         pg.goto(HOME, wait_until="domcontentloaded", timeout=90000)
@@ -184,7 +222,7 @@ def tim(tu_khoa: str, n: int = 30, log=print) -> list:
         if lan:
             log("Douyin hỏi mã xác nhận, chờ 20 giây rồi thử lại...")
             time.sleep(20)
-        with sync_playwright() as p:
+        with _Khoa(log), sync_playwright() as p:
             ctx = _ctx(p, an=True)
             try:
                 if not _co_phien(ctx):
@@ -234,7 +272,7 @@ def lay_link(links: list, log=print) -> list:
     """Mở từng link video, đọc thông tin video. Dùng hồ sơ Douyin (đăng nhập rồi thì ít bị chặn hơn)."""
     from playwright.sync_api import sync_playwright
     out = []
-    with sync_playwright() as p:
+    with _Khoa(log), sync_playwright() as p:
         ctx = _ctx(p, an=True)
         for i, link in enumerate(links, 1):
             got = {}

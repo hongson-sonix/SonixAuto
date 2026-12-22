@@ -19,6 +19,8 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
    - Nút **Hiện N video đã làm** (to, xanh khi bật) để xem lại các video bị ẩn. Video tự đánh dấu có nút
      **Bỏ dấu đã làm** để hiện lại. Thẻ xếp theo hàng 6 video, thẻ nào cũng cao bằng nhau.
    - Không có tài khoản Douyin: dán link `v.douyin.com/...` vào ô bên phải.
+   - Đang làm video vẫn tìm / dán link khác được. Tìm và lấy link dùng chung một Chrome Douyin, nên nếu bấm cùng
+     lúc thì việc sau chờ việc trước đóng Chrome (vài chục giây) rồi tự chạy, log ghi "Chrome Douyin đang bận".
 2. **Tiến trình** (tên cũ: Hàng làm)
    - Mặc định: dịch xong, mỗi video dừng ở trạng thái "Chờ bác xem & duyệt".
      - Bấm **Duyệt sub** để mở bảng sửa, có video gốc bên cạnh để đối chiếu, rồi bấm **Lồng tiếng & xuất**.
@@ -50,6 +52,7 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
 | Vbee hết lượt ký tự; giọng miễn phí thỉnh thoảng không trả tiếng | Lỗi phía dịch vụ | Tự chuyển giọng; câu lỗi thì giữ phụ đề, không hỏng cả video |
 | Chữ "Gốc: ..." lọt ra phía trên các thẻ kết quả | Mô tả gốc có dấu xuống dòng làm vỡ khung HTML | Bỏ dấu xuống dòng trong phần mô tả hiện khi đưa chuột lên thẻ |
 | Đánh dấu đã làm xong các thẻ lệch hàng, lộn xộn | Mỗi cột xếp thẻ riêng, thẻ có nút đánh dấu cao hơn thẻ không có | Mỗi hàng 6 thẻ dựng chung một lần; thẻ nào cũng có đủ 3 hàng nút |
+| Đang làm video (dán link + "Lấy xong làm luôn") thì nút Tìm bị khóa | Việc lấy link làm luôn video trong cùng một việc, và nút Tìm bị khóa khi có bất kỳ việc Douyin nào chạy | Lấy link xong thì giao video cho việc Làm video riêng rồi kết thúc; nút Tìm chỉ khóa khi đang tìm; Chrome Douyin dùng chung theo lượt (khóa `data/reup/douyin.khoa`) |
 | Đang làm 3 video thì không chọn thêm được | Nút bị khóa khi máy đang chạy | Video chọn thêm được xếp hàng, máy làm tiếp sau video đang chạy |
 | Nghe tiếng trên video tiếng Việt bị treo vài phút | Ép ngôn ngữ là tiếng Trung | Để bộ nghe tự nhận ngôn ngữ (khoảng 5 giây) |
 
