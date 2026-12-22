@@ -53,6 +53,7 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
 | Chữ "Gốc: ..." lọt ra phía trên các thẻ kết quả | Mô tả gốc có dấu xuống dòng làm vỡ khung HTML | Bỏ dấu xuống dòng trong phần mô tả hiện khi đưa chuột lên thẻ |
 | Đánh dấu đã làm xong các thẻ lệch hàng, lộn xộn | Mỗi cột xếp thẻ riêng, thẻ có nút đánh dấu cao hơn thẻ không có | Mỗi hàng 6 thẻ dựng chung một lần; thẻ nào cũng có đủ 3 hàng nút |
 | Đang làm video (dán link + "Lấy xong làm luôn") thì nút Tìm bị khóa | Việc lấy link làm luôn video trong cùng một việc, và nút Tìm bị khóa khi có bất kỳ việc Douyin nào chạy | Lấy link xong thì giao video cho việc Làm video riêng rồi kết thúc; nút Tìm chỉ khóa khi đang tìm; Chrome Douyin dùng chung theo lượt (khóa `data/reup/douyin.khoa`) |
+| Video lấy từ link bị treo ở bước "Tải video" (file 0 byte suốt 6 phút, 22/12) | Một link tải của Douyin đứng im và lệnh tải không tự bỏ cuộc dù đã đặt giới hạn chờ | Canh giờ cứng: quá 20 giây không nhận thêm dữ liệu thì bỏ, thử link khác (tối đa 12 link); bỏ link "dash" (hình và tiếng tách riêng, tải về sẽ mất tiếng) |
 | Đang làm 3 video thì không chọn thêm được | Nút bị khóa khi máy đang chạy | Video chọn thêm được xếp hàng, máy làm tiếp sau video đang chạy |
 | Nghe tiếng trên video tiếng Việt bị treo vài phút | Ép ngôn ngữ là tiếng Trung | Để bộ nghe tự nhận ngôn ngữ (khoảng 5 giây) |
 

@@ -308,9 +308,42 @@ def lay_link(links: list, log=print) -> list:
     return out
 
 
+def _tai_1(u: str, tmp: Path, hd: dict, im_lang=20, toi_da=300) -> bool:
+    """Tải 1 link vào tmp, có canh giờ cứng: quá im_lang giây không nhận thêm dữ liệu (hoặc quá toi_da giây) thì bỏ.
+    (requests có lúc treo hẳn dù đã đặt timeout, thấy 22/12/2026: file 0 byte suốt 6 phút.)"""
+    import threading
+    import requests
+    tt = {"n": 0, "ok": False, "luc": time.time(), "dung": False}
+
+    def chay():
+        try:
+            with requests.get(u, headers=hd, stream=True, timeout=(10, 15)) as r:
+                if r.status_code != 200 or "video" not in r.headers.get("content-type", "video"):
+                    return
+                with open(tmp, "wb") as f:
+                    for ch in r.iter_content(1 << 16):
+                        if tt["dung"]:
+                            return
+                        f.write(ch)
+                        tt["n"] += len(ch)
+                        tt["luc"] = time.time()
+                tt["ok"] = True
+        except Exception:
+            pass
+
+    th = threading.Thread(target=chay, daemon=True)
+    t0 = time.time()
+    th.start()
+    while th.is_alive():
+        th.join(1)
+        if time.time() - tt["luc"] > im_lang or time.time() - t0 > toi_da:
+            tt["dung"] = True  # bỏ luồng treo, thử link khác
+            return False
+    return tt["ok"] and tmp.exists() and tmp.stat().st_size > 100_000
+
+
 def tai(item: dict, out: Path, log=print) -> Path:
     """Tải video về out (mp4). Thử lần lượt các link; link hết hạn thì mở lại trang video lấy link mới."""
-    import requests
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists() and out.stat().st_size > 100_000:
@@ -318,26 +351,28 @@ def tai(item: dict, out: Path, log=print) -> Path:
     hd = {**UA_REFERER, "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                                       "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"}
     for lan in range(2):
-        for u in item.get("tai") or []:
-            try:
-                with requests.get(u, headers=hd, stream=True, timeout=60) as r:
-                    if r.status_code != 200 or "video" not in r.headers.get("content-type", "video"):
-                        continue
-                    tmp = out.with_suffix(".part")
-                    with open(tmp, "wb") as f:
-                        for ch in r.iter_content(1 << 16):
-                            f.write(ch)
-                    if tmp.stat().st_size > 100_000:
-                        tmp.replace(out)
-                        return out
-            except Exception:
-                continue
+        # bỏ link dash (hình và tiếng tách riêng, tải về sẽ mất tiếng), thử tối đa 12 link
+        ds = [u for u in item.get("tai") or [] if "/dash/" not in u][:12]
+        for i, u in enumerate(ds):
+            tmp = out.with_name(f"{out.stem}_{lan}_{i}.part")
+            if _tai_1(u, tmp, hd):
+                tmp.replace(out)
+                for f in out.parent.glob(f"{out.stem}_*.part"):
+                    f.unlink(missing_ok=True)
+                return out
+            if i == 0:
+                log("   link tải đầu không chạy, thử link khác...")
         if lan == 0:
             log("   link tải hết hạn, mở lại trang video lấy link mới...")
             moi = lay_link([item["url"]], log=lambda m: None)
             if not moi:
                 break
             item["tai"] = moi[0]["tai"]
+    for f in out.parent.glob(f"{out.stem}_*.part"):
+        try:
+            f.unlink()
+        except Exception:
+            pass
     raise RuntimeError("Không tải được video Douyin (link hết hạn hoặc bị chặn).")
 
 
