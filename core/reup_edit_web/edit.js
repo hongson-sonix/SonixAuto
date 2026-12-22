@@ -539,7 +539,17 @@ $("#ten").oninput = e => { if (e.target.value.trim()) { A.ten = e.target.value.t
 $("#b_ve").onclick = () => { choApp("Đang lưu..."); goiApp("dong"); };
 $("#chon_file").onchange = e => { nhapFile(e.target.files); e.target.value = ""; };
 addEventListener("dragover", e => e.preventDefault()); addEventListener("drop", e => { e.preventDefault(); if (D && e.dataTransfer.files.length) nhapFile(e.dataTransfer.files); });
-$("#b_xuat").onclick = () => { choApp("Đang đưa video vào hàng xuất..."); goiApp("xuat"); };
+/* Hộp xuất: chọn thư mục + độ nét, app nhớ cho lần sau. */
+let netX = "1080";
+function veNet() { $("#x_net").replaceChildren(...(A.do_net_ds || []).map(([k, x]) => el("button", {textContent: x, className: k === netX ? "on" : "", onclick: () => { netX = k; veNet(); }}))); }
+function kiemXuat() { const kh = $("#x_noi").value === "__khac"; $("#x_khac_d").style.display = kh ? "flex" : "none"; $("#x_xuat").disabled = kh && !/^([a-z]:[\\/]|[\\/])/i.test($("#x_khac").value.trim().replace(/^"/, "")); }
+$("#b_xuat").onclick = () => {
+  if (dangChay) dung(); const ds = A.noi_ds || [], co = ds.some(x => x[0] === A.noi); netX = A.do_net || "1080"; veNet();
+  $("#x_noi").replaceChildren(...ds.map(([k, x]) => el("option", {value: k, textContent: x})), el("option", {value: "__khac", textContent: "Thư mục khác..."}));
+  $("#x_noi").value = co ? A.noi : "__khac"; $("#x_khac").value = co ? "" : A.noi; kiemXuat(); $("#hopx").style.display = "flex";
+};
+$("#x_noi").onchange = kiemXuat; $("#x_khac").oninput = kiemXuat; $("#x_huy").onclick = () => { $("#hopx").style.display = "none"; };
+$("#x_xuat").onclick = () => { const n = $("#x_noi").value; $("#hopx").style.display = "none"; choApp("Đang đưa video vào hàng xuất..."); goiApp("xuat", {noi: n === "__khac" ? $("#x_khac").value.trim() : n, do_net: netX}); };
 /* Bấm vào timeline / khung xem thì thôi gõ chữ, để phím tắt ăn ngay. */
 ["#tl", "#khung"].forEach(q => $(q).addEventListener("pointerdown", () => { const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) a.blur(); }, true));
 addEventListener("keydown", e => {

@@ -343,6 +343,44 @@ def _khuon_video(S, v, o):
         st.rerun()
 
 
+def _luu_noi(S):
+    ss = st.session_state
+    x = ss["ru_noi"]
+    ss["ru_noi_khac_mo"] = x == "__khac"
+    if x != "__khac":
+        S["reup_thu_muc"] = x
+        save_settings(S)
+
+
+def _luu_noi_khac(S):
+    x = st.session_state["ru_noi_khac"].strip().strip('"')
+    if x and Path(x).is_absolute():
+        S["reup_thu_muc"] = x
+        save_settings(S)
+    elif x:
+        st.toast("Ghi đủ đường dẫn, ví dụ D:\\\\Video reup")
+
+
+def _chon_xuat(S):
+    """Bước xuất: chọn thư mục đầu ra và độ nét. Chọn 1 lần, app nhớ cho mọi video sau (màn hình edit dùng chung)."""
+    ss = st.session_state
+    noi = reup.ds_noi_luu(S)
+    dang = (S.get("reup_thu_muc") or "").strip()
+    khac = dang not in noi or ss.get("ru_noi_khac_mo", False)
+    ss["ru_noi"] = "__khac" if khac else dang
+    ss["ru_do_net"] = reup.do_net(S)
+    c = st.columns([3, 3, 3], vertical_alignment="bottom")
+    c[0].selectbox("Xuất ra thư mục", [*noi, "__khac"], key="ru_noi", on_change=_luu_noi, args=(S,),
+                   format_func=lambda x: noi.get(x, "Thư mục khác..."),
+                   help="Chọn kênh nào thì video xong nằm trong thư mục CHƯA UP của kênh đó.")
+    c[1].segmented_control("Độ nét video", list(reup.DO_NET), key="ru_do_net", format_func=lambda x: reup.DO_NET[x][0],
+                           on_change=lambda: (S.update(reup_do_net=ss["ru_do_net"] or "1080"), save_settings(S)),
+                           help="2K, 4K xuất lâu hơn và file nặng hơn. Hình gốc Douyin thường chỉ 1080p.")
+    if khac:
+        c[2].text_input("Đường dẫn thư mục", dang if dang not in noi else "", key="ru_noi_khac",
+                        placeholder=r"D:\Video reup", on_change=_luu_noi_khac, args=(S,))
+
+
 def _hang_lam(S):
     _job_box(J_LAM, "Làm video Reup")
     _che_do_duyet(S)
@@ -360,6 +398,7 @@ def _hang_lam(S):
                 v["trang_thai"] = "sua"
     cho = [v["id"] for v in ds if v.get("trang_thai") in ("cho", "loi")]
     sua = [v["id"] for v in ds if v.get("trang_thai") == "sua"]
+    _chon_xuat(S)
     c = st.columns([2, 2, 3])
     if c[0].button(f"Làm {len(cho)} video đang chờ", type="primary" if cho else "secondary", disabled=not cho,
                    width="stretch",
@@ -514,9 +553,9 @@ def _video_xong(S):
     ds = [v for v in reup.ds_viec() if v.get("trang_thai") == "xong" and v.get("ra")]
     ds.sort(key=lambda v: -v.get("xong_luc", 0))
     noi = reup.thu_muc_luu(S)
-    chua = [v for v in ds if not (v.get("da_tai") and Path(v["da_tai"]).exists()) and Path(v["ra"]).exists()]
-    c = st.columns([3, 2, 2, 2], vertical_alignment="center")
-    c[0].caption(f"{len(ds)} video đã xong · tải về: **{noi}**")
+    chua = [v for v in ds if not reup.da_luu(v) and Path(v["ra"]).exists()]
+    c = st.columns([5, 2, 2], vertical_alignment="center")
+    c[0].caption(f"{len(ds)} video đã xong · thư mục xuất: **{noi}** (đổi ở tab Tiến trình, hoặc lúc bấm Xuất video)")
     if c[1].button(f"Tải hết về ({len(chua)})", type="primary", icon=":material/download:", width="stretch",
                    disabled=not chua, key="ru_tai_het"):
         loi = 0
@@ -530,12 +569,6 @@ def _video_xong(S):
     if c[2].button("Mở thư mục", icon=":material/folder_open:", width="stretch", key="ru_mo"):
         noi.mkdir(parents=True, exist_ok=True)
         _mo(noi)
-    with c[3]:
-        if _cong_tac("Xong tự tải về", bool(reup.cai(S, "reup_tu_luu")), "ru_tl",
-                     help=f"Video làm xong tự chép vào {noi}."):
-            S["reup_tu_luu"] = not bool(reup.cai(S, "reup_tu_luu"))
-            save_settings(S)
-            st.rerun()
     _KIEU = {"tu_dat": "Tên app tự đặt", "so": "Số thứ tự (1, 2, 3...)"}
     kieu = st.segmented_control("Đặt tên file tải về", list(_KIEU), format_func=_KIEU.get,
                                 default=reup.cai(S, "reup_ten_file"), key="ru_ten_file",
@@ -558,7 +591,7 @@ def _video_xong(S):
                 st.video(v["ra"])
             else:
                 st.caption("(file đã bị xóa / di chuyển)")
-            da = v.get("da_tai") and Path(v["da_tai"]).exists()
+            da = reup.da_luu(v)
             st.markdown(f'<div class="ru-t">{html.escape(v.get("ten", "")[:70])}</div>'
                         f'<div class="ru-l">{datetime.fromtimestamp(v.get("xong_luc", 0)):%H:%M %d/%m}'
                         f'{" · ✓ đã tải" if da else ""}</div>', unsafe_allow_html=True)

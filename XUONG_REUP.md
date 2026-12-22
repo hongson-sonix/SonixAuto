@@ -37,7 +37,7 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
 4. **Video xong**
    - Mỗi hàng có 6 video. Mỗi video có nút **Tải xuống**; có nút **Tải hết về** để tải tất cả.
    - Video được chép vào `<thư mục gốc>\REUP DOUYIN`; trên máy anh Sơn là `D:\SONIX_UP_VIDEO\REUP DOUYIN`.
-   - Nút **Xong tự tải về: ĐANG BẬT / ĐANG TẮT** (mặc định bật): video làm xong tự chép vào thư mục đó.
+   - Video làm xong luôn tự chép vào thư mục xuất đã chọn (xem Bước xuất).
 
 5. **Edit video** (nút ở Tiến trình và Video xong)
    - Timeline (dòng thời gian): kéo khối để dời, kéo mép để dài / ngắn, **S** cắt, **Delete** xóa, Ctrl+Z lùi.
@@ -73,6 +73,11 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
    - Nhập file ngay trong màn hình edit: gửi từng khúc 6 MB (việc `nhap`), app nhận xong mới gửi khúc sau.
    - Dự án lưu trong `viec.json` (khóa `edit`). Màn hình edit và lúc xuất dùng chung bộ vẽ `ve.js`.
    - "Làm lại từ đầu" trong Duyệt sub sẽ xóa cả bản edit.
+
+**Bước xuất:** chọn thư mục đầu ra (`reup_thu_muc`) và độ nét 1080p / 2K / 4K (`reup_do_net`, tính theo cạnh ngắn) ở tab Tiến
+trình hoặc trong hộp hiện ra khi bấm Xuất video ở màn hình edit; chọn 1 lần app nhớ. Thư mục: REUP DOUYIN (mặc định), CHƯA UP
+của kênh TikTok, YouTube, Shopee, Facebook, hoặc thư mục tự ghi. Video xong luôn được chép vào đó, bản gốc vẫn giữ ở
+`data/reup/ket_qua`. Đã chép rồi (kể cả đã đăng, file sang ĐÃ UP) thì không chép lại (`reup.da_luu`).
 
 ## Lỗi đã gặp và cách sửa
 

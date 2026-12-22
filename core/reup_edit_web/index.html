@@ -29,6 +29,12 @@
   <div id="hop"><div><h3>Lưu cài đặt sẵn</h3><p class="ghi">Lưu kiểu phụ đề, chữ, nhân vật, nhạc, âm lượng của video này. Video khác chỉ cần chọn tên này ở tab Tiến trình.</p>
     <input id="hop_ten" type="text" maxlength="60" placeholder="Đặt tên dễ nhớ, vd: Cà phê - nhạc vui"><div id="hop_cu"></div>
     <div class="d"><i class="dan"></i><button id="hop_huy">Hủy</button><button id="hop_luu" class="chinh">Lưu</button></div></div></div>
+  <div id="hopx"><div><h3>Xuất video</h3>
+    <div class="d"><label>Xuất ra thư mục</label><select id="x_noi"></select></div>
+    <div class="d" id="x_khac_d"><label>Đường dẫn</label><input id="x_khac" type="text" placeholder="D:\Video reup"></div>
+    <div class="d"><label>Độ nét</label><div class="nhom" id="x_net"></div></div>
+    <p class="ghi">App nhớ lựa chọn này cho các video sau. 2K, 4K xuất lâu hơn và file nặng hơn; hình gốc Douyin thường chỉ 1080p.</p>
+    <div class="d"><i class="dan"></i><button id="x_huy">Hủy</button><button id="x_xuat" class="chinh">Xuất video</button></div></div></div>
   <div id="che"><div><span class="quay"></span><p id="che_chu"></p></div></div>
 </div>
 <video id="v" muted playsinline preload="auto" hidden></video><audio id="tieng_goc" preload="auto"></audio>

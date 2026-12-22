@@ -44,7 +44,7 @@ MAC_DINH = {
     "reup_xung_ho": "em - bác",
     "reup_dung_sua": True,       # dịch xong dừng lại cho bác duyệt sub rồi mới lồng tiếng
     "reup_khuon": "",            # cài đặt sẵn (edit) dùng chung cho mọi video ("" = mặc định)
-    "reup_tu_luu": True,         # video xong tự chép vào <thư mục gốc>\REUP DOUYIN
+    "reup_do_net": "1080",       # độ nét video xuất: 1080 | 1440 (2K) | 2160 (4K), tính theo cạnh ngắn
     "reup_ten_file": "tu_dat",   # tên file tải về: "tu_dat" = ngày_tên video (app tự đặt), "so" = 1, 2, 3...
 }
 
@@ -55,9 +55,57 @@ def cai(S: dict, k: str):
 
 
 def thu_muc_luu(S: dict) -> Path:
-    """Thư mục lưu video reup: <thư mục gốc Sonix Up Video>/REUP DOUYIN (vd D:/SONIX_UP_VIDEO/REUP DOUYIN)."""
+    """Thư mục lưu video reup: thư mục bác chọn ở tab Video xong, chưa chọn thì <thư mục gốc>/REUP DOUYIN."""
     from core.channels import default_root
+    if (S.get("reup_thu_muc") or "").strip():
+        return Path(S["reup_thu_muc"].strip().strip('"'))
     return Path(S.get("root_folder") or default_root()) / "REUP DOUYIN"
+
+
+DO_NET = {"1080": ("1080p", 1080), "1440": ("2K", 1440), "2160": ("4K", 2160)}
+
+
+def do_net(S: dict) -> str:
+    x = str(cai(S, "reup_do_net"))
+    return x if x in DO_NET else "1080"
+
+
+def co_xuat(S: dict, w: int, h: int) -> tuple:
+    """Cỡ khung hình xuất: cạnh ngắn theo độ nét đã chọn, giữ đúng tỉ lệ video gốc."""
+    k = DO_NET[do_net(S)][1] / min(w, h)
+    return round(w * k / 2) * 2, round(h * k / 2) * 2
+
+
+def ds_noi_luu(S: dict) -> dict:
+    """{đường dẫn: tên hiện ra} các nơi chọn được để xuất video: REUP DOUYIN và CHƯA UP của mọi kênh app đang có."""
+    from core import channels, thu_muc, vq
+    ra = {"": "REUP DOUYIN (dùng cho Kho video)"}
+    root = S.get("root_folder") or channels.default_root()
+    for c in S.get("channels") or []:
+        ra[str(channels.channel_dir(root, c["name"]) / channels.FOLDER_TODO)] = f"TikTok · {c['name']}"
+    for a in S.get("vq_acc") or []:
+        ra[str(vq.folder(S, a))] = f"{vq.PF[a['pf']]['ten']} · {a['name']}"
+    try:
+        for n in thu_muc.ten_facebook(S):
+            b = thu_muc.fb_dir(S, n)
+            if b is not None:
+                ra[str(b / channels.FOLDER_TODO)] = f"Facebook · {n}"
+    except Exception:
+        pass
+    return ra
+
+
+def da_luu(v: dict) -> bool:
+    """Bản xuất hiện tại đã được chép đi chưa. Chép vào CHƯA UP rồi đăng xong thì file bị chuyển chỗ: vẫn tính là đã chép,
+    khỏi chép lại rồi đăng trùng. Xuất lại bản mới thì tính là chưa."""
+    if not v.get("da_tai"):
+        return False
+    if v.get("da_tai_mt") is None:
+        return Path(v["da_tai"]).exists()
+    try:
+        return abs(Path(v["ra"]).stat().st_mtime - v["da_tai_mt"]) < 2
+    except OSError:
+        return True
 
 
 def luu_ve(v: dict, S: dict) -> Path:
@@ -77,9 +125,9 @@ def luu_ve(v: dict, S: dict) -> Path:
     if not dst.exists() or dst.stat().st_size != src.stat().st_size:
         shutil.copy2(src, dst)
     vv = doc_viec(v["id"]) or v
-    vv["da_tai"] = str(dst)
+    vv["da_tai"] = v["da_tai"] = str(dst)
+    vv["da_tai_mt"] = v["da_tai_mt"] = src.stat().st_mtime
     ghi_viec(vv)
-    v["da_tai"] = str(dst)
     return dst
 
 
@@ -675,13 +723,13 @@ def xuat(viec: dict, thu_muc: Path, S: dict, log=print) -> Path:
     goc = thu_muc / "goc.mp4"
     info = probe(str(goc))
     W, H = int(info.get("width") or 720), int(info.get("height") or 1280)
-    W2, H2 = W - W % 2, H - H % 2
+    W2, H2 = co_xuat(S, W, H)
     vung = viec.get("vung") or []
     che = cai(S, "reup_che")
     ass = thu_muc / "phu_de.ass"
     tao_ass(viec["cau"], ass, S, W2, H2, vung)
 
-    f = [f"[0:v]scale={W2}:{H2},setsar=1[v0]"]
+    f = [f"[0:v]scale={W2}:{H2}:flags=lanczos,setsar=1[v0]"]
     cur = "v0"
     if che != "khong":
         for i, (x, y, w, h) in enumerate(vung):
@@ -692,8 +740,8 @@ def xuat(viec: dict, thu_muc: Path, S: dict, log=print) -> Path:
                 mau = cai(S, "reup_mau_dai").lstrip("#")
                 f.append(f"[{cur}]drawbox=x={X}:y={Y}:w={ww}:h={hh}:color=0x{mau}@1:t=fill[c{i}]")
             else:
-                r = max(1, min(24, min(ww, hh) // 2 - 1))  # bán kính mờ (giới hạn theo cỡ vùng)
-                rc = max(1, min(12, min(ww, hh) // 4 - 1))
+                r = max(1, min(round(24 * min(W2, H2) / 1080), min(ww, hh) // 2 - 1))  # bán kính mờ (giới hạn theo cỡ vùng)
+                rc = max(1, min(round(12 * min(W2, H2) / 1080), min(ww, hh) // 4 - 1))
                 f.append(f"[{cur}]split[a{i}][b{i}];[b{i}]crop={ww}:{hh}:{X}:{Y},"
                          f"boxblur=luma_radius={r}:luma_power=3:chroma_radius={rc}:chroma_power=3[m{i}];"
                          f"[a{i}][m{i}]overlay={X}:{Y}[c{i}]")
@@ -727,8 +775,8 @@ def xuat(viec: dict, thu_muc: Path, S: dict, log=print) -> Path:
             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart"]
     if dur_lt > (info.get("duration") or 0) + 0.3:  # giọng Việt dài hơn video: giữ khung cuối cho đọc hết
         args[args.index("-filter_complex") + 1] = ";".join(f).replace(
-            f"[0:v]scale={W2}:{H2},setsar=1[v0]",
-            f"[0:v]scale={W2}:{H2},setsar=1,tpad=stop_mode=clone:stop_duration={dur_lt - info['duration']:.2f}[v0]")
+            f"[0:v]scale={W2}:{H2}:flags=lanczos,setsar=1[v0]",
+            f"[0:v]scale={W2}:{H2}:flags=lanczos,setsar=1,tpad=stop_mode=clone:stop_duration={dur_lt - info['duration']:.2f}[v0]")
         args += ["-t", f"{dur_lt:.2f}"]
     else:
         args += ["-t", f"{info.get('duration') or dur_lt:.2f}"]
@@ -844,6 +892,8 @@ def lam(vid: str, S: dict, log=print, tu_buoc: str = "") -> dict:
                 log("Dịch xong: chờ bác xem & duyệt bản dịch (tab Tiến trình).")
                 return v
         from core import reup_edit
+        from core.config import load_settings
+        S = {**S, "reup_do_net": do_net(load_settings())}  # đọc lại: bác đổi độ nét lúc máy đang làm video khác vẫn ăn
         reup_edit.ve_mac_dinh(v, S)
         khuon = None if v.get("edit") else reup_edit.khuon_cua(v, S)
         if khuon or not v.get("edit") and cai(S, "reup_khop"):
@@ -876,11 +926,10 @@ def lam(vid: str, S: dict, log=print, tu_buoc: str = "") -> dict:
         v["ra"], v["trang_thai"], v["xong_luc"] = str(out), "xong", time.time()
         ghi_viec(v)
         log(f"XONG: {out}")
-        if cai(S, "reup_tu_luu"):
-            try:
-                log(f"   Đã lưu vào {luu_ve(v, S)}")
-            except Exception as e:
-                log(f"   (Không chép được vào thư mục lưu: {str(e)[:150]})")
+        try:
+            log(f"   Đã lưu vào {luu_ve(v, load_settings())}")
+        except Exception as e:
+            log(f"   (Không chép được vào thư mục xuất: {str(e)[:150]})")
     except BaseException as e:
         v["trang_thai"], v["loi"] = "loi", str(e)[:400] or "Đã hủy giữa chừng"
         ghi_viec(v)

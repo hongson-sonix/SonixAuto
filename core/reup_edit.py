@@ -870,7 +870,7 @@ def xuat(viec: dict, thu_muc: Path, S: dict, log=print) -> Path:
     td = Path(thu_muc)
     goc = td / "goc.mp4"
     info = probe(str(goc))
-    W, H = info["width"] - info["width"] % 2, info["height"] - info["height"] % 2
+    W, H = reup.co_xuat(S, info["width"], info["height"])  # chữ, hình vẽ thẳng ở cỡ này nên 2K / 4K vẫn sắc nét
     dai = tong_dai(du)
     hinh = sum((x["e"] - x["s"]) / (x.get("toc") or 1) for x in du["doan"])
     co_tieng = "Audio:" in reup._run([_ffmpeg(), "-hide_banner", "-i", str(goc)]).stderr.decode("utf-8", "ignore")
@@ -883,13 +883,15 @@ def xuat(viec: dict, thu_muc: Path, S: dict, log=print) -> Path:
     n_vao = 2
     f = []
     ds = du["doan"]
-    f.append(f"[0:v]setsar=1,fps=30,scale={W}:{H},split={len(ds)}" + "".join(f"[g{i}]" for i in range(len(ds))))
+    f.append(f"[0:v]setsar=1,fps=30,split={len(ds)}" + "".join(f"[g{i}]" for i in range(len(ds))))
     for i, d in enumerate(ds):
         f.append(f"[g{i}]trim=start={d['s']}:end={d['e']},setpts=(PTS-STARTPTS)/{d.get('toc') or 1}[d{i}]")
     k = float(du.get("zoom") or 1)
     duoi = f"concat=n={len(ds)}:v=1:a=0,fps=30"
     if k > 1.001:
-        duoi += f",scale={int(W * k) // 2 * 2}:{int(H * k) // 2 * 2},crop={W}:{H}"
+        duoi += f",scale={int(W * k) // 2 * 2}:{int(H * k) // 2 * 2}:flags=lanczos,crop={W}:{H}"
+    else:
+        duoi += f",scale={W}:{H}:flags=lanczos"
     if du.get("lat"):
         duoi += ",hflip"
     if dai > hinh + 0.05:

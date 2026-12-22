@@ -96,7 +96,9 @@ def _khung(S, vid, giao):
         id=str(vid), ten=v.get("ten", ""), ban=ss["ru_e_ban"], du_an=v["edit"], goc_dai=v["edit"]["goc_dai"], kho=kho,
         khuon=reup_edit.ds_khuon(), nhac_may=ss["ru_e_nhac"], nhan=ss.get("ru_e_nhan"), bao=ss.pop("ru_e_bao", ""),
         ds_giong=_ds_giong(S), giong_chung=reup_edit.giong_chung(S), khop=reup_edit.bat_khop(v["edit"], S), nghe=ss.get("ru_e_nghe"),
-        bo_cuc=S.get("reup_edit_bo_cuc") or {}, key=f"ru_tr_{vid}", default=None,
+        bo_cuc=S.get("reup_edit_bo_cuc") or {}, noi_ds=list(reup.ds_noi_luu(S).items()),
+        noi=(S.get("reup_thu_muc") or "").strip(), do_net=reup.do_net(S),
+        do_net_ds=[[k, x[0]] for k, x in reup.DO_NET.items()], key=f"ru_tr_{vid}", default=None,
         url={"proxy": _url(td / "proxy.mp4"), "strip": _url(td / "strip.jpg"), "strip_n": cb["strip_n"],
              "giong": {f.name: _url(f) for f in sorted((td / "giong_edit").glob("*.mp3"))},
              "kho": {t: _url(reup_edit.KHO / t) for x in kho for t in (x["tep"], x.get("tach")) if t}})
@@ -120,6 +122,9 @@ def _khung(S, vid, giao):
         ss["ru_e_nhan"] = _nhap(gia)
         st.rerun(scope="fragment")
     if viec == "xuat":
+        S["reup_thu_muc"], S["reup_do_net"] = str(gia.get("noi") or "").strip().strip('"'), str(gia.get("do_net") or "1080")
+        save_settings(S)
+        st.session_state.pop("ru_noi_khac_mo", None)
         giao([str(vid)], "long_tieng")
         ss["ru_e_xuat"] = True
         _ra_app()

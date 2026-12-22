@@ -60,9 +60,9 @@ footer{grid-area:duoi;min-width:0;background:var(--n1);display:flex;flex-directi
 .quay{display:inline-block;width:34px;height:34px;border:4px solid var(--v);border-top-color:var(--x);border-radius:50%;animation:q 1s linear infinite}@keyframes q{to{transform:rotate(1turn)}}
 ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:var(--v);border-radius:9px}
 @media (max-width:1150px){#tl_cc button{padding:4px 6px}#b_nhan,#b_len,#b_xuong{font-size:12px}}
-#hop{position:absolute;inset:0;background:rgba(10,10,12,.75);display:none;align-items:center;justify-content:center;z-index:15}
-#hop>div{width:430px;background:var(--n1);border:1px solid var(--v);border-radius:14px;padding:18px}#hop h3{margin:0 0 4px;font-size:16px}
-#hop input{width:100%;background:var(--n0);border:1px solid var(--v);border-radius:8px;padding:9px 10px;user-select:text}
+#hop,#hopx{position:absolute;inset:0;background:rgba(10,10,12,.75);display:none;align-items:center;justify-content:center;z-index:15}
+#hop>div,#hopx>div{width:430px;background:var(--n1);border:1px solid var(--v);border-radius:14px;padding:18px}#hop h3,#hopx h3{margin:0 0 4px;font-size:16px}
+#hop input,#hopx input{width:100%;background:var(--n0);border:1px solid var(--v);border-radius:8px;padding:9px 10px;user-select:text}
 #hop_cu{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;align-items:center;color:var(--m);font-size:12px}
 .nh{display:flex;gap:6px;align-items:center;padding:6px;border:1px solid var(--v);border-radius:9px;margin-bottom:6px;background:var(--n2)}
 .nh.on{border-color:var(--x);background:#17302e}.nh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.nh button{padding:4px 9px}
@@ -74,3 +74,5 @@ select option,select optgroup{background:var(--n1);color:var(--c)}
 #k1,#k2{width:12px;cursor:col-resize}#k1{grid-area:trai;justify-self:end;margin-right:-8px}#k2{grid-area:giua;justify-self:start;margin-left:-8px}#k1::after,#k2::after{left:4px;width:4px;top:calc(50% - 30px);height:60px}
 #k3{grid-area:duoi;align-self:start;height:12px;margin-top:-8px;cursor:row-resize}#k3::after{top:4px;height:4px;left:calc(50% - 30px);width:60px}
 #trai{container-type:inline-size}@container(max-width:290px){#tabs button{font-size:0;padding:9px 1px 11px}}
+#hopx>div{width:470px}#hopx select{flex:1;min-width:0}#hopx .d{margin:12px 0}
+#x_net button{padding:9px 20px;font-size:14px;font-weight:700}#hopx label{white-space:nowrap;width:112px;flex:none}
