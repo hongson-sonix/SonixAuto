@@ -603,6 +603,8 @@ def giong_chung(S: dict) -> dict:
     e = S.get("edit_voice_engine") or "vbee"
     e = e if e in KHOA_GIONG else "vbee"
     ma, toc = (S.get(k) for k in KHOA_GIONG[e])
+    if e == "omnivoice":
+        ma = str(giong_cua_toi.thu_muc_giong(S))
     return {"eng": e, "ma": ma or {"vbee": vbee.DEFAULT_VOICE, "mien_phi": "vi-VN-HoaiMyNeural"}.get(e, ""),
             "toc": float(toc or {"vbee": vbee.DEFAULT_SPEED, "mien_phi": 1.2,
                                  "omnivoice": giong_cua_toi.TOC_DO_MAC_DINH}.get(e, 1.0))}
@@ -631,9 +633,9 @@ def ds_giong(S: dict) -> list:
                    for k, x in elevenlabs.danh_sach_giong(elevenlabs.key(S)).items()]
         except Exception:
             pass
-    if not giong_cua_toi.kiem_tra(S):
-        ra.append({"nhom": "Giọng của tôi", "eng": "omnivoice", "ma": S.get("omni_giong") or "",
-                   "ten": giong_cua_toi.thu_muc_giong(S).name})
+    cua_toi = giong_cua_toi.ds_giong_da_train(S)
+    if cua_toi:  # máy nào đã train giọng thì tự hiện, đứng đầu danh sách
+        ra = [{"nhom": "Giọng của tôi (OmniVoice)", "eng": "omnivoice", "ma": str(g), "ten": g.name} for g in cua_toi] + ra
     else:  # vẫn hiện ra cho biết, không chọn được
         ra.append({"nhom": "Giọng của tôi (OmniVoice)", "eng": "omnivoice", "ma": "-", "khoa": True,
                    "ten": "Máy này chưa cài OmniVoice / chưa có file giọng"})

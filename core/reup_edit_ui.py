@@ -32,6 +32,8 @@ def _ds_giong_nho(khoa, _S):
 def _ds_giong(S):
     khoa = [str(S.get(k)) for k in ("vbee_app_id", "eleven_key", "vbee_voices_extra", "omni_giong", "edit_voice_engine",
                                     "vbee_voice", "eleven_voice", "free_voice")]
+    from core import giong_cua_toi
+    khoa += [str(g) for g in giong_cua_toi.ds_giong_da_train(S)]  # vừa train xong giọng mới là hiện ngay
     return _ds_giong_nho(hash(tuple(khoa)), S)
 
 

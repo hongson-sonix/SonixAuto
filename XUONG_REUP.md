@@ -31,6 +31,7 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
    - Tắt app giữa chừng: video đang làm trở về "Chờ làm".
 3. **Lồng tiếng và xuất**
    - Giọng dùng chung với Xưởng Dựng Phim: Vbee, ElevenLabs, Giọng của tôi (OmniVoice), Miễn phí.
+     Máy nào có giọng đã train (`<OmniVoice>\\<tên giọng>` có `lora` + `giong.pt`) thì tự hiện trong màn hình edit.
    - Giọng đang chọn lỗi thì video đó chuyển sang giọng miễn phí. Câu nào vẫn lỗi thì bỏ giọng câu đó nhưng giữ
      phụ đề.
 4. **Video xong**
