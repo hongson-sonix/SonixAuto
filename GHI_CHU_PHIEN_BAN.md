@@ -1,5 +1,15 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.16.0
+- **Edit video trong Xưởng Reup** (nút Edit video ở tab Tiến trình): màn hình kiểu CapCut có timeline (dòng thời gian), sửa phụ đề, thêm chữ tự do, ảnh, video người mẫu, nhạc, làm mờ. Ctrl + B cắt, Ctrl + C / X / V chép và dán (sang được video khác), Ctrl + Z lùi, Ctrl + lăn chuột giãn timeline. Các ô kéo chỉnh được kích cỡ.
+- **Hình chạy theo giọng đọc**: hình từng câu tự tua nhanh hoặc chậm cho vừa giọng, không còn đoạn có hình mà không có tiếng. Đổi tốc độ đọc hoặc xóa câu thì hình tự khớp lại. Tắt được ở từng video hoặc trong tab Giọng & phụ đề.
+- **Tách người khỏi nền**: AI tự xóa nền video người mẫu, không cần phông xanh (lần đầu tự tải mô hình 15 MB).
+- **Cài đặt sẵn**: edit 1 video mẫu, lưu lại, các video khác chỉ cần chọn tên là xuất cùng kiểu.
+- **Chọn giọng đọc ngay trong màn hình edit**, có nghe thử. Tạo giọng Vbee nhanh hơn (đọc nhiều câu cùng lúc). Máy nào có giọng OmniVoice đã train thì tự hiện trong danh sách.
+- **Tự tắt máy khi xong**: nút ở Trang chủ, cạnh Tự bật khi mở máy. Máy chỉ tắt khi hết việc và 5 phút không ai dùng, báo trước 2 phút.
+- Xưởng Reup: tìm video khác được trong lúc máy đang làm; bớt câu dịch lặp ý; tải video bị đứng thì tự đổi đường tải.
+- Mở lại app sau khi cập nhật thì giao diện cũ chạy ngầm tự được thay bằng bản mới.
+
 ## 2.15.4
 - Shopee: video nặng hơn 100 MB được tự nén bản nhẹ 1080p (giữ nguyên tiếng) trước khi tải lên. Video 180 MB độ phân giải 1440p làm Chrome sập giữa lúc tải lên Shopee. File gốc giữ nguyên.
 
