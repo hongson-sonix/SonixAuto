@@ -43,6 +43,8 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
      Lớp nằm trên trong timeline thì đè lên lớp dưới. Riêng hàng "Video gốc" luôn là nền dưới cùng.
    - Cắt bỏ một đoạn video: các phần sau tự dồn lên, câu phụ đề nằm trong đoạn đó bị xóa theo.
    - Kho ảnh / video nhân vật / nhạc ở `data/reup/kho`, dùng chung mọi video. Nhân vật nền xanh được tự xóa nền.
+   - Cắt, tách: Ctrl + B (hoặc S). Video nhân vật / nhạc: kéo mép trái là bỏ hẳn đoạn đầu của file (`s`), hết file thì
+     lặp lại từ `lap`, đoạn đã bỏ không hiện lại. Ô «Bỏ đầu (giây)» bỏ đoạn đầu mà vẫn hiện từ đầu video.
    - Kéo vạch giữa các ô (trái / giữa / xem video / timeline) để chỉnh cỡ, bấm đúp vạch để về như cũ. App nhớ cỡ cho
      mọi video (`reup_edit_bo_cuc`). Dưới khung xem có thanh thời lượng, kéo để tua.
    - Video nhân vật: bấm vào video, chọn **Tách người khỏi nền** (`core/tach_nguoi.py`, AI RobustVideoMatting chạy CPU

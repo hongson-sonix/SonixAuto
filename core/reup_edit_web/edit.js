@@ -85,6 +85,13 @@ function doiDoan(moi) {
 
 /* ---------- phát ---------- */
 const khoCua = m => (A.kho || []).find(x => x.tep === m.tep) || {};
+/* Video nhân vật / nhạc: s = bắt đầu lấy từ giây nào của file, lap = hết file thì lặp lại từ giây nào. Phải khớp _nguon() trong reup_edit.py. */
+const coNguon = m => m.loai === "vid" || m.loai === "nhac";
+function giayNguon(m, u) { const n = khoCua(m).dai || 1e9, s = m.s || 0, dau = n - s, lap = m.lap || 0; return u < dau ? s + u : lap + (u - dau) % Math.max(0.1, n - lap); }
+function boDau(m, dt, s0 = m.s || 0, lap0 = m.lap || 0) {  // dời điểm bắt đầu đi dt giây; phần bị bỏ không hiện lại khi lặp
+  if (!coNguon(m)) return; const n = khoCua(m).dai || 1e9, s = dt <= 0 ? Math.max(0, s0 + dt) : giayNguon({...m, s: s0, lap: lap0}, dt);
+  m.s = tron(s, 3); m.lap = dt > 0 && s0 + dt >= n || n - s < 5 ? Math.min(lap0, m.s) : m.s;
+}
 const tepVe = m => m.tach && khoCua(m).tach || m.tep;  // video đã tách người thì dùng bản nền trong suốt
 function pt(tep) {
   if (!phuongTien[tep]) {
@@ -106,7 +113,9 @@ function dongBo(cuong) {  // đưa hình và tiếng về đúng thời điểm 
   if (dangChay && g > 0 && !q.het) { goc.volume = Math.min(1, g); goc.playbackRate = toc; if (Math.abs(goc.currentTime - q.s) > 0.3 || cuong) goc.currentTime = q.s; if (goc.paused) goc.play().catch(() => 0); } else goc.pause();
   for (const m of D.muc) {
     if (m.loai === "vid") {
-      const e = pt(tepVe(m)); if (!e || !e.duration) continue; const trong = t >= m.bd && t < m.kt, s = (t - m.bd) % e.duration;
+      const tep = tepVe(m), e = pt(tep); if (!e || !e.duration) continue; const trong = t >= m.bd && t < m.kt, s = Math.min(giayNguon(m, t - m.bd), e.duration - 0.02);
+      if (!trong && D.muc.some(q => q !== m && q.loai === "vid" && dangHien(q) && tepVe(q) === tep)) continue;  // khúc khác của cùng file đang phát
+      if (trong && dangChay && e._m !== m.id) { e._m = m.id; e.currentTime = s; }
       if (trong && dangChay) { if (Math.abs(e.currentTime - s) > 0.4 && Math.abs(e.currentTime - s) < e.duration - 0.4 || cuong) e.currentTime = s; if (e.paused) e.play().catch(() => 0); }
       else { e.pause(); if (trong && Math.abs(e.currentTime - s) > 0.05) e.currentTime = s; }
     } else if (m.loai === "nhac" || m.loai === "sub" && m.tieng) {
@@ -114,8 +123,8 @@ function dongBo(cuong) {  // đưa hình và tiếng về đúng thời điểm 
       const a = am(m.id, u, nh), r = nh ? 1 : (m.toc || 1), het = nh ? m.kt : m.bd + (m.dai || 0) / r;
       if (dangChay && t >= m.bd && t < het) {
         a.volume = kep(nh ? (m.am == null ? 0.3 : m.am) : (D.am.giong == null ? 1 : D.am.giong), 0, 1); a.playbackRate = r;
-        const s = nh && a.duration ? (t - m.bd) % a.duration : (t - m.bd) * r;
-        if (a.paused || cuong) { if (Math.abs(a.currentTime - s) > 0.15) a.currentTime = s; a.play().catch(() => 0); } else if (Math.abs(a.currentTime - s) > 0.35 && !nh) a.currentTime = s;
+        const s = nh ? giayNguon(m, t - m.bd) : (t - m.bd) * r;
+        if (a.paused || cuong) { if (Math.abs(a.currentTime - s) > 0.15) a.currentTime = s; a.play().catch(() => 0); } else if (Math.abs(a.currentTime - s) > 0.35 && (!nh || Math.abs(a.currentTime - s) < (a.duration || 1e9) - 0.5)) a.currentTime = s;
       } else if (!a.paused) a.pause();
     }
   }
@@ -219,14 +228,22 @@ function donLop() { const co = new Set(D.muc.map(m => m.lop)); D.lop = D.lop.fil
 function xoa() {
   if (!chon) return;
   if (laDoan(chon)) { if (D.doan.length < 2) { baoNho("Video chỉ còn 1 đoạn. Cắt ra trước (nút ✂) rồi mới xóa bớt được."); return; } nho(); doiDoan(D.doan.filter(d => d.id !== chon)); }
-  else { nho(); D.muc = D.muc.filter(m => m.id !== chon); donLop(); }
+  else {
+    nho(); const x = tim(chon); D.muc = D.muc.filter(m => m.id !== chon);
+    if (coNguon(x)) {  // xóa 1 khúc đã tách: các khúc sau của cùng file dồn lên lấp chỗ trống, khúc cuối kéo dài cho đủ như cũ
+      let cuoi = x.kt, k, sau = null; const n = x.kt - x.bd, da = new Set();
+      while ((k = D.muc.find(m => !da.has(m) && m.tep === x.tep && m.lop === x.lop && Math.abs(m.bd - cuoi) < 0.05))) { da.add(k); cuoi = k.kt; k.bd = tron(k.bd - n); k.kt = tron(k.kt - n); sau = k; }
+      if (sau) sau.kt = cuoi;
+    }
+    donLop();
+  }
   chon = null; daDoi(); dongBo(true);
 }
 function cat() {
   const m = chon && !laDoan(chon) ? tim(chon) : null;
   if (m) {
     if (t <= m.bd + 0.1 || t >= m.kt - 0.1) { baoNho("Đưa vạch trắng vào giữa khối đang chọn rồi bấm Cắt."); return; }
-    nho(); const b = sao(m); b.id = id8(); b.bd = tron(t); b.ca_video = m.ca_video = false;
+    nho(); const b = sao(m); b.id = id8(); b.bd = tron(t); boDau(b, t - m.bd); b.ca_video = m.ca_video = false;
     if (m.loai === "sub") {  // chia chữ theo tỉ lệ thời gian, 2 nửa phải đọc lại giọng
       const tu = m.chu.split(/\s+/), n = kep(Math.round(tu.length * (t - m.bd) / (m.kt - m.bd)), 1, tu.length - 1);
       if (tu.length < 2) { lui.pop(); return; } m.chu = tu.slice(0, n).join(" "); b.chu = tu.slice(n).join(" "); m.doc_lai = true; b.tieng = ""; b.dai = 0;
@@ -282,7 +299,7 @@ function ngheThu(u) { if (ngheUrl === u) { nghe.pause(); ngheUrl = ""; } else { 
 function tatNghe() { nghe.pause(); ngheUrl = ""; }
 const nhacNen = () => D.muc.find(m => m.loai === "nhac" && m.ca_video);
 function chonNhac(k) {
-  tatNghe(); const cu = nhacNen(); if (cu) { nho(); cu.tep = k.tep; cu.ten = k.ten; chon = cu.id; daDoi(); dongBo(true); }
+  tatNghe(); const cu = nhacNen(); if (cu) { nho(); cu.tep = k.tep; cu.ten = k.ten; cu.s = cu.lap = 0; chon = cu.id; daDoi(); dongBo(true); }
   else them([{loai: "nhac", tep: k.tep, ten: k.ten, am: 0.25}], k.ten, true);
 }
 function veNhac(nd) {
@@ -375,7 +392,8 @@ function phanKieu(k) {
     D_("Bóng", nhom([["", "Không"], ["mem", "Mềm"], ["noi", "Nổi 3D"], ["neon", "Neon"]], k.bong, x => doi(k, "bong", x))), ...(k.bong === "noi" || k.bong === "neon" ? [D_("Màu bóng", mau(k, "bong_mau", "#000000"))] : [])];
 }
 const phanCD = k => [D_("Hiện ra", nhom(VAO, k.vao, x => { doi(k, "vao", x); })), D_("Lặp lại", nhom(LAP, k.lap_cd, x => doi(k, "lap_cd", x)))];
-const phanGio = m => [el("h4", {textContent: "THỜI GIAN"}), D_("Từ - đến", el("input", {type: "number", step: 0.1, min: 0, value: m.bd, onchange: e => { m.ca_video = false; doi(m, "bd", kep(+e.target.value, 0, m.kt - 0.2)); }}), el("input", {type: "number", step: 0.1, min: 0, value: m.kt, onchange: e => { m.ca_video = false; doi(m, "kt", kep(+e.target.value, m.bd + 0.2, tong())); }})),
+const phanGio = m => [el("h4", {textContent: "THỜI GIAN"}), D_("Từ - đến", el("input", {type: "number", step: 0.1, min: 0, value: m.bd, onchange: e => { m.ca_video = false; const x = kep(+e.target.value, 0, m.kt - 0.2), dt = x - m.bd; doi(m, "bd", x); boDau(m, dt); daDoi(); }}), el("input", {type: "number", step: 0.1, min: 0, value: m.kt, onchange: e => { m.ca_video = false; doi(m, "kt", kep(+e.target.value, m.bd + 0.2, tong())); }})),
+  ...(coNguon(m) ? [D_("Bỏ đầu (giây)", el("input", {type: "number", step: 0.1, min: 0, id: "o_bodau", value: m.s || 0, title: "Bỏ hẳn đoạn đầu của file này, vẫn giữ chỗ trên timeline", onchange: e => { const s = kep(+e.target.value || 0, 0, Math.max(0, (khoCua(m).dai || 1e9) - 0.5)); doi(m, "s", tron(s, 3)); m.lap = m.s; daDoi(); }})), el("p", {className: "ghi", textContent: "Bỏ khúc bị lỗi ở giữa: đưa vạch trắng tới đầu khúc lỗi bấm Ctrl + B, tới cuối khúc lỗi bấm Ctrl + B, rồi chọn khúc đó bấm Delete."})] : []),
   D_("", el("button", {className: m.ca_video ? "on" : "", textContent: "Hiện suốt video", onclick: () => { if (!m.ca_video) { nho(); gopNho = performance.now(); m.bd = 0; m.kt = tron(tong()); } doi(m, "ca_video", !m.ca_video); }}))];
 function vePhai() {
   const p = $("#pn"), m = chon && tim(chon);
@@ -393,7 +411,7 @@ function veChinh(p, m) {
   if (!m || m.loai === "sub") {
     p.append(el("h4", {textContent: "CẢ VIDEO"}), truot("Giọng đọc", D.am, "giong", 0, 1, 0.05, pc, 1), truot("Tiếng gốc", D.am, "goc", 0, 1, 0.05, pc, 0), truot("Phóng to", D, "zoom", 1, 1.5, 0.01, pc, 1), D_("Lật gương", el("button", {className: D.lat ? "on" : "", textContent: D.lat ? "Đang lật" : "Lật trái ↔ phải", onclick: () => doi(D, "lat", !D.lat)})),
       el("p", {className: "ghi", textContent: "Bấm vào chữ, nhân vật trên hình hoặc một khối dưới timeline để chỉnh riêng phần đó."}),
-      el("h4", {textContent: "PHÍM TẮT"}), el("p", {className: "ghi", innerHTML: "Ctrl + lăn chuột: giãn / thu timeline<br>Phím cách: phát / dừng<br>S: cắt tại vạch trắng<br>Delete: xóa<br>Ctrl+Z / Ctrl+Y: lùi / tới<br>← →: nhích từng khung (giữ Shift: 1 giây)"})); return;
+      el("h4", {textContent: "PHÍM TẮT"}), el("p", {className: "ghi", innerHTML: "Ctrl + lăn chuột: giãn / thu timeline<br>Phím cách: phát / dừng<br>Ctrl + B (hoặc S): cắt, tách tại vạch trắng<br>Delete: xóa<br>Ctrl+Z / Ctrl+Y: lùi / tới<br>← →: nhích từng khung (giữ Shift: 1 giây)"})); return;
   }
   if (laDoan(chon)) {
     p.append(el("h4", {textContent: "ĐOẠN VIDEO"}), D_("Tốc độ", nhom([["0.5", "0.5x"], ["0.75", "0.75x"], ["1", "1x"], ["1.25", "1.25x"], ["1.5", "1.5x"], ["2", "2x"]], String(m.toc || 1), x => { nho(); doiDoan(D.doan.map(d => d.id === chon ? {...d, toc: +x} : {...d})); daDoi(); dongBo(true); })),
@@ -449,12 +467,12 @@ function khoiDoan(d, bd, n) {
 }
 function keoKhoi(ev, m, mep) {
   ev.preventDefault(); if (dangChay) dung(); const da = chon === m.id; chon = m.id;
-  const x0 = ev.clientX, bd0 = m.bd, kt0 = m.kt, lop0 = m.lop; let dong = false;
+  const x0 = ev.clientX, bd0 = m.bd, kt0 = m.kt, lop0 = m.lop, s0 = m.s || 0, lap0 = m.lap || 0; let dong = false;
   const moc = [0, t, tong(), ...D.muc.filter(q => q !== m).flatMap(q => [q.bd, q.kt])], hut = x => { const g = moc.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a, 1e9); return Math.abs(g - x) * pps < 7 ? g : x; };
   const di = e => {
     const dt = (e.clientX - x0) / pps; if (!dong && Math.abs(e.clientX - x0) < 3 && Math.abs(e.clientY - ev.clientY) < 12) return; if (!dong) { nho(); dong = true; }
     m.ca_video = false; const cs = m.loai === "sub" && m.tieng;
-    if (mep === "t") { m.bd = tron(kep(hut(bd0 + dt), 0, kt0 - 0.2)); if (cs) m.kt = tron(m.bd + kt0 - bd0); }
+    if (mep === "t") { m.bd = tron(kep(hut(bd0 + dt), 0, kt0 - 0.2)); if (cs) m.kt = tron(m.bd + kt0 - bd0); if (m.bd !== bd0) boDau(m, m.bd - bd0, s0, lap0); else { m.s = s0; m.lap = lap0; } if (m.loai === "vid") { t = m.bd + 0.005; dongBo(); } if (coNguon(m)) baoNho(`Phát từ giây ${fmt(m.s)} của file`); }
     else if (mep === "p") { m.kt = tron(kep(hut(kt0 + dt), bd0 + 0.2, Math.max(tong(), kt0))); if (cs) { m.toc = tron(kep(m.dai / (m.kt - m.bd), 0.8, 1.6)); m.kt = tron(m.bd + m.dai / m.toc); } }
     else { const n = kt0 - bd0; let b = hut(bd0 + dt); if (b === bd0 + dt) { const k = hut(kt0 + dt); if (k !== kt0 + dt) b = k - n; } m.bd = tron(kep(b, 0, Math.max(0, daiHinh() - Math.min(n, 0.5)))); m.kt = tron(m.bd + n);
       if (m.loai !== "sub") { const h = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".h"), l = h && D.lop.find(q => q.id === h.dataset.lop); if (l && l.id !== "sub" && l.loai === D.lop[lopTT(lop0)].loai && !D.muc.some(q => q !== m && q.lop === l.id && q.bd < m.kt - 0.01 && q.kt > m.bd + 0.01)) m.lop = l.id; } }
@@ -492,7 +510,7 @@ addEventListener("keydown", e => {
   if (!D || /TEXTAREA|SELECT/.test(e.target.tagName) || e.target.tagName === "INPUT" && /text|number/.test(e.target.type)) return;
   const k = e.key.toLowerCase(); let co = true;
   if (k === " ") dangChay ? dung() : chay(); else if (e.ctrlKey && k === "z") quayLai(lui, toi); else if (e.ctrlKey && k === "y") quayLai(toi, lui); else if (e.ctrlKey && k === "d") nhanDoi();
-  else if (k === "s" && !e.ctrlKey) cat(); else if (k === "delete" || k === "backspace") xoa(); else if (k === "arrowleft") denGiay(t - (e.shiftKey ? 1 : 1 / 30)); else if (k === "arrowright") denGiay(t + (e.shiftKey ? 1 : 1 / 30)); else co = false;
+  else if (k === "s" && !e.ctrlKey || e.ctrlKey && (k === "b" || e.code === "KeyB")) cat(); else if (k === "delete" || k === "backspace") xoa(); else if (k === "arrowleft") denGiay(t - (e.shiftKey ? 1 : 1 / 30)); else if (k === "arrowright") denGiay(t + (e.shiftKey ? 1 : 1 / 30)); else co = false;
   if (co) { e.preventDefault(); if (e.target.blur) e.target.blur(); }
 });
 $("#thanh").oninput = e => denGiay(+e.target.value / 1000 * tong());

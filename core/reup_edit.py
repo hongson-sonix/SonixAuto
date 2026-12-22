@@ -567,6 +567,18 @@ def _pcm2(path, loc: str = ""):
     return np.frombuffer(raw, np.float32).reshape(-1, 2)
 
 
+def _nguon(m: dict, dai_file: float, can: float) -> list:
+    """Các khúc [(từ giây, dài)] của file cần nối để phủ `can` giây: bắt đầu từ m.s, hết file thì lặp lại từ m.lap.
+    Phải khớp giayNguon() trong edit.js."""
+    s, lap = min(m.get("s") or 0, max(0, dai_file - 0.1)), min(m.get("lap") or 0, max(0, dai_file - 0.1))
+    ra = []
+    while can > 0.02:
+        n = min(can, dai_file - s)
+        ra.append((s, n))
+        can, s = can - n, lap
+    return ra
+
+
 def _tron_tieng(du: dict, td: Path, dai: float, co_tieng_goc: bool) -> Path:
     """Trộn giọng Việt + nhạc + tiếng gốc (theo đoạn cắt) thành 1 file wav."""
     import wave
@@ -588,7 +600,9 @@ def _tron_tieng(du: dict, td: Path, dai: float, co_tieng_goc: bool) -> Path:
             a = _pcm2(KHO / m["tep"])
             n = int((m["kt"] - m["bd"]) * SR)
             if len(a) and n > 0:
-                a = np.tile(a, (n // len(a) + 1, 1))[:n].copy()
+                a = np.concatenate([a[int(s * SR):int((s + d) * SR) + 1] for s, d in _nguon(m, len(a) / SR, n / SR + 0.1)])
+                a = a[:n].copy()
+                n = len(a)
                 k = min(int(0.8 * SR), n // 2)  # nhỏ dần ở cuối cho êm
                 if k:
                     a[-k:] *= np.linspace(1, 0, k, dtype=np.float32)[:, None]
@@ -733,8 +747,19 @@ def xuat(viec: dict, thu_muc: Path, S: dict, log=print) -> Path:
                 continue
             w = max(4, int(m["w"] * W) // 2 * 2)
             h = max(4, int(w / (m.get("tl") or 1)) // 2 * 2)
-            vao += ["-stream_loop", "-1", *(["-c:v", "libvpx-vp9"] if tep.suffix == ".webm" else []), "-i", str(tep)]
-            c = [f"[{n_vao}:v]setpts=PTS-STARTPTS", f"trim=duration={m['kt'] - m['bd'] + 0.1:.3f}",
+            giai = ["-c:v", "libvpx-vp9"] if tep.suffix == ".webm" else []
+            if m.get("s") or m.get("lap"):  # có bỏ đoạn: nối từng khúc
+                kh = _nguon(m, probe(str(tep))["duration"], m["kt"] - m["bd"] + 0.1)
+                for i, (s, d) in enumerate(kh):
+                    vao += ["-ss", f"{s:.3f}", "-t", f"{d:.3f}", *giai, "-i", str(tep)]
+                    f.append(f"[{n_vao + i}:v]setpts=PTS-STARTPTS[n{z}_{i}]")
+                f.append("".join(f"[n{z}_{i}]" for i in range(len(kh))) + f"concat=n={len(kh)}:v=1:a=0[n{z}]")
+                n_vao += len(kh) - 1
+                dau = f"[n{z}]"
+            else:
+                vao += ["-stream_loop", "-1", *giai, "-i", str(tep)]
+                dau = f"[{n_vao}:v]"
+            c = [f"{dau}setpts=PTS-STARTPTS", f"trim=duration={m['kt'] - m['bd'] + 0.1:.3f}",
                  f"setpts=PTS+{m['bd']:.3f}/TB", f"scale={w}:{h}", "format=yuva444p"]
             n_vao += 1
             xn = m.get("xoa_nen")
