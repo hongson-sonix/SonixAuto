@@ -62,7 +62,7 @@ def giong_mien_phi(text: str, out: str, voice: str = "vi-VN-HoaiMyNeural", rate:
                     break
             except Exception:
                 pass
-            time.sleep(min(2.0 + k, 6.0))  # dịch vụ miễn phí hay từ chối ngẫu nhiên: chờ rồi thử lại
+            time.sleep(min(0.5 + 0.3 * k, 3.0))  # máy chủ từ chối ngẫu nhiên (có lúc 3/4 số lần): thử lại nhanh
         else:
             raise GiongError(f"Không tạo được giọng cho câu {i + 1}: {t[:40]}…")
         files.append(f)

@@ -72,7 +72,7 @@ Code nằm ở: `core/douyin.py` (Douyin), `core/reup.py` (xử lý video), `cor
 | Một video 37 giây bị chia vụn 27 câu, mỗi câu chưa tới 1 giây | Bộ nghe tiếng ngắt theo từng hơi | Gộp các câu ngắn liền nhau (tối đa 5,5 giây). Không gộp qua ý mới (第一, 第二, 然后...) hay sau dấu chấm câu |
 | "对水30斤" dịch thành "Pha 15 **ký** nước" | AI đổi cân Trung Quốc ra ký nhưng quên nước tính bằng lít | Thêm luật: nước đổi ra lít ("pha 15 lít nước") |
 | "牙虫红蜘猪" dịch thành "Sâu, nhện đỏ, **bọ trĩ**" (tự thêm bọ trĩ) | Bộ nghe tiếng viết sai chữ đồng âm (牙虫 = 蚜虫 rệp, 红蜘猪 = 红蜘蛛 nhện đỏ); AI đoán thêm | Thêm danh sách chữ đồng âm hay sai vào lệnh dịch; cấm thêm sâu bệnh không có trong câu gốc |
-| Tạo giọng lâu, có câu đứng hơn 1 phút | Đọc lần lượt từng câu; giọng miễn phí treo không tự bỏ | `reup.doc_loat`: Vbee 6 câu, ElevenLabs / miễn phí 3 câu cùng lúc; quá 25 giây (miễn phí) hoặc 60 giây (Vbee) thì thử lại; chỉ câu lỗi mới đổi giọng |
+| Tạo giọng lâu, có câu đứng hơn 1 phút | Đọc lần lượt từng câu; giọng miễn phí treo không tự bỏ | `reup.doc_loat`: Vbee 6 câu, ElevenLabs / miễn phí 3 câu cùng lúc; quá 25 giây thì gửi lại; giọng miễn phí bị từ chối ngẫu nhiên thì thử tới 20 lần; chỉ câu lỗi mới đổi giọng |
 | Chữ có dấu bị lệch phông | Arial Black, Impact của Windows thiếu ấ, ớ, ư, ế... | Bỏ 2 phông này; dự án cũ đổi sang Montserrat, Anton (`PHONG_THAY` trong ve.js) |
 | Vbee hết lượt ký tự; giọng miễn phí thỉnh thoảng không trả tiếng | Lỗi phía dịch vụ | Tự chuyển giọng; câu lỗi thì giữ phụ đề, không hỏng cả video |
 | Chữ "Gốc: ..." lọt ra phía trên các thẻ kết quả | Mô tả gốc có dấu xuống dòng làm vỡ khung HTML | Bỏ dấu xuống dòng trong phần mô tả hiện khi đưa chuột lên thẻ |

@@ -456,7 +456,7 @@ def nghe_thu(S: dict, g: dict) -> Path:
     if not f.exists() or f.stat().st_size < 500:
         f.parent.mkdir(parents=True, exist_ok=True)
         edit_video.tao_giong("Dạ em chào bác, mùa mưa này bác nhớ bón phân cho cà phê đúng cách nha.", f,
-                             {**S_giong(S, g), "_free_thu": 3}, log=lambda x: None)
+                             {**S_giong(S, g), "_free_thu": 12, "_vbee_cho": 25}, log=lambda x: None)
     return f
 
 

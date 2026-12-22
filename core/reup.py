@@ -497,7 +497,7 @@ def doc_loat(viec: list, S: dict, log=print, xong=None, du_phong=True) -> dict:
     import threading
     from concurrent.futures import ThreadPoolExecutor, as_completed
     from core import edit_video
-    S2 = {**_S_giong(S), "_free_thu": 4, "_vbee_cho": 60}
+    S2 = {**_S_giong(S), "_free_thu": 20, "_vbee_cho": 25}
     eng = S2.get("edit_voice_engine", "vbee")
     het = threading.Event()  # hết lượt / sai mã: các câu sau khỏi thử
     ly = [""]
