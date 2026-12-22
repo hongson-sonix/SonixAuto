@@ -1,5 +1,9 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.16.1
+- **Xưởng Reup, chọn ở bước xuất**: thư mục đầu ra (CHƯA UP của kênh TikTok, YouTube, Shopee, Facebook hoặc thư mục tự ghi) và độ nét 1080p, 2K, 4K. Có ở tab Tiến trình và trong hộp Xuất video của màn hình edit, chọn 1 lần app tự nhớ.
+- Video làm xong tự vào thư mục đã chọn. Video đã đăng rồi không bị chép lại, tránh đăng trùng.
+
 ## 2.16.0
 - **Edit video trong Xưởng Reup** (nút Edit video ở tab Tiến trình): màn hình kiểu CapCut có timeline (dòng thời gian), sửa phụ đề, thêm chữ tự do, ảnh, video người mẫu, nhạc, làm mờ. Ctrl + B cắt, Ctrl + C / X / V chép và dán (sang được video khác), Ctrl + Z lùi, Ctrl + lăn chuột giãn timeline. Các ô kéo chỉnh được kích cỡ.
 - **Hình chạy theo giọng đọc**: hình từng câu tự tua nhanh hoặc chậm cho vừa giọng, không còn đoạn có hình mà không có tiếng. Đổi tốc độ đọc hoặc xóa câu thì hình tự khớp lại. Tắt được ở từng video hoặc trong tab Giọng & phụ đề.

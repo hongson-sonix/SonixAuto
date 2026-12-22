@@ -1,7 +1,7 @@
 {
- "version": "2.16.0",
- "built_at": "2026-12-22T09:49:12Z",
- "notes": "- **Edit video trong Xưởng Reup** (nút Edit video ở tab Tiến trình): màn hình kiểu CapCut có timeline (dòng thời gian), sửa phụ đề, thêm chữ tự do, ảnh, video người mẫu, nhạc, làm mờ. Ctrl + B cắt, Ctrl + C / X / V chép và dán (sang được video khác), Ctrl + Z lùi, Ctrl + lăn chuột giãn timeline. Các ô kéo chỉnh được kích cỡ.\n- **Hình chạy theo giọng đọc**: hình từng câu tự tua nhanh hoặc chậm cho vừa giọng, không còn đoạn có hình mà không có tiếng. Đổi tốc độ đọc hoặc xóa câu thì hình tự khớp lại. Tắt được ở từng video hoặc trong tab Giọng & phụ đề.\n- **Tách người khỏi nền**: AI tự xóa nền video người mẫu, không cần phông xanh (lần đầu tự tải mô hình 15 MB).\n- **Cài đặt sẵn**: edit 1 video mẫu, lưu lại, các video khác chỉ cần chọn tên là xuất cùng kiểu.\n- **Chọn giọng đọc ngay trong màn hình edit**, có nghe thử. Tạo giọng Vbee nhanh hơn (đọc nhiều câu cùng lúc). Máy nào có giọng OmniVoice đã train thì tự hiện trong danh sách.\n- **Tự tắt máy khi xong**: nút ở Trang chủ, cạnh Tự bật khi mở máy. Máy chỉ tắt khi hết việc và 5 phút không ai dùng, báo trước 2 phút.\n- Xưởng Reup: tìm video khác được trong lúc máy đang làm; bớt câu dịch lặp ý; tải video bị đứng thì tự đổi đường tải.\n- Mở lại app sau khi cập nhật thì giao diện cũ chạy ngầm tự được thay bằng bản mới.",
+ "version": "2.16.1",
+ "built_at": "2026-12-22T09:57:11Z",
+ "notes": "- **Xưởng Reup, chọn ở bước xuất**: thư mục đầu ra (CHƯA UP của kênh TikTok, YouTube, Shopee, Facebook hoặc thư mục tự ghi) và độ nét 1080p, 2K, 4K. Có ở tab Tiến trình và trong hộp Xuất video của màn hình edit, chọn 1 lần app tự nhớ.\n- Video làm xong tự vào thư mục đã chọn. Video đã đăng rồi không bị chép lại, tránh đăng trùng.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "a8c893aeaa976a83a430dd208018dcb2eaf01c04e36310eee7e13070622d01ca",
-   "size": 75058
+   "sha256": "64add0662a2f51170123087241b11d64edbc8f4556a42f3d25d53af7ee2e351f",
+   "size": 75484
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,13 +75,13 @@
   },
   {
    "path": "VERSION",
-   "sha256": "6a5953413ab0b83ab7c6c3f080df322580d42cc33524f5857533ca01f3da6312",
+   "sha256": "31e11195340ab38bbfcceca745056dc3d26a24de60a72decb5f16444b7cc4f69",
    "size": 7
   },
   {
    "path": "XUONG_REUP.md",
-   "sha256": "7df63be4d98a2692c7b615ead824393fbb6705dd95760eb31bf4b17ac1470d59",
-   "size": 14882
+   "sha256": "0e86a5bc9e540f57edc4304a2c3d42c0a2a4b5b57915890cb49c0cc2dadb44de",
+   "size": 15421
   },
   {
    "path": "app.py",
@@ -400,28 +400,28 @@
   },
   {
    "path": "core/reup.py",
-   "sha256": "d2229b9f5008d448c08b5e411198a0502062c23b8f286b9f611370ce1a4326ee",
-   "size": 41355
+   "sha256": "f19a72e1c729a6d19c556c7d3b2c6ba25c97ca09adec8dd0352c23a3db053458",
+   "size": 43591
   },
   {
    "path": "core/reup_edit.py",
-   "sha256": "0d8da2cf430241f60de6b133f294f5c164330e29bd5db11b3060e55c46e0ef7f",
-   "size": 48456
+   "sha256": "6f7eebf3da98626929952eaa1857a8d5ba4510db7c68ff81f769a43d4ba5c9a7",
+   "size": 48563
   },
   {
    "path": "core/reup_edit_ui.py",
-   "sha256": "6c0b60a53e75c1d4d4c452616fff3056fea8fda7e1a89fd181a1ee1b902af4e6",
-   "size": 9852
+   "sha256": "61235161efbff3328a1072c01ef69ce42c4dc68a2d9e646555e36ebdc1c9d2a0",
+   "size": 10233
   },
   {
    "path": "core/reup_edit_web/edit.css",
-   "sha256": "c261f76384da953c7eb8e3f24f0caa7f7ce47bf1ba0bc73fdb700ffcbee1c08a",
-   "size": 10798
+   "sha256": "bfcd18a5e1ecb652cb901acf966a9757955a42ff383d19122d004ac17b55c242",
+   "size": 11029
   },
   {
    "path": "core/reup_edit_web/edit.js",
-   "sha256": "fae3fcdd170824b9ad5ac4407db9cb4337cfb370295bd4d1a739396dfb46add1",
-   "size": 64411
+   "sha256": "ca81f17e5616de2f7b2f8c1c515ec507482eb7997388a2b0c325ee3c20da79c4",
+   "size": 65647
   },
   {
    "path": "core/reup_edit_web/font/Anton.woff2",
@@ -465,8 +465,8 @@
   },
   {
    "path": "core/reup_edit_web/index.html",
-   "sha256": "1b12b962f4489caa7bca6bb63d15d4c583d263d0767d066da0e96fc7fedde463",
-   "size": 3531
+   "sha256": "e7f72bdbb69cd869816219bf872e23cc08b7988e3898d6c9eb6e8480432e2e24",
+   "size": 4183
   },
   {
    "path": "core/reup_edit_web/mau.js",
@@ -490,8 +490,8 @@
   },
   {
    "path": "core/reup_ui.py",
-   "sha256": "ea651d309994ed29eeb956dac6752e1c10239bdc4fdd709f657c9e1aef531f18",
-   "size": 37791
+   "sha256": "66237c2b913b9b3695d556bc8da1fb56fbbcef687605131c4b4267b73e08faed",
+   "size": 39299
   },
   {
    "path": "core/reup_viec.py",
