@@ -71,7 +71,7 @@ def tao_giong(text: str, out: str, app_id: str, token: str, voice: str = DEFAULT
     body = {"app_id": app_id, "response_type": "indirect", "callback_url": "https://example.com/sonix",
             "input_text": text, "voice_code": voice or DEFAULT_VOICE, "audio_type": "mp3", "bitrate": 128,
             "speed_rate": f"{speed:.2f}".rstrip("0").rstrip(".")}
-    r = requests.post(API, json=body, headers=_headers(token), timeout=60)
+    r = requests.post(API, json=body, headers=_headers(token), timeout=20)
     if r.status_code in (401, 403):
         raise VbeeError("Token Vbee sai hoặc hết hạn")
     js = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
@@ -89,10 +89,13 @@ def tao_giong(text: str, out: str, app_id: str, token: str, voice: str = DEFAULT
     link, t0 = None, time.time()
     while time.time() - t0 < timeout:
         time.sleep(0.8 if time.time() - t0 < 15 else 2)
-        s = requests.get(f"{API}/{rid}", headers=_headers(token), timeout=30)
-        if s.status_code != 200:
+        try:  # mạng khựng 1 nhịp thì hỏi lại, không phải tạo giọng lại từ đầu
+            s = requests.get(f"{API}/{rid}", headers=_headers(token), timeout=6)
+            if s.status_code != 200:
+                continue
+            sr = (s.json() or {}).get("result") or {}
+        except (requests.RequestException, ValueError):
             continue
-        sr = (s.json() or {}).get("result") or {}
         st = str(sr.get("status", "")).upper()
         if st == "SUCCESS" and sr.get("audio_link"):
             link = sr["audio_link"]
@@ -102,7 +105,13 @@ def tao_giong(text: str, out: str, app_id: str, token: str, voice: str = DEFAULT
     if not link:
         raise VbeeError("Vbee tạo giọng quá lâu, thử lại sau")
     Path(out).parent.mkdir(parents=True, exist_ok=True)
-    a = requests.get(link, timeout=120)
-    a.raise_for_status()
+    for cho in (10, 30, 120):
+        try:
+            a = requests.get(link, timeout=cho)
+            a.raise_for_status()
+            break
+        except requests.RequestException:
+            if cho == 120:
+                raise
     Path(out).write_bytes(a.content)
     return out
