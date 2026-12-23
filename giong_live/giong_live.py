@@ -10,6 +10,7 @@ import re
 import sys
 import threading
 import time
+import unicodedata
 import urllib.request
 from collections import deque
 from datetime import datetime, timezone
@@ -31,6 +32,28 @@ MAC_DINH = {
     "muc_nho": 15,             # % âm lượng còn lại khi đang trả lời
     "cho_toi_da": 3,           # số câu xếp hàng
     "qua_han": 60,             # bình luận cũ hơn số giây này thì bỏ
+    "tu_ghim": True,
+    # mã sản phẩm -> các từ khách hay gọi. Sửa được trên giao diện.
+    "tu_khoa": {
+        "1735265643204216780": "tc01, tc 01, kích rễ, giâm cành",
+        "1736657375805474764": "top bo, bo tri one",
+        "1737113996754782156": "đạm cá, đạm cá amino",
+        "1735265608668055500": "đạm cá 5 lít, đạm cá can, can đạm cá",
+        "1735265643204347852": "combo đạm cá, combo humic",
+        "1735265643203758028": "bám dính",
+        "1736657927047972812": "sâu đất, sùng đất",
+        "1735265643203823564": "humic",
+        "1732092468247889868": "bọ trĩ, nofara, no fa ra",
+        "1735265643204413388": "nano đồng, rong rêu, nấm hồng",
+        "1735265643205068748": "canxi, canxi bo",
+        "1737114974649878476": "humic diamon, humic bột",
+        "1735017888122111948": "npk 33, mig 38, 33-11-11",
+        "1735265608667596748": "furagin, nấm khuẩn",
+        "1735265643204151244": "amino siêu xanh",
+        "1735265608667924428": "nano kali, kali bo",
+        "1735265608667072460": "magie",
+        "1735265643204020172": "nano lân",
+    },
 }
 
 
@@ -66,6 +89,31 @@ def nen_tra_loi(x: dict, bay_gio: float, qua_han: float) -> str:
     except ValueError:
         return "không rõ giờ"
     return "bình luận cũ" if bay_gio - t.timestamp() > qua_han else ""
+
+
+def khong_dau(s: str) -> str:
+    s = unicodedata.normalize("NFD", s.lower().replace("đ", "d"))
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return " " + re.sub(r"[\W_]+", " ", s).strip() + " "
+
+
+def tim_san_pham(hoi: str, tu_khoa: dict, san_pham: list) -> dict:
+    """Sản phẩm khách GỌI TÊN trong câu hỏi (nhắc trước thì lấy trước), {} nếu không nhắc.
+    Không dùng sản phẩm Kid TE đoán: khách chỉ chào nó vẫn đoán ra một sản phẩm."""
+    h = khong_dau(hoi)
+    m = re.search(r" (?:ma|gio|so|sp|san pham)(?: so)? (\d{1,2}) (?!lit|chai|binh|goi|can|kg|ml|cay|ngay|goc)", h)
+    if m:
+        for sp in san_pham:
+            if sp.get("bag_index") == int(m.group(1)):
+                return sp
+    tot = None
+    for sp in san_pham:
+        for tu in str(tu_khoa.get(sp["product_id"], "")).split(","):
+            k = khong_dau(tu)
+            vt = h.find(k) if k.strip() else -1
+            if vt >= 0 and (tot is None or (vt, -len(k)) < tot[0]):
+                tot = ((vt, -len(k)), sp)
+    return tot[1] if tot else {}
 
 
 # ------------------------------------------------------------------ Kid TE
@@ -164,6 +212,8 @@ class App:
         self.hang = deque()
         self.da_thay = set()
         self.can_ghim = None
+        self.viec_ghim = None      # việc đang chờ tiện ích Chrome lấy
+        self.tien_ich_luc = 0.0    # lần cuối tiện ích Chrome hỏi việc
         self.khoa = threading.Lock()
         self.co_viec = threading.Event()
         self.am = AmLuong()
@@ -178,7 +228,33 @@ class App:
                 self.S[k] = v if k == "toc_do" else int(v)
         if isinstance(moi.get("nguon_video"), str) and moi["nguon_video"].strip():
             self.S["nguon_video"] = moi["nguon_video"].strip()[:80]
+        if isinstance(moi.get("tu_ghim"), bool):
+            self.S["tu_ghim"] = moi["tu_ghim"]
+        if isinstance(moi.get("tu_khoa"), dict):
+            self.S["tu_khoa"] = {str(k): str(v)[:300] for k, v in moi["tu_khoa"].items() if str(k).isdigit()}
         FILE_CAI_DAT.write_text(json.dumps(self.S, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    def san_pham(self):
+        return [{"product_id": str(x["product_id"]), "bag_index": x.get("bag_index"), "title": x.get("title", "")}
+                for x in kidte("/api/workspace/products?limit=100", cho=10).get("items") or [] if x.get("product_id")]
+
+    def ghim(self, hoi, thu):
+        """Khách gọi tên sản phẩm nào thì giao tiện ích Chrome ghim. Nói thử thì chỉ hiện tên, không ghim thật."""
+        sp = tim_san_pham(hoi, self.S["tu_khoa"], self.san_pham())
+        if not sp:
+            return ""
+        that = self.S["tu_ghim"] and not thu
+        self.can_ghim = {"ten": sp["title"], "id": sp["product_id"],
+                         "ghi": "Đang chờ tiện ích ghim" if that else "Nói thử, không ghim thật" if thu else "Tự ghim đang tắt"}
+        if that:
+            self.viec_ghim = {"id": sp["product_id"], "luc": time.time()}
+        return sp["title"]
+
+    def lay_viec_ghim(self):
+        self.tien_ich_luc = time.time()
+        with self.khoa:
+            v, self.viec_ghim = self.viec_ghim, None
+        return {"id": v["id"]} if v and time.time() - v["luc"] < 20 and self.bat else {}
 
     def _binh_luan(self):
         return kidte("/api/workspace/conversations?limit=30", cho=10).get("items") or []
@@ -259,8 +335,10 @@ class App:
         t2 = time.time()
         if not viec["thu"] and not self.bat:  # vừa bấm Tắt
             return
-        sp = (r.get("explain") or {}).get("product") or {}
-        self.can_ghim = {"ten": sp.get("title", ""), "id": sp.get("product_id", "")} if sp.get("product_id") else None
+        try:
+            sp = self.ghim(viec["hoi"], viec["thu"])
+        except Exception as e:  # ghim hỏng thì vẫn phải trả lời khách
+            sp, self.loi = "", f"Không tìm được sản phẩm để ghim: {e}"
         self.trang_thai = "Đang nói"
         nho = False
         try:
@@ -269,7 +347,7 @@ class App:
         finally:
             self.am.to_lai(self.S["nguon_video"])
         self.nhat_ky.appendleft({
-            "hoi": viec["hoi"], "dap": dap, "sp": sp.get("title", ""),
+            "hoi": viec["hoi"], "dap": dap, "sp": sp,
             "ghi": f"soạn {t1 - t0:.1f}s, tạo giọng {t2 - t1:.1f}s, nói {kq['duration']:.1f}s"
                    + ("" if nho else f" · KHÔNG thấy {self.S['nguon_video']} phát tiếng nên chưa nhỏ được")})
 
@@ -277,7 +355,7 @@ class App:
         with self.khoa:
             cho = len(self.hang)
         return {"bat": self.bat, "san_sang": self.san_sang, "trang_thai": self.trang_thai, "loi": self.loi,
-                "cho": cho, "can_ghim": self.can_ghim, "nhat_ky": list(self.nhat_ky), "cai_dat": self.S}
+                "cho": cho, "can_ghim": self.can_ghim, "tien_ich": time.time() - self.tien_ich_luc < 10, "nhat_ky": list(self.nhat_ky), "cai_dat": self.S}
 
 
 APP = App()
@@ -308,6 +386,11 @@ class Web(BaseHTTPRequestHandler):
             return self._gui(200, (GOC / "giao_dien.html").read_bytes(), "text/html; charset=utf-8")
         if self.path == "/api/xem":
             return self._gui(200, APP.xem())
+        if self.path == "/api/san-pham":
+            try:
+                return self._gui(200, APP.san_pham())
+            except Exception as e:
+                return self._gui(502, {"loi": f"Chưa nối được Kid TE: {e}"})
         if self.path == "/api/nguon":
             import comtypes
             comtypes.CoInitialize()
@@ -317,7 +400,18 @@ class Web(BaseHTTPRequestHandler):
                 return self._gui(500, {"loi": str(e)})
         self._gui(404, {"loi": "không có"})
 
+    def _tien_ich(self, d):
+        """Tiện ích Chrome hỏi việc và báo kết quả. Trang web thường không gửi được đầu X-Giong-Live."""
+        if d.get("xong") and APP.can_ghim and APP.can_ghim["id"] == str(d["xong"]):
+            APP.can_ghim = {**APP.can_ghim, "ghi": "Đã ghim" if d.get("ok") else "Ghim lỗi: " + str(d.get("loi"))[:200]}
+            return self._gui(200, {})
+        return self._gui(200, APP.lay_viec_ghim())
+
     def do_POST(self):
+        if self.path == "/api/ghim" and self.headers.get("X-Giong-Live") == "1" \
+                and self.headers.get("Origin", "").startswith("chrome-extension://"):
+            n = min(int(self.headers.get("Content-Length") or 0), 2000)
+            return self._tien_ich(json.loads(self.rfile.read(n) or b"{}"))
         if not self._cua_minh():
             return self._gui(403, {"loi": "chỉ dùng trên máy này"})
         try:

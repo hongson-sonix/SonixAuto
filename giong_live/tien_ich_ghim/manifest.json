@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Giọng Live - Ghim sản phẩm khách hỏi",
+  "version": "1.0.0",
+  "description": "Ghim sản phẩm khách vừa hỏi trong phiên LIVE, theo lệnh của app Giọng Live trên máy này.",
+  "permissions": ["scripting"],
+  "host_permissions": ["https://shop.tiktok.com/*", "http://127.0.0.1:8795/*"],
+  "background": { "service_worker": "nen.js" },
+  "content_scripts": [{ "matches": ["https://shop.tiktok.com/streamer/live/product/dashboard*"], "js": ["nhip.js"], "run_at": "document_idle" }]
+}

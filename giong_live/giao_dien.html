@@ -12,7 +12,7 @@ label{display:block;font-size:14px;color:#4c5b4e}.luoi{display:grid;grid-templat
 </style><main>
 <h1>Giọng Live</h1><p class="mo">Trả lời khách bằng giọng của anh, chạy cạnh Kid TE.</p>
 <section class="hang"><div class="dan"><b id="tt">…</b><div class="mo" id="phu"></div><div class="loi" id="loi"></div></div><button id="bat" disabled>Bật trả lời</button></section>
-<section id="ghim" hidden><h2>Khách đang hỏi, cần ghim</h2><b id="sp"></b></section>
+<section id="ghim" hidden><h2>Sản phẩm khách vừa hỏi</h2><b id="sp"></b><div class="mo" id="ghi"></div></section>
 <section><h2>Nói thử</h2><div class="hang"><input class="dan" id="hoi" placeholder="Ví dụ: đạm cá pha chung kích rễ được không"><button class="phu" id="thu">Nói thử</button></div><p class="mo">Tiếng phát ra loa mặc định của máy. Nếu đang live thì khách cũng nghe.</p></section>
 <section><h2>Cài đặt</h2><div class="luoi">
 <label>Chương trình phát video (sẽ nhỏ tiếng)<select id="nguon_video"></select></label>
@@ -22,6 +22,7 @@ label{display:block;font-size:14px;color:#4c5b4e}.luoi{display:grid;grid-templat
 <label>Số câu chờ tối đa<input id="cho_toi_da" type="number" min="1" max="10"></label>
 <label>Bỏ bình luận cũ hơn (giây)<input id="qua_han" type="number" min="15" max="300"></label>
 </div><p class="hang"><button class="phu" id="luu">Lưu cài đặt</button><span id="bao" class="mo"></span></p></section>
+<section><h2>Tự ghim sản phẩm khách hỏi</h2><label class="hang"><input type="checkbox" id="tu_ghim" style="width:auto"> Bật tự ghim</label><p class="mo" id="ti"></p><details><summary>Từ khách hay gọi cho từng sản phẩm</summary><p class="mo">Cách nhau bằng dấu phẩy. Khách nói "mã 3" thì ghim sản phẩm số 3 trong giỏ. Sửa xong bấm Lưu cài đặt.</p><div id="tk"></div></details></section>
 <section><h2>Vừa trả lời</h2><div id="nk"></div></section></main>
 <script>
 const $=i=>document.getElementById(i),K=["nguon_video","muc_nho","toc_do","so_buoc","cho_toi_da","qua_han"];let dau=true,bat=false;
@@ -29,12 +30,15 @@ const goi=async(p,b)=>{const r=await fetch(p,b?{method:"POST",body:JSON.stringif
 const chu=(t,c)=>{const e=document.createElement("div");e.textContent=t;if(c)e.className=c;return e};
 function ve(d){bat=d.bat;$("tt").textContent=d.trang_thai;$("phu").textContent=(bat?"Đang nghe bình luận":"Đang tắt")+" · "+d.cho+" câu chờ";$("loi").textContent=d.loi;
 $("bat").disabled=!d.san_sang;$("bat").textContent=bat?"Tắt trả lời":"Bật trả lời";$("bat").className=bat?"tat":"";
-$("ghim").hidden=!d.can_ghim;if(d.can_ghim)$("sp").textContent=d.can_ghim.ten;
+$("ghim").hidden=!d.can_ghim;if(d.can_ghim){$("sp").textContent=d.can_ghim.ten;$("ghi").textContent=d.can_ghim.ghi}
+$("ti").textContent=d.tien_ich?"Tiện ích ghim: đã nối":"Tiện ích ghim: chưa nối (cần cài tiện ích và mở trang LIVE trên Chrome)";
 $("nk").replaceChildren(...(d.nhat_ky.length?d.nhat_ky.map(n=>{const m=chu("","muc");m.append(chu("Khách: "+n.hoi),chu(n.dap?"Em: "+n.dap:""),chu(n.ghi,"mo"));return m}):[chu("Chưa có câu nào.","mo")]));
-if(dau){dau=false;K.forEach(k=>{if(k!="nguon_video")$(k).value=d.cai_dat[k]});nguon(d.cai_dat.nguon_video)}}
+if(dau){dau=false;K.forEach(k=>{if(k!="nguon_video")$(k).value=d.cai_dat[k]});nguon(d.cai_dat.nguon_video);$("tu_ghim").checked=d.cai_dat.tu_ghim;tukhoa(d.cai_dat.tu_khoa)}}
+let TK={};async function tukhoa(k){TK=k;try{const l=await goi("/api/san-pham");$("tk").replaceChildren(...l.map(x=>{const b=document.createElement("label"),i=document.createElement("input");b.className="muc";i.dataset.id=x.product_id;i.value=k[x.product_id]||"";b.append(x.bag_index+". "+x.title.slice(0,80),i);return b}))}catch(e){$("tk").textContent=e.message}}
+const layTK=()=>({...TK,...Object.fromEntries([...$("tk").querySelectorAll("input")].map(i=>[i.dataset.id,i.value]))});
 async function nguon(c){let l=[];try{l=await goi("/api/nguon")}catch(e){}if(!l.includes(c))l.unshift(c);$("nguon_video").replaceChildren(...l.map(x=>new Option(x,x,false,x==c)))}
 const lam=f=>async()=>{try{ve(await f());$("bao").textContent=""}catch(e){$("bao").textContent=$("loi").textContent=e.message}};
 $("bat").onclick=lam(()=>goi("/api/bat",{bat:!bat}));$("thu").onclick=lam(()=>goi("/api/thu",{hoi:$("hoi").value}));
-$("luu").onclick=async()=>{try{ve(await goi("/api/cai-dat",Object.fromEntries(K.map(k=>[k,$(k).value]))));$("bao").textContent="Đã lưu"}catch(e){$("bao").textContent=e.message}};
+$("luu").onclick=async()=>{try{ve(await goi("/api/cai-dat",{...Object.fromEntries(K.map(k=>[k,$(k).value])),tu_ghim:$("tu_ghim").checked,tu_khoa:layTK()}));$("bao").textContent="Đã lưu"}catch(e){$("bao").textContent=e.message}};
 const xem=async()=>{try{ve(await goi("/api/xem"))}catch(e){$("loi").textContent="App đã tắt. Mở lại bằng MO_GIONG_LIVE.bat"}};xem();setInterval(xem,1000);
 </script></html>
