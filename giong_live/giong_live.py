@@ -35,6 +35,7 @@ MAC_DINH = {
     "so_buoc": 16,             # 16 nhanh, 32 kỹ hơn nhưng chậm hơn
     "nguon_video": "obs64.exe",  # chương trình đang phát video, sẽ được nhỏ tiếng
     "muc_nho": 15,             # % âm lượng còn lại khi đang trả lời
+    "giu_ghim": 20,            # giữ sản phẩm khách hỏi ít nhất bấy nhiêu giây
     "cho_toi_da": 3,           # số câu xếp hàng
     "qua_han": 60,             # bình luận cũ hơn số giây này thì bỏ
     "tu_ghim": True,
@@ -437,6 +438,7 @@ class App:
         self.da_thay = set()
         self.can_ghim = None
         self.viec_ghim = None      # việc đang chờ tiện ích Chrome lấy
+        self.giu = None            # sản phẩm đang giữ ghim: {"id", "het", "xem_lai", "xong"}
         self.tien_ich_luc = 0.0    # lần cuối tiện ích Chrome hỏi việc
         self.khoa = threading.Lock()
         self.co_viec = threading.Event()
@@ -447,7 +449,7 @@ class App:
 
     def luu(self, moi):
         so = {"toc_do": (0.8, 1.4), "so_buoc": (8, 32), "muc_nho": (0, 100), "cho_toi_da": (1, 10),
-              "qua_han": (15, 300)}
+              "qua_han": (15, 300), "giu_ghim": (10, 60)}
         for k, (a, b) in so.items():
             if k in moi:
                 v = min(b, max(a, float(moi[k])))
@@ -539,10 +541,38 @@ class App:
         return sp["title"]
 
     def lay_viec_ghim(self):
-        self.tien_ich_luc = time.time()
+        """Giữ ghim đủ giây: lịch video của Kid TE có thể ghim đè, nên cứ 4 giây xem lại một lần, bị đè thì ghim lại.
+        Khách khác hỏi món khác trong lúc đó thì chờ hết giờ giữ mới đổi (chỉ nhớ món mới nhất)."""
+        gio = self.tien_ich_luc = time.time()
         with self.khoa:
-            v, self.viec_ghim = self.viec_ghim, None
-        return {"id": v["id"]} if v and time.time() - v["luc"] < 20 and self.bat else {}
+            v, g = self.viec_ghim, self.giu
+            if not self.bat:
+                self.viec_ghim = self.giu = None
+                return {}
+            if g and gio < g["het"]:
+                if v and v["id"] == g["id"]:
+                    g["het"], self.viec_ghim = gio + self.S["giu_ghim"], None
+                if gio < g["xem_lai"]:
+                    return {}
+                g["xem_lai"] = gio + 4
+                return {"id": g["id"]}
+            self.viec_ghim = self.giu = None
+            if not v or gio - v["luc"] > self.S["giu_ghim"] + 20:
+                return {}
+            self.giu = {"id": v["id"], "het": gio + self.S["giu_ghim"], "xem_lai": gio + 4, "xong": False}
+            return {"id": v["id"]}
+
+    def bao_ghim(self, d):
+        ma = str(d["xong"])
+        with self.khoa:
+            g = self.giu
+            if g and g["id"] == ma and not g["xong"]:
+                if d.get("ok"):  # tính giờ giữ từ lúc ghim lên thật
+                    g.update(xong=True, het=time.time() + self.S["giu_ghim"])
+                else:
+                    self.giu = None
+        if self.can_ghim and self.can_ghim["id"] == ma:
+            self.can_ghim = {**self.can_ghim, "ghi": "Đã ghim" if d.get("ok") else "Ghim lỗi: " + str(d.get("loi"))[:200]}
 
     def _binh_luan(self):
         return kidte("/api/workspace/conversations?limit=30", cho=10).get("items") or []
@@ -691,8 +721,8 @@ class Web(BaseHTTPRequestHandler):
 
     def _tien_ich(self, d):
         """Tiện ích Chrome hỏi việc và báo kết quả. Trang web thường không gửi được đầu X-Giong-Live."""
-        if d.get("xong") and APP.can_ghim and APP.can_ghim["id"] == str(d["xong"]):
-            APP.can_ghim = {**APP.can_ghim, "ghi": "Đã ghim" if d.get("ok") else "Ghim lỗi: " + str(d.get("loi"))[:200]}
+        if d.get("xong"):
+            APP.bao_ghim(d)
             return self._gui(200, {})
         return self._gui(200, APP.lay_viec_ghim())
 
