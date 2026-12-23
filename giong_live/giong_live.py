@@ -606,8 +606,17 @@ class Web(BaseHTTPRequestHandler):
             self._gui(400, {"loi": str(e)})
 
 
+class MayChu(ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"  # trên Windows, bật cái này là hai bản mở được cùng lúc
+    daemon_threads = True
+
+
 def main():
-    web = ThreadingHTTPServer(("127.0.0.1", CONG), Web)  # cổng bận = đã mở sẵn, dừng ở đây
+    try:
+        web = MayChu(("127.0.0.1", CONG), Web)
+    except OSError:
+        print("Giọng Live đang mở sẵn rồi, dùng cửa sổ kia nhé.", flush=True)
+        return
     atexit.register(lambda: APP.am.goc and APP.am.to_lai(APP.S["nguon_video"]))
     threading.Thread(target=APP.vong_noi, daemon=True).start()
     threading.Thread(target=APP.vong_nghe, daemon=True).start()
