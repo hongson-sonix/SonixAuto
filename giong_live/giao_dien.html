@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Giọng Live</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f2;color:#1d2a1f;font:16px/1.5 "Segoe UI",sans-serif}
+main{max-width:860px;margin:auto;padding:24px 16px}h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 12px}
+section{background:#fff;border:1px solid #d9e2d6;border-radius:10px;padding:18px;margin-top:16px}
+.hang{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.dan{flex:1;min-width:200px}
+button{font:inherit;font-weight:600;padding:10px 18px;border-radius:8px;border:1px solid #2c6b3a;background:#2c6b3a;color:#fff;cursor:pointer}
+button.phu{background:#fff;color:#2c6b3a}button.tat{background:#a8322a;border-color:#a8322a}button:disabled{opacity:.5}
+input,select{font:inherit;padding:9px;border:1px solid #b9c7b6;border-radius:8px;width:100%;background:#fff}
+label{display:block;font-size:14px;color:#4c5b4e}.luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.loi{color:#a8322a}.mo{color:#5d6b5f;font-size:14px}.muc{border-top:1px solid #e6ece4;padding:10px 0}
+</style><main>
+<h1>Giọng Live</h1><p class="mo">Trả lời khách bằng giọng của anh, chạy cạnh Kid TE.</p>
+<section class="hang"><div class="dan"><b id="tt">…</b><div class="mo" id="phu"></div><div class="loi" id="loi"></div></div><button id="bat" disabled>Bật trả lời</button></section>
+<section id="ghim" hidden><h2>Khách đang hỏi, cần ghim</h2><b id="sp"></b></section>
+<section><h2>Nói thử</h2><div class="hang"><input class="dan" id="hoi" placeholder="Ví dụ: đạm cá pha chung kích rễ được không"><button class="phu" id="thu">Nói thử</button></div><p class="mo">Tiếng phát ra loa mặc định của máy. Nếu đang live thì khách cũng nghe.</p></section>
+<section><h2>Cài đặt</h2><div class="luoi">
+<label>Chương trình phát video (sẽ nhỏ tiếng)<select id="nguon_video"></select></label>
+<label>Tiếng video khi đang nói (%)<input id="muc_nho" type="number" min="0" max="100"></label>
+<label>Tốc độ nói<input id="toc_do" type="number" step="0.05" min="0.8" max="1.4"></label>
+<label>Chất lượng giọng<select id="so_buoc"><option value="16">Nhanh</option><option value="32">Kỹ, chậm hơn</option></select></label>
+<label>Số câu chờ tối đa<input id="cho_toi_da" type="number" min="1" max="10"></label>
+<label>Bỏ bình luận cũ hơn (giây)<input id="qua_han" type="number" min="15" max="300"></label>
+</div><p class="hang"><button class="phu" id="luu">Lưu cài đặt</button><span id="bao" class="mo"></span></p></section>
+<section><h2>Vừa trả lời</h2><div id="nk"></div></section></main>
+<script>
+const $=i=>document.getElementById(i),K=["nguon_video","muc_nho","toc_do","so_buoc","cho_toi_da","qua_han"];let dau=true,bat=false;
+const goi=async(p,b)=>{const r=await fetch(p,b?{method:"POST",body:JSON.stringify(b)}:{});const d=await r.json();if(!r.ok)throw Error(d.loi);return d};
+const chu=(t,c)=>{const e=document.createElement("div");e.textContent=t;if(c)e.className=c;return e};
+function ve(d){bat=d.bat;$("tt").textContent=d.trang_thai;$("phu").textContent=(bat?"Đang nghe bình luận":"Đang tắt")+" · "+d.cho+" câu chờ";$("loi").textContent=d.loi;
+$("bat").disabled=!d.san_sang;$("bat").textContent=bat?"Tắt trả lời":"Bật trả lời";$("bat").className=bat?"tat":"";
+$("ghim").hidden=!d.can_ghim;if(d.can_ghim)$("sp").textContent=d.can_ghim.ten;
+$("nk").replaceChildren(...(d.nhat_ky.length?d.nhat_ky.map(n=>{const m=chu("","muc");m.append(chu("Khách: "+n.hoi),chu(n.dap?"Em: "+n.dap:""),chu(n.ghi,"mo"));return m}):[chu("Chưa có câu nào.","mo")]));
+if(dau){dau=false;K.forEach(k=>{if(k!="nguon_video")$(k).value=d.cai_dat[k]});nguon(d.cai_dat.nguon_video)}}
+async function nguon(c){let l=[];try{l=await goi("/api/nguon")}catch(e){}if(!l.includes(c))l.unshift(c);$("nguon_video").replaceChildren(...l.map(x=>new Option(x,x,false,x==c)))}
+const lam=f=>async()=>{try{ve(await f());$("bao").textContent=""}catch(e){$("bao").textContent=$("loi").textContent=e.message}};
+$("bat").onclick=lam(()=>goi("/api/bat",{bat:!bat}));$("thu").onclick=lam(()=>goi("/api/thu",{hoi:$("hoi").value}));
+$("luu").onclick=async()=>{try{ve(await goi("/api/cai-dat",Object.fromEntries(K.map(k=>[k,$(k).value]))));$("bao").textContent="Đã lưu"}catch(e){$("bao").textContent=e.message}};
+const xem=async()=>{try{ve(await goi("/api/xem"))}catch(e){$("loi").textContent="App đã tắt. Mở lại bằng MO_GIONG_LIVE.bat"}};xem();setInterval(xem,1000);
+</script></html>
