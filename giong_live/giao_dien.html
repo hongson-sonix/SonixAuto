@@ -14,9 +14,9 @@ label{display:block;font-size:14px;color:#4c5b4e}.luoi{display:grid;grid-templat
 <section class="hang"><div class="dan"><b id="tt">…</b><div class="mo" id="phu"></div><div class="loi" id="loi"></div></div><button id="bat" disabled>Bật trả lời</button></section>
 <section id="ghim" hidden><h2>Sản phẩm khách vừa hỏi</h2><b id="sp"></b><div class="mo" id="ghi"></div></section>
 <section><h2>Nói thử</h2><div class="hang"><input class="dan" id="hoi" placeholder="Ví dụ: đạm cá pha chung kích rễ được không"><button class="phu" id="thu">Nói thử</button></div><p class="mo">Tiếng phát ra loa mặc định của máy. Nếu đang live thì khách cũng nghe.</p></section>
-<section><h2>Cửa sổ video</h2><div id="vd" class="mo">Chưa chọn video.</div><p class="hang"><button class="phu" id="chon">Chọn video</button><button class="phu" id="mo">Mở cửa sổ video</button><button class="phu" id="dong">Đóng</button></p><p class="mo" id="vt"></p><p class="mo">Trong LIVE Studio, thêm nguồn quay cửa sổ (Window capture), chọn "Video Live". Đừng thu nhỏ cửa sổ video xuống thanh tác vụ.</p></section>
+<section><h2>Video live (phát bằng OBS)</h2><div id="vd" class="mo">Chưa chọn video.</div><p class="hang"><button class="phu" id="chon">Chọn video</button><button class="phu" id="mo">Phát video</button><button class="phu" id="dong">Đóng</button></p><p class="mo" id="vt"></p><p class="mo">Trong LIVE Studio, thêm nguồn Camera, chọn "OBS Virtual Camera". Đổi video thì chỉ cần Chọn video ở đây, LIVE Studio giữ nguyên.</p></section>
 <section><h2>Cài đặt</h2><div class="luoi">
-<label>Chương trình khác phát video (khi không dùng cửa sổ video)<select id="nguon_video"></select></label>
+<label>Chương trình phát video (sẽ nhỏ tiếng)<select id="nguon_video"></select></label>
 <label>Tiếng video khi đang nói (%)<input id="muc_nho" type="number" min="0" max="100"></label>
 <label>Tốc độ nói<input id="toc_do" type="number" step="0.05" min="0.8" max="1.4"></label>
 <label>Chất lượng giọng<select id="so_buoc"><option value="16">Nhanh</option><option value="32">Kỹ, chậm hơn</option></select></label>
@@ -32,7 +32,7 @@ const chu=(t,c)=>{const e=document.createElement("div");e.textContent=t;if(c)e.c
 function ve(d){bat=d.bat;$("tt").textContent=d.trang_thai;$("phu").textContent=(bat?"Đang nghe bình luận":"Đang tắt")+" · "+d.cho+" câu chờ";$("loi").textContent=d.loi;
 $("bat").disabled=!d.san_sang;$("bat").textContent=bat?"Tắt trả lời":"Bật trả lời";$("bat").className=bat?"tat":"";
 $("ghim").hidden=!d.can_ghim;if(d.can_ghim){$("sp").textContent=d.can_ghim.ten;$("ghi").textContent=d.can_ghim.ghi}
-$("vd").textContent=d.cai_dat.video.length?d.cai_dat.video.map((v,i)=>(i+1)+". "+v).join("\n"):"Chưa chọn video.";$("vt").className=d.video.loi?"loi":"mo";$("vt").textContent=!d.video.mo?"Cửa sổ video: đang đóng":d.video.loi||"Đang phát "+d.video.ten+" · âm lượng "+Math.round(d.video.am*100)+"%";
+$("vd").textContent=d.cai_dat.video.length?d.cai_dat.video.map((v,i)=>(i+1)+". "+v).join("\n"):"Chưa chọn video.";const v=d.video;$("vt").className=v.loi||v.mo&&!v.camera?"loi":"mo";$("vt").textContent=!v.mo?"OBS: chưa phát":v.loi||"Đang phát "+v.ten+" · "+Math.floor(v.giay/60)+":"+String(v.giay%60).padStart(2,"0")+(v.camera?" · camera ảo đang bật":" · CAMERA ẢO ĐANG TẮT, bấm Phát video lại");
 $("ti").textContent=d.tien_ich?"Tiện ích ghim: đã nối":"Tiện ích ghim: chưa nối (cần cài tiện ích và mở trang LIVE trên Chrome)";
 $("nk").replaceChildren(...(d.nhat_ky.length?d.nhat_ky.map(n=>{const m=chu("","muc");m.append(chu("Khách: "+n.hoi),chu(n.dap?"Em: "+n.dap:""),chu(n.ghi,"mo"));return m}):[chu("Chưa có câu nào.","mo")]));
 if(dau){dau=false;K.forEach(k=>{if(k!="nguon_video")$(k).value=d.cai_dat[k]});nguon(d.cai_dat.nguon_video);$("tu_ghim").checked=d.cai_dat.tu_ghim;tukhoa(d.cai_dat.tu_khoa)}}

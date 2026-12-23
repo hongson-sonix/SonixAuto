@@ -4,6 +4,8 @@ Bình luận mới (Kid TE ghi lại) -> bộ não Kid TE soạn câu -> OmniVoi
 Chạy bằng Python của bộ OmniVoice. Giao diện: http://127.0.0.1:8795
 """
 import atexit
+import base64
+import hashlib
 import importlib.util
 import json
 import os
@@ -179,42 +181,175 @@ class AmLuong:
             time.sleep(giay / buoc)
 
 
-# ------------------------------------------------------------------ cửa sổ video
-class CuaSoVideo:
-    """Cửa sổ Edge riêng phát video. Trang video tự nhỏ tiếng khi app báo đang nói, mất liên lạc thì tự to lại."""
-    KIEU = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/mp4", ".webm": "video/webm", ".mkv": "video/webm"}
+# ------------------------------------------------------------------ OBS phát video
+class LoiOBS(Exception):
+    pass
+
+
+class OBS:
+    """OBS phát video 1080x1920 ra camera ảo (hình) và loa (tiếng). Dùng hồ sơ + bộ cảnh riêng tên GiongLive,
+    không đụng cài đặt OBS sẵn có của chủ máy."""
+    TEN, NGUON, CANH = "GiongLive", "Video Live", "Live"
+    DUOI = {".mp4", ".m4v", ".mov", ".webm", ".mkv", ".mts"}
 
     def __init__(self):
-        self.p = None
-        self.luc = 0.0
-        self.trang = {}
-        self.dang_noi = False
+        self.ws = None
+        self.so = 0
+        self.khoa = threading.RLock()
+        self.ds, self.vi_tri = [], 0
+        self.trang = {"mo": False}
 
     @staticmethod
-    def edge():
-        for g in ("ProgramFiles(x86)", "ProgramFiles"):
-            f = Path(os.environ.get(g, "")) / "Microsoft/Edge/Application/msedge.exe"
-            if f.exists():
-                return f
-        raise ValueError("Máy chưa có trình duyệt Microsoft Edge")
+    def exe():
+        f = Path(os.environ.get("ProgramFiles", "")) / "obs-studio/bin/64bit/obs64.exe"
+        if not f.exists():
+            raise LoiOBS("Máy chưa cài OBS Studio")
+        return f
 
-    def mo(self):
-        if self.p and self.p.poll() is None:
-            raise ValueError("Cửa sổ video đang mở rồi")
-        self.p = subprocess.Popen([
-            str(self.edge()), f"--app=http://127.0.0.1:{CONG}/video", f"--user-data-dir={GOC / 'ho_so_video'}",
-            "--window-size=540,980", "--no-first-run", "--no-default-browser-check",
-            "--autoplay-policy=no-user-gesture-required", "--disable-backgrounding-occluded-windows",
-            "--disable-renderer-backgrounding", "--disable-features=CalculateNativeWinOcclusion"])
+    @staticmethod
+    def dang_chay():
+        import psutil
+        return next((p for p in psutil.process_iter(["name"])
+                     if (p.info["name"] or "").lower() == "obs64.exe"), None)
+
+    @staticmethod
+    def _cau_hinh():
+        f = Path(os.environ.get("APPDATA", "")) / "obs-studio/plugin_config/obs-websocket/config.json"
+        return f, (json.loads(f.read_text(encoding="utf-8")) if f.exists() else {})
+
+    def noi(self):
+        import websocket
+        c = self._cau_hinh()[1]
+        ws = websocket.create_connection(f"ws://127.0.0.1:{c.get('server_port', 4455)}", timeout=8,
+                                         suppress_origin=True)
+        chao = json.loads(ws.recv())["d"]
+        d = {"rpcVersion": 1, "eventSubscriptions": 0}
+        if "authentication" in chao:
+            a = chao["authentication"]
+            ma = lambda x: base64.b64encode(hashlib.sha256(x.encode()).digest()).decode()  # noqa: E731
+            d["authentication"] = ma(ma(c.get("server_password", "") + a["salt"]) + a["challenge"])
+        ws.send(json.dumps({"op": 1, "d": d}))
+        if json.loads(ws.recv())["op"] != 2:
+            raise LoiOBS("OBS không cho kết nối")
+        self.ws = ws
+
+    def goi(self, lenh, **du_lieu):
+        with self.khoa:
+            if not self.ws:
+                raise LoiOBS("Chưa nối OBS")
+            self.so += 1
+            try:
+                self.ws.send(json.dumps({"op": 6, "d": {"requestType": lenh, "requestId": str(self.so),
+                                                        "requestData": du_lieu}}))
+                while True:
+                    m = json.loads(self.ws.recv())
+                    if m["op"] == 7 and m["d"]["requestId"] == str(self.so):
+                        break
+            except Exception as e:
+                self.ws = None
+                raise LoiOBS(f"Mất kết nối OBS: {e}") from None
+            tt = m["d"]["requestStatus"]
+            if not tt["result"]:
+                raise LoiOBS(f"OBS báo lỗi ở {lenh}: {tt.get('comment') or tt['code']}")
+            return m["d"].get("responseData") or {}
+
+    def _cho(self, viec, giay=25):
+        """OBS cần vài giây để mở hay đổi bộ cảnh: thử lại tới khi được."""
+        het = time.time() + giay
+        while True:
+            try:
+                return viec()
+            except Exception as e:
+                if time.time() > het:
+                    raise LoiOBS(f"OBS không phản hồi: {e}") from None
+                time.sleep(0.5)
+
+    def mo(self, ds):
+        if not self.dang_chay():
+            f, c = self._cau_hinh()
+            if not c.get("server_password"):
+                raise LoiOBS("Mở OBS một lần, vào Công cụ > Cài đặt máy chủ WebSocket, bật lên rồi thử lại")
+            if not c.get("server_enabled"):
+                f.write_text(json.dumps({**c, "server_enabled": True}, indent=4), encoding="utf-8")
+            subprocess.Popen([str(self.exe()), "--minimize-to-tray"], cwd=str(self.exe().parent))
+        if not self.ws:
+            self._cho(self.noi)
+        self._cho(lambda: self.goi("GetVersion"))
+        tt = self.goi("GetVirtualCamStatus")["outputActive"]
+        rieng = (self.goi("GetProfileList")["currentProfileName"] == self.TEN
+                 and self.goi("GetSceneCollectionList")["currentSceneCollectionName"] == self.TEN)
+        if not rieng:
+            if tt or self.goi("GetStreamStatus")["outputActive"] or self.goi("GetRecordStatus")["outputActive"]:
+                raise LoiOBS("OBS đang phát hoặc quay việc khác, dừng nó trước đã")
+            self._chon("Profile", "profiles", "profileName")
+            self._chon("SceneCollection", "sceneCollections", "sceneCollectionName")
+        self._dung_canh(tt)
+        self.dat_video(ds)
+        if not self.goi("GetVirtualCamStatus")["outputActive"]:
+            self.goi("StartVirtualCam")
+            time.sleep(1)
+            if not self.goi("GetVirtualCamStatus")["outputActive"]:
+                raise LoiOBS("Không bật được camera ảo của OBS")
+
+    def _chon(self, loai, ds, ten):
+        co = self.TEN in self.goi(f"Get{loai}List")[ds]
+        self.goi(("SetCurrent" if co else "Create") + loai, **{ten: self.TEN})
+        self._cho(lambda: self.goi("GetSceneList"))
+
+    def _dung_canh(self, dang_phat):
+        v = self.goi("GetVideoSettings")
+        can = {"baseWidth": 1080, "baseHeight": 1920, "outputWidth": 1080, "outputHeight": 1920,
+               "fpsNumerator": 30, "fpsDenominator": 1}
+        if not dang_phat and any(v.get(k) != x for k, x in can.items()):
+            self.goi("SetVideoSettings", **can)
+        if self.CANH not in [x["sceneName"] for x in self.goi("GetSceneList")["scenes"]]:
+            self.goi("CreateScene", sceneName=self.CANH)
+        self.goi("SetCurrentProgramScene", sceneName=self.CANH)
+        if self.NGUON not in [x["inputName"] for x in self.goi("GetInputList")["inputs"]]:
+            self.goi("CreateInput", sceneName=self.CANH, inputName=self.NGUON, inputKind="ffmpeg_source",
+                     inputSettings={"is_local_file": True, "hw_decode": True, "restart_on_activate": False,
+                                    "clear_on_media_end": False}, sceneItemEnabled=True)
+        so = self.goi("GetSceneItemId", sceneName=self.CANH, sourceName=self.NGUON)["sceneItemId"]
+        self.goi("SetSceneItemTransform", sceneName=self.CANH, sceneItemId=so, sceneItemTransform={
+            "positionX": 0, "positionY": 0, "alignment": 5, "boundsAlignment": 0, "rotation": 0,
+            "boundsType": "OBS_BOUNDS_SCALE_INNER", "boundsWidth": 1080, "boundsHeight": 1920})
+        self.goi("SetInputAudioMonitorType", inputName=self.NGUON, monitorType="OBS_MONITORING_TYPE_MONITOR_ONLY")
+        self.goi("SetInputVolume", inputName=self.NGUON, inputVolumeMul=1.0)
+        self.goi("SetInputMute", inputName=self.NGUON, inputMuted=False)
+
+    def dat_video(self, ds, i=0):
+        self.ds, self.vi_tri = list(ds), i % len(ds)
+        self.goi("SetInputSettings", inputName=self.NGUON, overlay=True, inputSettings={
+            "local_file": str(ds[self.vi_tri]).replace("\\", "/"), "looping": len(ds) == 1})
+        self.goi("TriggerMediaInputAction", inputName=self.NGUON,
+                 mediaAction="OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART")
+
+    def nhip(self):
+        """Gọi đều mỗi giây: hết video thì qua video kế, cập nhật trạng thái cho giao diện."""
+        if not self.ds or not self.ws:
+            self.trang = {"mo": False}
+            return
+        m = self.goi("GetMediaInputStatus", inputName=self.NGUON)
+        if m["mediaState"] == "OBS_MEDIA_STATE_ENDED" and len(self.ds) > 1:
+            self.dat_video(self.ds, self.vi_tri + 1)
+        self.trang = {"mo": True, "ten": Path(self.ds[self.vi_tri]).name, "giay": (m.get("mediaCursor") or 0) // 1000,
+                      "camera": self.goi("GetVirtualCamStatus")["outputActive"],
+                      "loi": f"OBS không phát được {Path(self.ds[self.vi_tri]).name}"
+                      if m["mediaState"] == "OBS_MEDIA_STATE_ERROR" else ""}
 
     def dong(self):
-        if self.p and self.p.poll() is None:
-            self.p.terminate()
-            self.p.wait(10)
-        self.p = None
-
-    def song(self):
-        return time.time() - self.luc < 3
+        self.ds = []
+        if self.ws:
+            if self.goi("GetVirtualCamStatus")["outputActive"]:
+                self.goi("StopVirtualCam")  # còn bật thì OBS sẽ hỏi lại khi thoát
+            self.goi("TriggerMediaInputAction", inputName=self.NGUON,
+                     mediaAction="OBS_WEBSOCKET_MEDIA_INPUT_ACTION_STOP")
+            self.ws.close()
+            self.ws = None
+        self.trang = {"mo": False}
+        p = self.dang_chay()
+        if p:  # đóng êm như bấm dấu X, không ép tắt để OBS kịp lưu
+            subprocess.run(["taskkill", "/PID", str(p.pid)], capture_output=True)
 
 
 def chon_file_video():
@@ -234,7 +369,7 @@ def chon_file_video():
     o = O()
     o.lStructSize = c.sizeof(O)
     o.hwndOwner = c.windll.user32.GetForegroundWindow()
-    loc = c.create_unicode_buffer("Video\0*.mp4;*.mov;*.m4v;*.webm;*.mkv\0")
+    loc = c.create_unicode_buffer("Video\0*.mp4;*.mov;*.m4v;*.webm;*.mkv;*.mts\0")
     ten = c.create_unicode_buffer(32768)
     o.lpstrFilter, o.lpstrFile, o.nMaxFile = c.addressof(loc), c.addressof(ten), len(ten)
     o.lpstrTitle = "Chọn video để live"
@@ -293,7 +428,8 @@ class App:
         self.co_viec = threading.Event()
         self.am = AmLuong()
         self.giong = Giong()
-        self.video = CuaSoVideo()
+        self.video = OBS()
+        self.dang_mo = False
 
     def luu(self, moi):
         so = {"toc_do": (0.8, 1.4), "so_buoc": (8, 32), "muc_nho": (0, 100), "cho_toi_da": (1, 10),
@@ -307,9 +443,11 @@ class App:
         if isinstance(moi.get("video"), list):
             ds = [str(v).strip().strip('"') for v in moi["video"] if str(v).strip()][:50]
             for v in ds:
-                if Path(v).suffix.lower() not in CuaSoVideo.KIEU or not Path(v).is_file():
+                if Path(v).suffix.lower() not in OBS.DUOI or not Path(v).is_file():
                     raise ValueError(f"Không thấy file video: {v}")
             self.S["video"] = ds
+            if ds and self.video.ds and ds != self.video.ds:
+                self.video.dat_video(ds)  # đang phát thì chuyển ngay, LIVE Studio không phải sửa gì
         if isinstance(moi.get("tu_ghim"), bool):
             self.S["tu_ghim"] = moi["tu_ghim"]
         if isinstance(moi.get("tu_khoa"), dict):
@@ -320,17 +458,25 @@ class App:
         FILE_CAI_DAT.write_text(json.dumps(self.S, ensure_ascii=False, indent=1), encoding="utf-8")
 
     def mo_video(self):
+        self.dang_mo = True
+        try:
+            self._mo_video()
+        finally:
+            self.dang_mo = False
+
+    def _mo_video(self):
         if not self.S["video"]:
             raise ValueError("Chọn file video trước đã")
-        self.video.mo()
-        try:  # Kid TE ghim theo lịch nhờ nghe tiếng video: cho nó nghe cửa sổ này
+        self.video.mo(self.S["video"])
+        self.S["nguon_video"] = "obs64.exe"
+        try:  # Kid TE ghim theo lịch nhờ nghe tiếng video: cho nó nghe OBS
             if not self.S["kidte_cu"]:
                 cu = kidte("/api/live/sources", cho=10)["channels"]["tiktok"]["settings"]
                 self.S["kidte_cu"] = {"mode": cu["mode"], "process_name": cu["process_name"]}
                 self._ghi()
-            self._kidte_nghe({"mode": "process", "process_name": "msedge.exe"})
+            self._kidte_nghe({"mode": "process", "process_name": "obs64.exe"})
         except Exception as e:
-            self.loi = f"Video đã mở nhưng chưa chỉnh được Kid TE nghe cửa sổ này: {e}"
+            self.loi = f"Video đã mở nhưng chưa chỉnh được Kid TE nghe OBS: {e}"
 
     def _kidte_nghe(self, dat):
         kidte("/api/live/sources", {"platform": "tiktok", "settings": dat}, cho=10)
@@ -343,15 +489,24 @@ class App:
             self._ghi()
 
     def vong_video(self):
-        """Cửa sổ video bị đóng tay (hoặc lần trước tắt ngang) thì trả Kid TE về nguồn nghe cũ."""
+        """Theo dõi OBS. OBS bị đóng tay (hoặc lần trước tắt ngang) thì trả Kid TE về nguồn nghe cũ."""
         while True:
-            time.sleep(3)
-            mo = self.video.p and self.video.p.poll() is None
-            if self.S["kidte_cu"] and not mo and not self.video.song():
-                try:
+            time.sleep(1)
+            try:
+                self.video.nhip()
+            except Exception:
+                self.video.trang = {"mo": False}
+            try:
+                if self.S["kidte_cu"] and not self.dang_mo and not self.video.dang_chay():
                     self.dong_video()
-                except Exception:
-                    pass  # Kid TE chưa mở: lần sau thử lại
+                elif self.S["kidte_cu"] and not self.dang_mo and not self.video.ws and self.S["video"]:
+                    self.video.noi()  # app mở lại trong lúc OBS vẫn đang phát: nối tiếp, không phát lại từ đầu
+                    self.video.ds = list(self.S["video"])
+                    f = self.video.goi("GetInputSettings", inputName=OBS.NGUON)["inputSettings"].get("local_file", "")
+                    self.video.vi_tri = next((k for k, v in enumerate(self.video.ds)
+                                              if v.replace("\\", "/") == f), 0)
+            except Exception:
+                time.sleep(4)  # OBS hay Kid TE đang bận mở: lần sau thử lại
 
     def san_pham(self):
         return [{"product_id": str(x["product_id"]), "bag_index": x.get("bag_index"), "title": x.get("title", "")}
@@ -461,14 +616,9 @@ class App:
         self.trang_thai = "Đang nói"
         nho = False
         try:
-            if self.video.song():
-                self.video.dang_noi = nho = True
-                time.sleep(0.6)  # chờ trang video hỏi lại và vặn nhỏ xong
-            else:
-                nho = self.am.nho(self.S["nguon_video"], self.S["muc_nho"])
+            nho = self.am.nho(self.S["nguon_video"], self.S["muc_nho"])
             phat(wav)
         finally:
-            self.video.dang_noi = False
             self.am.to_lai(self.S["nguon_video"])
         self.nhat_ky.appendleft({
             "hoi": viec["hoi"], "dap": dap, "sp": sp,
@@ -479,7 +629,7 @@ class App:
         with self.khoa:
             cho = len(self.hang)
         return {"bat": self.bat, "san_sang": self.san_sang, "trang_thai": self.trang_thai, "loi": self.loi,
-                "cho": cho, "can_ghim": self.can_ghim, "tien_ich": time.time() - self.tien_ich_luc < 10, "video": {"mo": self.video.song(), **self.video.trang}, "nhat_ky": list(self.nhat_ky), "cai_dat": self.S}
+                "cho": cho, "can_ghim": self.can_ghim, "tien_ich": time.time() - self.tien_ich_luc < 10, "video": self.video.trang, "nhat_ky": list(self.nhat_ky), "cai_dat": self.S}
 
 
 APP = App()
@@ -504,43 +654,11 @@ class Web(BaseHTTPRequestHandler):
             self.headers.get("Origin", "") in ("", f"http://{h}") and \
             self.headers.get("Sec-Fetch-Site", "none") in ("none", "same-origin")
 
-    def _gui_video(self, so):
-        ds = APP.S["video"]
-        if not so.isdigit() or int(so) >= len(ds) or not Path(ds[int(so)]).is_file():
-            return self._gui(404, {"loi": "không có video"})
-        f = Path(ds[int(so)])
-        n = f.stat().st_size
-        m = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", "bytes=0-"))
-        a = int(m[1]) if m else 0
-        if a >= n:
-            self.send_response(416)
-            self.send_header("Content-Range", f"bytes */{n}")
-            self.send_header("Content-Length", "0")
-            return self.end_headers()
-        b = min(int(m[2]) if m and m[2] else n - 1, n - 1, a + 8 * 1024 * 1024 - 1)
-        with f.open("rb") as h:
-            h.seek(a)
-            d = h.read(b - a + 1)
-        self.send_response(206)
-        self.send_header("Content-Type", CuaSoVideo.KIEU[f.suffix.lower()])
-        self.send_header("Accept-Ranges", "bytes")
-        self.send_header("Content-Range", f"bytes {a}-{b}/{n}")
-        self.send_header("Content-Length", str(len(d)))
-        self.end_headers()
-        try:
-            self.wfile.write(d)
-        except ConnectionError:
-            pass  # trình duyệt bỏ đoạn này để nhảy đoạn khác
-
     def do_GET(self):
         if not self._cua_minh():
             return self._gui(403, {"loi": "chỉ dùng trên máy này"})
         if self.path == "/":
             return self._gui(200, (GOC / "giao_dien.html").read_bytes(), "text/html; charset=utf-8")
-        if self.path == "/video":
-            return self._gui(200, (GOC / "video.html").read_bytes(), "text/html; charset=utf-8")
-        if self.path.startswith("/file-video/"):
-            return self._gui_video(self.path[12:].split("?")[0])
         if self.path == "/api/xem":
             return self._gui(200, APP.xem())
         if self.path == "/api/san-pham":
@@ -585,10 +703,6 @@ class Web(BaseHTTPRequestHandler):
                 if len(hoi) < 2:
                     raise ValueError("Gõ câu hỏi thử đã")
                 APP.them({"hoi": hoi, "luc": time.time(), "thu": True})
-            elif self.path == "/api/video-nhip":
-                APP.video.luc = time.time()
-                APP.video.trang = {"ten": str(d.get("ten"))[:120], "am": d.get("am"), "loi": str(d.get("loi") or "")[:200]}
-                return self._gui(200, {"nho": APP.S["muc_nho"] / 100 if APP.video.dang_noi else 1, "ds": APP.S["video"]})
             elif self.path == "/api/chon-video":
                 ds = chon_file_video()
                 if ds:
