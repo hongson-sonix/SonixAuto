@@ -218,14 +218,36 @@ class CuaSoVideo:
 
 
 def chon_file_video():
-    """Hộp thoại chọn file của Windows (chạy tiến trình riêng vì cửa sổ phải ở luồng chính)."""
-    ma = ("import tkinter as t;from tkinter import filedialog as f;import json;r=t.Tk();r.withdraw();"
-          "r.attributes('-topmost',1);print(json.dumps(f.askopenfilenames(title='Chọn video để live',"
-          "filetypes=[('Video','*.mp4 *.mov *.m4v *.webm *.mkv')])))")
-    k = subprocess.run([sys.executable, "-X", "utf8", "-c", ma], capture_output=True, text=True, encoding="utf-8")
-    if k.returncode:
-        raise ValueError("Không mở được hộp chọn file, anh dán đường dẫn vào ô video")
-    return json.loads(k.stdout.strip().splitlines()[-1])
+    """Hộp thoại chọn file của Windows, chọn được nhiều video."""
+    import ctypes as c
+    from ctypes import wintypes as w
+
+    class O(c.Structure):
+        _fields_ = [("lStructSize", w.DWORD), ("hwndOwner", w.HWND), ("hInstance", w.HINSTANCE),
+                    ("lpstrFilter", c.c_void_p), ("lpstrCustomFilter", c.c_void_p), ("nMaxCustFilter", w.DWORD),
+                    ("nFilterIndex", w.DWORD), ("lpstrFile", c.c_void_p), ("nMaxFile", w.DWORD),
+                    ("lpstrFileTitle", c.c_void_p), ("nMaxFileTitle", w.DWORD), ("lpstrInitialDir", w.LPCWSTR),
+                    ("lpstrTitle", w.LPCWSTR), ("Flags", w.DWORD), ("nFileOffset", w.WORD),
+                    ("nFileExtension", w.WORD), ("lpstrDefExt", w.LPCWSTR), ("lCustData", c.c_void_p),
+                    ("lpfnHook", c.c_void_p), ("lpTemplateName", w.LPCWSTR), ("pvReserved", c.c_void_p),
+                    ("dwReserved", w.DWORD), ("FlagsEx", w.DWORD)]
+    o = O()
+    o.lStructSize = c.sizeof(O)
+    o.hwndOwner = c.windll.user32.GetForegroundWindow()
+    loc = c.create_unicode_buffer("Video\0*.mp4;*.mov;*.m4v;*.webm;*.mkv\0")
+    ten = c.create_unicode_buffer(32768)
+    o.lpstrFilter, o.lpstrFile, o.nMaxFile = c.addressof(loc), c.addressof(ten), len(ten)
+    o.lpstrTitle = "Chọn video để live"
+    o.Flags = 0x80000 | 0x200 | 0x1000 | 0x8  # kiểu mới, chọn nhiều, file phải có, không đổi thư mục
+    if not c.windll.comdlg32.GetOpenFileNameW(c.byref(o)):
+        return []  # bấm Hủy
+    return tach_ten_file(ten[:])
+
+
+def tach_ten_file(s):
+    """Windows trả "thư mục\\0file 1\\0file 2\\0\\0", hoặc một đường dẫn đủ nếu chỉ chọn một file."""
+    ds = s.split("\0\0", 1)[0].split("\0")
+    return ds if len(ds) == 1 else [str(Path(ds[0]) / t) for t in ds[1:]]
 
 
 # ------------------------------------------------------------------ giọng
