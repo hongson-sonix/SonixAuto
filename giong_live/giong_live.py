@@ -99,6 +99,11 @@ def nen_tra_loi(x: dict, bay_gio: float, qua_han: float) -> str:
     return "bình luận cũ" if bay_gio - t.timestamp() > qua_han else ""
 
 
+def nen_chi_ghim(x: dict, bay_gio: float, qua_han: float) -> bool:
+    """Kid TE đang trả lời bình luận này bằng chữ: không nói đè, chỉ ghim món khách hỏi."""
+    return bool(x.get("ai_enabled")) and not nen_tra_loi({**x, "ai_enabled": False, "reply_text": ""}, bay_gio, qua_han)
+
+
 def khong_dau(s: str) -> str:
     s = unicodedata.normalize("NFD", s.lower().replace("đ", "d"))
     s = "".join(c for c in s if not unicodedata.combining(c))
@@ -607,6 +612,11 @@ class App:
                     self.da_thay.add(x["id"])
                     if not nen_tra_loi(x, time.time(), self.S["qua_han"]):
                         self.them({"hoi": x["text"], "luc": time.time(), "thu": False})
+                    elif nen_chi_ghim(x, time.time(), self.S["qua_han"]):
+                        sp = self.ghim(x["text"], False)
+                        if sp:
+                            self.nhat_ky.appendleft({"hoi": x["text"], "dap": "", "sp": sp,
+                                                     "ghi": "Kid TE trả lời chữ, app chỉ ghim"})
                 self.loi = ""
             except Exception as e:
                 self.loi = f"Không đọc được bình luận từ Kid TE: {e}"
