@@ -6,7 +6,9 @@ Chạy bằng Python của bộ OmniVoice. Giao diện: http://127.0.0.1:8795
 import atexit
 import importlib.util
 import json
+import os
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -33,6 +35,8 @@ MAC_DINH = {
     "cho_toi_da": 3,           # số câu xếp hàng
     "qua_han": 60,             # bình luận cũ hơn số giây này thì bỏ
     "tu_ghim": True,
+    "video": [],               # các file video phát lần lượt rồi lặp lại
+    "kidte_cu": None,          # nguồn nghe cũ của Kid TE, để trả lại khi đóng cửa sổ video
     # mã sản phẩm -> các từ khách hay gọi. Sửa được trên giao diện.
     "tu_khoa": {
         "1735265643204216780": "tc01, tc 01, kích rễ, giâm cành",
@@ -175,6 +179,55 @@ class AmLuong:
             time.sleep(giay / buoc)
 
 
+# ------------------------------------------------------------------ cửa sổ video
+class CuaSoVideo:
+    """Cửa sổ Edge riêng phát video. Trang video tự nhỏ tiếng khi app báo đang nói, mất liên lạc thì tự to lại."""
+    KIEU = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/mp4", ".webm": "video/webm", ".mkv": "video/webm"}
+
+    def __init__(self):
+        self.p = None
+        self.luc = 0.0
+        self.trang = {}
+        self.dang_noi = False
+
+    @staticmethod
+    def edge():
+        for g in ("ProgramFiles(x86)", "ProgramFiles"):
+            f = Path(os.environ.get(g, "")) / "Microsoft/Edge/Application/msedge.exe"
+            if f.exists():
+                return f
+        raise ValueError("Máy chưa có trình duyệt Microsoft Edge")
+
+    def mo(self):
+        if self.p and self.p.poll() is None:
+            raise ValueError("Cửa sổ video đang mở rồi")
+        self.p = subprocess.Popen([
+            str(self.edge()), f"--app=http://127.0.0.1:{CONG}/video", f"--user-data-dir={GOC / 'ho_so_video'}",
+            "--window-size=540,980", "--no-first-run", "--no-default-browser-check",
+            "--autoplay-policy=no-user-gesture-required", "--disable-backgrounding-occluded-windows",
+            "--disable-renderer-backgrounding", "--disable-features=CalculateNativeWinOcclusion"])
+
+    def dong(self):
+        if self.p and self.p.poll() is None:
+            self.p.terminate()
+            self.p.wait(10)
+        self.p = None
+
+    def song(self):
+        return time.time() - self.luc < 3
+
+
+def chon_file_video():
+    """Hộp thoại chọn file của Windows (chạy tiến trình riêng vì cửa sổ phải ở luồng chính)."""
+    ma = ("import tkinter as t;from tkinter import filedialog as f;import json;r=t.Tk();r.withdraw();"
+          "r.attributes('-topmost',1);print(json.dumps(f.askopenfilenames(title='Chọn video để live',"
+          "filetypes=[('Video','*.mp4 *.mov *.m4v *.webm *.mkv')])))")
+    k = subprocess.run([sys.executable, "-X", "utf8", "-c", ma], capture_output=True, text=True, encoding="utf-8")
+    if k.returncode:
+        raise ValueError("Không mở được hộp chọn file, anh dán đường dẫn vào ô video")
+    return json.loads(k.stdout.strip().splitlines()[-1])
+
+
 # ------------------------------------------------------------------ giọng
 class Giong:
     def __init__(self):
@@ -218,6 +271,7 @@ class App:
         self.co_viec = threading.Event()
         self.am = AmLuong()
         self.giong = Giong()
+        self.video = CuaSoVideo()
 
     def luu(self, moi):
         so = {"toc_do": (0.8, 1.4), "so_buoc": (8, 32), "muc_nho": (0, 100), "cho_toi_da": (1, 10),
@@ -228,11 +282,54 @@ class App:
                 self.S[k] = v if k == "toc_do" else int(v)
         if isinstance(moi.get("nguon_video"), str) and moi["nguon_video"].strip():
             self.S["nguon_video"] = moi["nguon_video"].strip()[:80]
+        if isinstance(moi.get("video"), list):
+            ds = [str(v).strip().strip('"') for v in moi["video"] if str(v).strip()][:50]
+            for v in ds:
+                if Path(v).suffix.lower() not in CuaSoVideo.KIEU or not Path(v).is_file():
+                    raise ValueError(f"Không thấy file video: {v}")
+            self.S["video"] = ds
         if isinstance(moi.get("tu_ghim"), bool):
             self.S["tu_ghim"] = moi["tu_ghim"]
         if isinstance(moi.get("tu_khoa"), dict):
             self.S["tu_khoa"] = {str(k): str(v)[:300] for k, v in moi["tu_khoa"].items() if str(k).isdigit()}
+        self._ghi()
+
+    def _ghi(self):
         FILE_CAI_DAT.write_text(json.dumps(self.S, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    def mo_video(self):
+        if not self.S["video"]:
+            raise ValueError("Chọn file video trước đã")
+        self.video.mo()
+        try:  # Kid TE ghim theo lịch nhờ nghe tiếng video: cho nó nghe cửa sổ này
+            if not self.S["kidte_cu"]:
+                cu = kidte("/api/live/sources", cho=10)["channels"]["tiktok"]["settings"]
+                self.S["kidte_cu"] = {"mode": cu["mode"], "process_name": cu["process_name"]}
+                self._ghi()
+            self._kidte_nghe({"mode": "process", "process_name": "msedge.exe"})
+        except Exception as e:
+            self.loi = f"Video đã mở nhưng chưa chỉnh được Kid TE nghe cửa sổ này: {e}"
+
+    def _kidte_nghe(self, dat):
+        kidte("/api/live/sources", {"platform": "tiktok", "settings": dat}, cho=10)
+
+    def dong_video(self):
+        self.video.dong()
+        if self.S["kidte_cu"]:
+            self._kidte_nghe(self.S["kidte_cu"])
+            self.S["kidte_cu"] = None
+            self._ghi()
+
+    def vong_video(self):
+        """Cửa sổ video bị đóng tay (hoặc lần trước tắt ngang) thì trả Kid TE về nguồn nghe cũ."""
+        while True:
+            time.sleep(3)
+            mo = self.video.p and self.video.p.poll() is None
+            if self.S["kidte_cu"] and not mo and not self.video.song():
+                try:
+                    self.dong_video()
+                except Exception:
+                    pass  # Kid TE chưa mở: lần sau thử lại
 
     def san_pham(self):
         return [{"product_id": str(x["product_id"]), "bag_index": x.get("bag_index"), "title": x.get("title", "")}
@@ -342,9 +439,14 @@ class App:
         self.trang_thai = "Đang nói"
         nho = False
         try:
-            nho = self.am.nho(self.S["nguon_video"], self.S["muc_nho"])
+            if self.video.song():
+                self.video.dang_noi = nho = True
+                time.sleep(0.6)  # chờ trang video hỏi lại và vặn nhỏ xong
+            else:
+                nho = self.am.nho(self.S["nguon_video"], self.S["muc_nho"])
             phat(wav)
         finally:
+            self.video.dang_noi = False
             self.am.to_lai(self.S["nguon_video"])
         self.nhat_ky.appendleft({
             "hoi": viec["hoi"], "dap": dap, "sp": sp,
@@ -355,7 +457,7 @@ class App:
         with self.khoa:
             cho = len(self.hang)
         return {"bat": self.bat, "san_sang": self.san_sang, "trang_thai": self.trang_thai, "loi": self.loi,
-                "cho": cho, "can_ghim": self.can_ghim, "tien_ich": time.time() - self.tien_ich_luc < 10, "nhat_ky": list(self.nhat_ky), "cai_dat": self.S}
+                "cho": cho, "can_ghim": self.can_ghim, "tien_ich": time.time() - self.tien_ich_luc < 10, "video": {"mo": self.video.song(), **self.video.trang}, "nhat_ky": list(self.nhat_ky), "cai_dat": self.S}
 
 
 APP = App()
@@ -377,13 +479,46 @@ class Web(BaseHTTPRequestHandler):
     def _cua_minh(self):  # trang web lạ không gọi lén được
         h = self.headers.get("Host", "")
         return h in (f"127.0.0.1:{CONG}", f"localhost:{CONG}") and \
-            self.headers.get("Origin", "") in ("", f"http://{h}")
+            self.headers.get("Origin", "") in ("", f"http://{h}") and \
+            self.headers.get("Sec-Fetch-Site", "none") in ("none", "same-origin")
+
+    def _gui_video(self, so):
+        ds = APP.S["video"]
+        if not so.isdigit() or int(so) >= len(ds) or not Path(ds[int(so)]).is_file():
+            return self._gui(404, {"loi": "không có video"})
+        f = Path(ds[int(so)])
+        n = f.stat().st_size
+        m = re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", "bytes=0-"))
+        a = int(m[1]) if m else 0
+        if a >= n:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{n}")
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
+        b = min(int(m[2]) if m and m[2] else n - 1, n - 1, a + 8 * 1024 * 1024 - 1)
+        with f.open("rb") as h:
+            h.seek(a)
+            d = h.read(b - a + 1)
+        self.send_response(206)
+        self.send_header("Content-Type", CuaSoVideo.KIEU[f.suffix.lower()])
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Range", f"bytes {a}-{b}/{n}")
+        self.send_header("Content-Length", str(len(d)))
+        self.end_headers()
+        try:
+            self.wfile.write(d)
+        except ConnectionError:
+            pass  # trình duyệt bỏ đoạn này để nhảy đoạn khác
 
     def do_GET(self):
         if not self._cua_minh():
             return self._gui(403, {"loi": "chỉ dùng trên máy này"})
         if self.path == "/":
             return self._gui(200, (GOC / "giao_dien.html").read_bytes(), "text/html; charset=utf-8")
+        if self.path == "/video":
+            return self._gui(200, (GOC / "video.html").read_bytes(), "text/html; charset=utf-8")
+        if self.path.startswith("/file-video/"):
+            return self._gui_video(self.path[12:].split("?")[0])
         if self.path == "/api/xem":
             return self._gui(200, APP.xem())
         if self.path == "/api/san-pham":
@@ -428,6 +563,18 @@ class Web(BaseHTTPRequestHandler):
                 if len(hoi) < 2:
                     raise ValueError("Gõ câu hỏi thử đã")
                 APP.them({"hoi": hoi, "luc": time.time(), "thu": True})
+            elif self.path == "/api/video-nhip":
+                APP.video.luc = time.time()
+                APP.video.trang = {"ten": str(d.get("ten"))[:120], "am": d.get("am"), "loi": str(d.get("loi") or "")[:200]}
+                return self._gui(200, {"nho": APP.S["muc_nho"] / 100 if APP.video.dang_noi else 1, "ds": APP.S["video"]})
+            elif self.path == "/api/chon-video":
+                ds = chon_file_video()
+                if ds:
+                    APP.luu({"video": ds})
+            elif self.path == "/api/mo-video":
+                APP.mo_video()
+            elif self.path == "/api/dong-video":
+                APP.dong_video()
             elif self.path == "/api/cai-dat":
                 APP.luu(d)
             else:
@@ -442,6 +589,7 @@ def main():
     atexit.register(lambda: APP.am.goc and APP.am.to_lai(APP.S["nguon_video"]))
     threading.Thread(target=APP.vong_noi, daemon=True).start()
     threading.Thread(target=APP.vong_nghe, daemon=True).start()
+    threading.Thread(target=APP.vong_video, daemon=True).start()
     print(f"Giọng Live: http://127.0.0.1:{CONG}", flush=True)
     try:
         web.serve_forever()
