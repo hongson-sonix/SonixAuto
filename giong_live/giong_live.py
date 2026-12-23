@@ -10,6 +10,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -261,7 +262,7 @@ class OBS:
                 return viec()
             except Exception as e:
                 if time.time() > het:
-                    raise LoiOBS(f"OBS không phản hồi: {e}") from None
+                    raise LoiOBS(f"OBS không phản hồi, tắt hẳn OBS rồi bấm Phát video lại ({e})") from None
                 time.sleep(0.5)
 
     def mo(self, ds):
@@ -309,16 +310,32 @@ class OBS:
             self.goi("CreateInput", sceneName=self.CANH, inputName=self.NGUON, inputKind="ffmpeg_source",
                      inputSettings={"is_local_file": True, "hw_decode": True, "restart_on_activate": False,
                                     "clear_on_media_end": False}, sceneItemEnabled=True)
-        so = self.goi("GetSceneItemId", sceneName=self.CANH, sourceName=self.NGUON)["sceneItemId"]
-        self.goi("SetSceneItemTransform", sceneName=self.CANH, sceneItemId=so, sceneItemTransform={
-            "positionX": 0, "positionY": 0, "alignment": 5, "boundsAlignment": 0, "rotation": 0,
-            "boundsType": "OBS_BOUNDS_SCALE_INNER", "boundsWidth": 1080, "boundsHeight": 1920})
         self.goi("SetInputAudioMonitorType", inputName=self.NGUON, monitorType="OBS_MONITORING_TYPE_MONITOR_ONLY")
         self.goi("SetInputVolume", inputName=self.NGUON, inputVolumeMul=1.0)
         self.goi("SetInputMute", inputName=self.NGUON, inputMuted=False)
 
+    @staticmethod
+    def do_xoay(f):
+        """Máy ảnh quay dọc vẫn ghi hình ngang kèm dấu "xoay 90 độ", OBS bỏ qua dấu này nên phải tự xoay."""
+        cc = shutil.which("ffprobe") or next(
+            (str(x) for x in (Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft/WinGet/Packages")
+             .glob("Gyan.FFmpeg*/*/bin/ffprobe.exe")), None)
+        if not cc:
+            return 0
+        k = subprocess.run([cc, "-v", "error", "-select_streams", "v:0", "-show_entries",
+                            "stream_side_data=rotation", "-of", "csv=p=0", str(f)], capture_output=True, text=True,
+                           creationflags=0x08000000 if os.name == "nt" else 0)
+        m = re.search(r"-?\d+", k.stdout)
+        return -int(m[0]) % 360 if m else 0  # ffprobe đếm ngược kim đồng hồ, OBS đếm xuôi
+
     def dat_video(self, ds, i=0):
         self.ds, self.vi_tri = list(ds), i % len(ds)
+        xoay = self.do_xoay(self.ds[self.vi_tri])
+        rong, cao = (1920, 1080) if xoay % 180 else (1080, 1920)
+        so = self.goi("GetSceneItemId", sceneName=self.CANH, sourceName=self.NGUON)["sceneItemId"]
+        self.goi("SetSceneItemTransform", sceneName=self.CANH, sceneItemId=so, sceneItemTransform={
+            "positionX": 540, "positionY": 960, "alignment": 0, "boundsAlignment": 0, "rotation": xoay,
+            "boundsType": "OBS_BOUNDS_SCALE_INNER", "boundsWidth": rong, "boundsHeight": cao})
         self.goi("SetInputSettings", inputName=self.NGUON, overlay=True, inputSettings={
             "local_file": str(ds[self.vi_tri]).replace("\\", "/"), "looping": len(ds) == 1})
         self.goi("TriggerMediaInputAction", inputName=self.NGUON,
@@ -338,18 +355,15 @@ class OBS:
                       if m["mediaState"] == "OBS_MEDIA_STATE_ERROR" else ""}
 
     def dong(self):
-        self.ds = []
+        """Dừng video và camera ảo. OBS để yên dưới khay, lần sau phát lại nhanh hơn."""
+        self.ds, self.trang = [], {"mo": False}
         if self.ws:
-            if self.goi("GetVirtualCamStatus")["outputActive"]:
-                self.goi("StopVirtualCam")  # còn bật thì OBS sẽ hỏi lại khi thoát
             self.goi("TriggerMediaInputAction", inputName=self.NGUON,
                      mediaAction="OBS_WEBSOCKET_MEDIA_INPUT_ACTION_STOP")
+            if self.goi("GetVirtualCamStatus")["outputActive"]:
+                self.goi("StopVirtualCam")
             self.ws.close()
             self.ws = None
-        self.trang = {"mo": False}
-        p = self.dang_chay()
-        if p:  # đóng êm như bấm dấu X, không ép tắt để OBS kịp lưu
-            subprocess.run(["taskkill", "/PID", str(p.pid)], capture_output=True)
 
 
 def chon_file_video():

@@ -37,7 +37,7 @@ try:
     print("nho", A.am.nho("obs64.exe", 15), am())
     A.am.to_lai("obs64.exe")
     print("to lai", am())
-    for _ in range(8):
+    for _ in range(15):
         time.sleep(4)
         n = nguon()["health"]
         if n.get("state") == "locked":
@@ -51,5 +51,4 @@ try:
         print("doi video", A.video.trang)
 finally:
     A.dong_video()
-time.sleep(4)
-print("obs con chay:", bool(A.video.dang_chay()), "| tra lai kidte:", nguon()["settings"] == truoc)
+print(" tra lai kidte:", nguon()["settings"] == truoc)
