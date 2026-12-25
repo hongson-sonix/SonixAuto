@@ -1,5 +1,13 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.16.2
+- **Facebook an toàn hơn cho nick** (giảm nguy cơ bị khóa, không thể bảo đảm 100%):
+  - Chạy ngầm bằng cửa sổ Chrome bình thường đặt ngoài màn hình, không còn tự xưng "HeadlessChrome" (Facebook đọc được dấu hiệu này). Lúc tool làm việc trên thanh tác vụ có thêm biểu tượng Chrome, bác đừng tắt.
+  - **Khóa an toàn 72 giờ**: nick gặp trang xác minh / đăng nhập thì tool ngưng mọi việc Facebook của nick đó và báo Telegram. Bác tự mở Facebook xác minh, xong bấm «Đã xác minh xong, cho tool chạy lại».
+  - Bớt dày: xin vào nhóm tối đa 3 nhóm/ngày (cách 1,5-3 tiếng), đăng nhóm tối đa 3 bài/ngày (cách 1-2 tiếng), chỉ 7h-22h, Chủ nhật nghỉ. Đọc thông báo/tin nhắn 45-90 phút một lần (trước ~10 phút), ban đêm không đọc.
+  - **Nick mặc định chỉ «Soạn sẵn»**: muốn tool tự bấm Đăng (bài, Reels, Marketplace, chiến dịch nhóm) phải bật «Cho phép tool tự bấm Đăng trên nick này» ở từng nick. Chiến dịch nhóm đang chạy sẽ tạm dừng tới khi bật.
+- **Tắt đăng Reels qua mã kết nối**: đo thật trên Làm Vườn Dễ Ẹt, 20 Reels đăng qua mã gần như 0 view, đăng tay được hàng trăm tới hàng chục nghìn view. Reels Fanpage giờ đăng bằng trình duyệt của nick quản lý Trang (cần thêm nick đó vào app). Mã kết nối vẫn dùng cho bài viết, bình luận, thống kê. Kho video bỏ đích «Trang (mã)». Có công tắc bật lại nếu cần.
+
 ## 2.16.1
 - **Xưởng Reup, chọn ở bước xuất**: thư mục đầu ra (CHƯA UP của kênh TikTok, YouTube, Shopee, Facebook hoặc thư mục tự ghi) và độ nét 1080p, 2K, 4K. Có ở tab Tiến trình và trong hộp Xuất video của màn hình edit, chọn 1 lần app tự nhớ.
 - Video làm xong tự vào thư mục đã chọn. Video đã đăng rồi không bị chép lại, tránh đăng trùng.

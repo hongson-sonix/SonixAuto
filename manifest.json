@@ -1,7 +1,7 @@
 {
- "version": "2.16.1",
- "built_at": "2026-12-22T09:57:11Z",
- "notes": "- **Xưởng Reup, chọn ở bước xuất**: thư mục đầu ra (CHƯA UP của kênh TikTok, YouTube, Shopee, Facebook hoặc thư mục tự ghi) và độ nét 1080p, 2K, 4K. Có ở tab Tiến trình và trong hộp Xuất video của màn hình edit, chọn 1 lần app tự nhớ.\n- Video làm xong tự vào thư mục đã chọn. Video đã đăng rồi không bị chép lại, tránh đăng trùng.",
+ "version": "2.16.2",
+ "built_at": "2026-12-25T09:29:32Z",
+ "notes": "- **Facebook an toàn hơn cho nick** (giảm nguy cơ bị khóa, không thể bảo đảm 100%):\n  - Chạy ngầm bằng cửa sổ Chrome bình thường đặt ngoài màn hình, không còn tự xưng \"HeadlessChrome\" (Facebook đọc được dấu hiệu này). Lúc tool làm việc trên thanh tác vụ có thêm biểu tượng Chrome, bác đừng tắt.\n  - **Khóa an toàn 72 giờ**: nick gặp trang xác minh / đăng nhập thì tool ngưng mọi việc Facebook của nick đó và báo Telegram. Bác tự mở Facebook xác minh, xong bấm «Đã xác minh xong, cho tool chạy lại».\n  - Bớt dày: xin vào nhóm tối đa 3 nhóm/ngày (cách 1,5-3 tiếng), đăng nhóm tối đa 3 bài/ngày (cách 1-2 tiếng), chỉ 7h-22h, Chủ nhật nghỉ. Đọc thông báo/tin nhắn 45-90 phút một lần (trước ~10 phút), ban đêm không đọc.\n  - **Nick mặc định chỉ «Soạn sẵn»**: muốn tool tự bấm Đăng (bài, Reels, Marketplace, chiến dịch nhóm) phải bật «Cho phép tool tự bấm Đăng trên nick này» ở từng nick. Chiến dịch nhóm đang chạy sẽ tạm dừng tới khi bật.\n- **Tắt đăng Reels qua mã kết nối**: đo thật trên Làm Vườn Dễ Ẹt, 20 Reels đăng qua mã gần như 0 view, đăng tay được hàng trăm tới hàng chục nghìn view. Reels Fanpage giờ đăng bằng trình duyệt của nick quản lý Trang (cần thêm nick đó vào app). Mã kết nối vẫn dùng cho bài viết, bình luận, thống kê. Kho video bỏ đích «Trang (mã)». Có công tắc bật lại nếu cần.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "64add0662a2f51170123087241b11d64edbc8f4556a42f3d25d53af7ee2e351f",
-   "size": 75484
+   "sha256": "7e883b2c49538b7e8c1b61131a20c8638ea941e0ec691284733fbcd212f0f746",
+   "size": 77118
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "31e11195340ab38bbfcceca745056dc3d26a24de60a72decb5f16444b7cc4f69",
+   "sha256": "235941e09bc1637da9228fbeb54fcf0ebce51150c1438f22090c31966c501116",
    "size": 7
   },
   {
@@ -175,8 +175,8 @@
   },
   {
    "path": "core/chrome_kenh.py",
-   "sha256": "59f73cd3c82fb6b74b68b7520a7340d112e51e8089cb9935ea887d1ae3ac16cd",
-   "size": 5624
+   "sha256": "1a92b50f9751d7d32183463756dd3e41bdbeef0e30a80155bd756f62838703e9",
+   "size": 6708
   },
   {
    "path": "core/config.py",
@@ -250,18 +250,18 @@
   },
   {
    "path": "core/fb_mkt.py",
-   "sha256": "e8f359dd563524398d87ca506130fe5688800764a0ffbc4250d1687150498830",
-   "size": 9950
+   "sha256": "eae9b496b4cda96fbfa79c761a9777070577835591ec22fc4130f9c968f3d84a",
+   "size": 10027
   },
   {
    "path": "core/fb_nhom.py",
-   "sha256": "2a189dcfb8060ec2b6909896be251c10d7585fc4ba5a563768b7b4e8efc2d025",
-   "size": 24904
+   "sha256": "f7b76f7b75ba20bacc9abf3acc18be55c0bef90971f0f8d0dd86368c5c203b95",
+   "size": 24942
   },
   {
    "path": "core/fb_nick.py",
-   "sha256": "0f12521e1cba89286d990899e053a76d5ec7fe2447abdac808a521184a54fed7",
-   "size": 25990
+   "sha256": "244b3fafa3e6c5961e177f4190b7493692ddc6f6f57563e9574a35cd7021480a",
+   "size": 30159
   },
   {
    "path": "core/fb_parse.py",
@@ -270,18 +270,18 @@
   },
   {
    "path": "core/fb_post.py",
-   "sha256": "276a5091124c03e6f897add5794895c4685304780807919e6b884d5b583b52df",
-   "size": 28361
+   "sha256": "b398cc6075cf7f25dbe3f0ab0f65851ba5b27483ea2436d5ac016280fcb2f02f",
+   "size": 28920
   },
   {
    "path": "core/fb_reels.py",
-   "sha256": "077bc5af8796270b3c82a3a2c9b788acedf49cb003f5a4cfae86b9200c9a0e10",
-   "size": 7807
+   "sha256": "faee44a734d08a5f51f1979edde90a18815e81952673cfaacdad3a70d2368687",
+   "size": 7884
   },
   {
    "path": "core/fb_ui.py",
-   "sha256": "0a4bac07020bc09acb73d3ceda16a9af5d18789d18b6428cf51795ff3e2762b2",
-   "size": 112240
+   "sha256": "fbd2fbd9706d972db2d8eb361d725cd7b688615fc26c138f8b092f4ceb59490c",
+   "size": 116105
   },
   {
    "path": "core/fbq.py",
@@ -315,8 +315,8 @@
   },
   {
    "path": "core/kho.py",
-   "sha256": "58ccc40bfb86962ef9041eb4d13d3a1be4b4c44b28650ebc8f423eeabddc6067",
-   "size": 10258
+   "sha256": "af1acf4124709847ec8672150fc0092ad2cba004b9ad8f7b91390c553f1c1aef",
+   "size": 10346
   },
   {
    "path": "core/kho_ui.py",
@@ -640,8 +640,8 @@
   },
   {
    "path": "runner.py",
-   "sha256": "4ae10e8f3939f528463d7e7216100768b4cfea86bb3cfc102b0c24fc8591175f",
-   "size": 46650
+   "sha256": "901b71a50d606b0a5ff259e4201d6b6d83f5413f0f16d227bba84fa35c729ada",
+   "size": 47259
   },
   {
    "path": "tao_manifest.py",
