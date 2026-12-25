@@ -1440,7 +1440,8 @@ def _picker(S):
         if name in ten_found:
             continue
         cho, hen, loi = _dem_reels(name)
-        sub = "🟢 Đăng Reels qua mã kết nối · thư mục " + __import__("html").escape(str(fbq.base(p) or "chưa có"))
+        sub = ("🟢 Đăng Reels qua mã kết nối · thư mục " + __import__("html").escape(str(fbq.base(p) or "chưa có"))) if S.get("fb_reels_api") \
+            else "🔑 Có mã kết nối (bài viết, bình luận) · Reels qua mã đã tắt: cần nick quản lý Trang trong app để đăng Reels"
         cards += _card(f"?go=facebook&fb={quote('p:' + name)}", i, name, sub, [(cho, "Reels chờ duyệt"), (hen, "Reels đã lên lịch"), (loi, "Reels lỗi")])
         i += 1
     if cards:
