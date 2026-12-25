@@ -283,6 +283,10 @@ def fail_tiktok(job, settings, err):
     tg_su_co(job, "Đăng TikTok lỗi, video đã chuyển vào " + FOLDER_ERR, msg)
 
 
+REELS_API_TAT = ("Đã tắt đăng Reels qua mã kết nối (đo thật: Reels đăng qua mã gần như 0 view). Video vẫn ở thư mục cũ, "
+                 "bác đăng bằng trình duyệt ở tab Reels của Trang.")
+
+
 def run_facebook(job, settings):
     page = fbq.page(settings, job["channel"])
     if not page:
@@ -483,6 +487,10 @@ def _run_once():
             log("  · Có lệnh dừng → không đăng thêm video, dừng bộ đăng")
             return
         if job["platform"] == "facebook":
+            if not settings.get("fb_reels_api"):  # đã tắt đăng Reels qua mã kết nối: đo thật gần như 0 view
+                db.update_job(job["id"], status="error", result=REELS_API_TAT)
+                log(f"  · #{job['id']} {job['channel']}: bỏ qua, đã tắt đăng Reels qua mã kết nối (video giữ nguyên chỗ cũ)")
+                continue
             if not due_facebook(job, now, settings) or not db.claim_job(job["id"]):
                 continue
             log(f"▶ #{job['id']} FACEBOOK · {job['channel']} · {Path(job['video_path']).name}")

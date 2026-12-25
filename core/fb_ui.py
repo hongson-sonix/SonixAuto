@@ -1730,18 +1730,23 @@ def _thong_bao_trang(S, name, nick, pf, tok):
 def _reels_trang(S, name, nick, asset):
     """Tab Reels: Trang có mã kết nối -> đăng qua mã (giữ nguyên); không có mã -> đăng bằng Chrome của nick quản lý Trang."""
     tok = next((p for p in fbq.pages(S) if p["name"] == name and p.get("token") and str(p.get("page_id", "")).isdigit()), None)
-    if tok:
+    if tok and S.get("fb_reels_api"):
         _reels_fanpage(S, name)
+        _o_reels_api(S)
         return
     if nick and asset:
         from . import vq, vq_ui
         _bang_khoa(nick)
-        st.info(f"🛡️ Trang này đang đăng bằng trình duyệt của nick «{nick}». Facebook coi đây là nick quản trị tự bấm, nếu dày "
-                "dễ bị nghi. **An toàn hơn cho nick: lấy mã kết nối** (đăng qua cổng chính thức của Meta, nút bên dưới). "
-                "Đăng bằng trình duyệt có thể được nhiều view Reels hơn, nên giữ 1-2 Reels/ngày mỗi Trang.")
+        st.info(f"🛡️ Reels của Trang này đăng bằng trình duyệt của nick «{nick}» (đăng tay lên lịch). Đo thật trên Làm Vườn Dễ Ẹt: "
+                "Reels đăng qua mã kết nối gần như 0 view nên đã tắt cách đó. Để nick quản trị an toàn, giữ 1-2 Reels/ngày mỗi Trang.")
         vq_ui.render_trang(S, vq.dam_bao_trang(S, name, nick, asset))
-        with st.expander("🔑 Lấy mã kết nối: đăng qua cổng chính thức của Meta, an toàn cho nick quản trị"):
-            _connect(S)
+        if tok:
+            _o_reels_api(S)
+        return
+    if tok:
+        st.warning("Đăng Reels qua mã kết nối đã tắt (đo thật gần như 0 view). Để đăng Reels cho Trang này, bác thêm và đăng nhập "
+                   "nick quản lý Trang (Vườn Facebook → ➕ Thêm nick Facebook), tool sẽ đăng bằng trình duyệt.")
+        _o_reels_api(S)
         return
     st.info("Trang này chưa có mã kết nối và chưa có nick quản lý Trang trong app. Cách 1: thêm và đăng nhập nick quản lý Trang "
             "(Vườn Facebook → ➕ Thêm nick Facebook) rồi bấm Đọc thử, tool sẽ tự đăng bằng trình duyệt. Cách 2: dán mã kết nối bên dưới.")
@@ -1880,9 +1885,25 @@ def render(S):
     elif v.startswith("r:"):
         _back("Chọn Fanpage khác")
         _head(f"Đăng Reels: {v[2:]}", 0, "#ec4899", "#f59e0b")
-        _reels_fanpage(S, v[2:])
+        if S.get("fb_reels_api"):
+            _reels_fanpage(S, v[2:])
+        else:
+            st.warning("Đăng Reels qua mã kết nối đã tắt (đo thật gần như 0 view). Bác vào Trang đó trong Vườn Facebook, tab Reels, "
+                       "để đăng bằng trình duyệt của nick quản lý Trang.")
+        _o_reels_api(S)
     else:
         _picker(S)
+
+
+def _o_reels_api(S):
+    with st.expander("Đăng Reels qua mã kết nối (đang tắt, không khuyên dùng)"):
+        st.caption("Đo thật: 20 Reels đăng qua mã trên Làm Vườn Dễ Ẹt (11-19/11) cộng lại chỉ khoảng 5 view, trong khi đăng tay "
+                   "cùng trang được hàng trăm tới hàng chục nghìn view. Mã kết nối vẫn dùng cho bài viết, bình luận, thống kê.")
+        v = st.toggle("Bật lại đăng Reels qua mã kết nối", value=bool(S.get("fb_reels_api")), key="fb_reels_api_tg")
+        if v != bool(S.get("fb_reels_api")):
+            S["fb_reels_api"] = v
+            save_settings(S)
+            st.rerun()
 
 
 def _reels_fanpage(S, name):

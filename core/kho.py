@@ -126,7 +126,7 @@ def noi_dang(S) -> list:
         if a.get("pf") in TEN_PF:
             out.append((a["pf"], a["name"], f"{TEN_PF[a['pf']]} · {a['name']}"))
             co.add(a["name"])
-    for pg in fbq.pages(S):
+    for pg in fbq.pages(S) if S.get("fb_reels_api") else []:  # đã tắt đăng Reels qua mã (gần như 0 view)
         if pg.get("token") and pg.get("name"):
             out.append(("facebook", pg["name"], f"{TEN_PF['facebook']} · {pg['name']}"))
     return out
