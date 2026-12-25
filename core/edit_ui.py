@@ -198,6 +198,12 @@ def _eleven(S):
             st.rerun()
 
 
+def _doi_giong_omni(S):
+    """Chọn giọng OmniVoice khác trong danh sách: lưu ngay, ô đường dẫn ở mục ③ lấy lại theo giọng mới."""
+    _set(S, "omni_giong", "ev_omni_chon")
+    st.session_state.pop("ev_omni_giong", None)
+
+
 def _omnivoice(S):
     from . import giong_cua_toi as omnivoice, omni_cai
     c = st.columns(2)
@@ -209,10 +215,18 @@ def _omnivoice(S):
     d = omnivoice.thu_muc(S)
     ly_do = omnivoice.kiem_tra(S)
     if not ly_do:
-        st.success(f"Đang dùng giọng: **{omnivoice.thu_muc_giong(S).name}** ({omnivoice.thu_muc_giong(S)})")
+        dang = str(omnivoice.thu_muc_giong(S))
+        ds = sorted((str(g) for g in omnivoice.ds_giong_da_train(S)), key=lambda g: Path(g).name.lower())
+        if len(ds) > 1:  # máy có nhiều giọng: chọn thẳng tên, khỏi dán đường dẫn ở mục ③
+            if st.session_state.get("ev_omni_chon") != dang:
+                st.session_state["ev_omni_chon"] = dang
+            st.selectbox("Chọn giọng", ds, key="ev_omni_chon", format_func=lambda g: Path(g).name,
+                         on_change=_doi_giong_omni, args=(S,),
+                         help="Giọng chung cho mọi video lồng tiếng ở đây, kể cả tự động. Đổi là lưu ngay.")
+        st.success(f"Đang dùng giọng: **{Path(dang).name}** ({dang})")
         st.caption("Đọc bằng giọng đã huấn luyện, chạy trên card đồ họa của máy, không tốn tiền. Mỗi 10 giây giọng "
                    "mất khoảng 8-10 giây. Lỗi thì tự chuyển sang Vbee (nếu có mã) hoặc giọng miễn phí.")
-        if st.button("Nghe thử giọng của tôi", key="ev_omni_test"):
+        if st.button("Nghe thử giọng này", key="ev_omni_test"):
             out = Path(tempfile.gettempdir()) / "sonix_omni_thu.mp3"
             with st.spinner("Đang đọc thử (lần đầu mất khoảng nửa phút để nạp mô hình)..."):
                 try:

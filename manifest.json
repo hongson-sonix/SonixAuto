@@ -1,7 +1,7 @@
 {
- "version": "2.16.2",
- "built_at": "2026-12-25T09:29:32Z",
- "notes": "- **Facebook an toàn hơn cho nick** (giảm nguy cơ bị khóa, không thể bảo đảm 100%):\n  - Chạy ngầm bằng cửa sổ Chrome bình thường đặt ngoài màn hình, không còn tự xưng \"HeadlessChrome\" (Facebook đọc được dấu hiệu này). Lúc tool làm việc trên thanh tác vụ có thêm biểu tượng Chrome, bác đừng tắt.\n  - **Khóa an toàn 72 giờ**: nick gặp trang xác minh / đăng nhập thì tool ngưng mọi việc Facebook của nick đó và báo Telegram. Bác tự mở Facebook xác minh, xong bấm «Đã xác minh xong, cho tool chạy lại».\n  - Bớt dày: xin vào nhóm tối đa 3 nhóm/ngày (cách 1,5-3 tiếng), đăng nhóm tối đa 3 bài/ngày (cách 1-2 tiếng), chỉ 7h-22h, Chủ nhật nghỉ. Đọc thông báo/tin nhắn 45-90 phút một lần (trước ~10 phút), ban đêm không đọc.\n  - **Nick mặc định chỉ «Soạn sẵn»**: muốn tool tự bấm Đăng (bài, Reels, Marketplace, chiến dịch nhóm) phải bật «Cho phép tool tự bấm Đăng trên nick này» ở từng nick. Chiến dịch nhóm đang chạy sẽ tạm dừng tới khi bật.\n- **Tắt đăng Reels qua mã kết nối**: đo thật trên Làm Vườn Dễ Ẹt, 20 Reels đăng qua mã gần như 0 view, đăng tay được hàng trăm tới hàng chục nghìn view. Reels Fanpage giờ đăng bằng trình duyệt của nick quản lý Trang (cần thêm nick đó vào app). Mã kết nối vẫn dùng cho bài viết, bình luận, thống kê. Kho video bỏ đích «Trang (mã)». Có công tắc bật lại nếu cần.",
+ "version": "2.16.3",
+ "built_at": "2026-12-25T13:01:11Z",
+ "notes": "- **Lồng tiếng, chọn giọng bằng danh sách**: máy có từ 2 giọng OmniVoice trở lên thì phần «Giọng của tôi» hiện ô Chọn giọng, bấm tên là đổi và lưu ngay, khỏi dán đường dẫn thư mục. Giọng mới thêm vào thư mục OmniVoice tự hiện trong danh sách.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "7e883b2c49538b7e8c1b61131a20c8638ea941e0ec691284733fbcd212f0f746",
-   "size": 77118
+   "sha256": "6f78329a2993f5166a8078beaedc96421f1d4d52dbb344a7d664b30a957d8694",
+   "size": 77444
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "235941e09bc1637da9228fbeb54fcf0ebce51150c1438f22090c31966c501116",
+   "sha256": "a03703efdc90cd6a34b74ceab1d59a2fb136981ad32964c353df0e339c08d544",
    "size": 7
   },
   {
@@ -225,8 +225,8 @@
   },
   {
    "path": "core/edit_ui.py",
-   "sha256": "18434f3080749fd3d47b52d1b293906a593c76c49b6cb9ef14b6424937eff4fe",
-   "size": 68414
+   "sha256": "d66a8dd93f84635a6c943b31203581e71ff552c7447149f86f7e21a02f6da6ff",
+   "size": 69308
   },
   {
    "path": "core/edit_video.py",

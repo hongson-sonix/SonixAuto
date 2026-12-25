@@ -1,5 +1,8 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.16.3
+- **Lồng tiếng, chọn giọng bằng danh sách**: máy có từ 2 giọng OmniVoice trở lên thì phần «Giọng của tôi» hiện ô Chọn giọng, bấm tên là đổi và lưu ngay, khỏi dán đường dẫn thư mục. Giọng mới thêm vào thư mục OmniVoice tự hiện trong danh sách.
+
 ## 2.16.2
 - **Facebook an toàn hơn cho nick** (giảm nguy cơ bị khóa, không thể bảo đảm 100%):
   - Chạy ngầm bằng cửa sổ Chrome bình thường đặt ngoài màn hình, không còn tự xưng "HeadlessChrome" (Facebook đọc được dấu hiệu này). Lúc tool làm việc trên thanh tác vụ có thêm biểu tượng Chrome, bác đừng tắt.
