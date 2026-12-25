@@ -40,9 +40,11 @@ MAC_DINH = {
     "reup_sub_vi_tri": "tu_dong",  # tu_dong = nằm đúng chỗ phụ đề gốc | duoi | giua
     "reup_phong_to": 0,          # % phóng to video (đổi khung hình so với bản gốc)
     "reup_lat": False,           # lật gương trái/phải
+    "reup_khop": True,           # hình tự tua nhanh / chậm theo giọng đọc từng câu
     "reup_xung_ho": "em - bác",
     "reup_dung_sua": True,       # dịch xong dừng lại cho bác duyệt sub rồi mới lồng tiếng
-    "reup_tu_luu": True,         # video xong tự chép vào <thư mục gốc>\REUP DOUYIN
+    "reup_khuon": "",            # cài đặt sẵn (edit) dùng chung cho mọi video ("" = mặc định)
+    "reup_do_net": "1080",       # độ nét video xuất: 1080 | 1440 (2K) | 2160 (4K), tính theo cạnh ngắn
     "reup_ten_file": "tu_dat",   # tên file tải về: "tu_dat" = ngày_tên video (app tự đặt), "so" = 1, 2, 3...
 }
 
@@ -53,9 +55,57 @@ def cai(S: dict, k: str):
 
 
 def thu_muc_luu(S: dict) -> Path:
-    """Thư mục lưu video reup: <thư mục gốc Sonix Up Video>/REUP DOUYIN (vd D:/SONIX_UP_VIDEO/REUP DOUYIN)."""
+    """Thư mục lưu video reup: thư mục bác chọn ở tab Video xong, chưa chọn thì <thư mục gốc>/REUP DOUYIN."""
     from core.channels import default_root
+    if (S.get("reup_thu_muc") or "").strip():
+        return Path(S["reup_thu_muc"].strip().strip('"'))
     return Path(S.get("root_folder") or default_root()) / "REUP DOUYIN"
+
+
+DO_NET = {"1080": ("1080p", 1080), "1440": ("2K", 1440), "2160": ("4K", 2160)}
+
+
+def do_net(S: dict) -> str:
+    x = str(cai(S, "reup_do_net"))
+    return x if x in DO_NET else "1080"
+
+
+def co_xuat(S: dict, w: int, h: int) -> tuple:
+    """Cỡ khung hình xuất: cạnh ngắn theo độ nét đã chọn, giữ đúng tỉ lệ video gốc."""
+    k = DO_NET[do_net(S)][1] / min(w, h)
+    return round(w * k / 2) * 2, round(h * k / 2) * 2
+
+
+def ds_noi_luu(S: dict) -> dict:
+    """{đường dẫn: tên hiện ra} các nơi chọn được để xuất video: REUP DOUYIN và CHƯA UP của mọi kênh app đang có."""
+    from core import channels, thu_muc, vq
+    ra = {"": "REUP DOUYIN (dùng cho Kho video)"}
+    root = S.get("root_folder") or channels.default_root()
+    for c in S.get("channels") or []:
+        ra[str(channels.channel_dir(root, c["name"]) / channels.FOLDER_TODO)] = f"TikTok · {c['name']}"
+    for a in S.get("vq_acc") or []:
+        ra[str(vq.folder(S, a))] = f"{vq.PF[a['pf']]['ten']} · {a['name']}"
+    try:
+        for n in thu_muc.ten_facebook(S):
+            b = thu_muc.fb_dir(S, n)
+            if b is not None:
+                ra[str(b / channels.FOLDER_TODO)] = f"Facebook · {n}"
+    except Exception:
+        pass
+    return ra
+
+
+def da_luu(v: dict) -> bool:
+    """Bản xuất hiện tại đã được chép đi chưa. Chép vào CHƯA UP rồi đăng xong thì file bị chuyển chỗ: vẫn tính là đã chép,
+    khỏi chép lại rồi đăng trùng. Xuất lại bản mới thì tính là chưa."""
+    if not v.get("da_tai"):
+        return False
+    if v.get("da_tai_mt") is None:
+        return Path(v["da_tai"]).exists()
+    try:
+        return abs(Path(v["ra"]).stat().st_mtime - v["da_tai_mt"]) < 2
+    except OSError:
+        return True
 
 
 def luu_ve(v: dict, S: dict) -> Path:
@@ -75,9 +125,9 @@ def luu_ve(v: dict, S: dict) -> Path:
     if not dst.exists() or dst.stat().st_size != src.stat().st_size:
         shutil.copy2(src, dst)
     vv = doc_viec(v["id"]) or v
-    vv["da_tai"] = str(dst)
+    vv["da_tai"] = v["da_tai"] = str(dst)
+    vv["da_tai_mt"] = v["da_tai_mt"] = src.stat().st_mtime
     ghi_viec(vv)
-    v["da_tai"] = str(dst)
     return dst
 
 
@@ -427,6 +477,20 @@ def google_dich(ds: list, dich_sang: str = "vi") -> list:
     return out
 
 
+def _bo_lap(cau: list):
+    """Mảnh câu vụn (máy nghe chẻ ra) dịch thành ý vừa nói ở câu trước: để trống, khỏi đọc lặp."""
+    import difflib
+    truoc = []
+    for c in cau:
+        tu = re.findall(r"\w+", (c.get("viet") or "").lower())
+        if not tu:
+            continue
+        if truoc and (len(tu) <= 6 and set(tu) <= set(truoc) or difflib.SequenceMatcher(None, tu, truoc).ratio() > 0.85):
+            c["viet"] = ""
+            continue
+        truoc = tu
+
+
 def dich(cau: list, S: dict, chu_de: str = "", log=print) -> list:
     """Thêm 'viet' cho từng câu. AI dịch giọng miền Nam, vừa thời gian nói (~4 chữ/giây)."""
     if not cau:
@@ -445,7 +509,7 @@ def dich(cau: list, S: dict, chu_de: str = "", log=print) -> list:
                   "- Lời gốc do máy nghe chép lại nên có chữ đồng âm bị sai (vd 牙虫 = 蚜虫 rệp, 红蜘猪 = 红蜘蛛 nhện đỏ, "
                   "双眉 = 霜霉 sương mai): đoán theo ngữ cảnh nông nghiệp, KHÔNG thêm sâu bệnh / thông tin không có trong câu.\n"
                   "- Bỏ tên thương hiệu, tên shop, số điện thoại, lời kêu gọi mua hàng / theo dõi kênh Trung Quốc "
-                  "(câu đó dịch thành câu trống \"\" cũng được).\n- Không thêm câu mới, trả đúng " + str(len(cau)) + " câu theo thứ tự.\n"
+                  "(câu đó dịch thành câu trống \"\" cũng được).\n- Mảnh câu vụn hoặc câu chỉ nhắc lại ý câu liền trước: trả câu trống \"\", KHÔNG dịch lặp ý.\n- Không thêm câu mới, trả đúng " + str(len(cau)) + " câu theo thứ tự.\n"
                   + (f"Chủ đề video: {chu_de}\n" if chu_de else "") + dong)
         try:
             r = _ai_json(prompt, SCHEMA_DICH, S, "Bạn là biên dịch viên Trung - Việt làm lồng tiếng video nông nghiệp.")
@@ -453,12 +517,14 @@ def dich(cau: list, S: dict, chu_de: str = "", log=print) -> list:
             if len(vi) == len(cau):
                 for c, v in zip(cau, vi):
                     c["viet"] = v.strip()
+                _bo_lap(cau)
                 return cau
             log(f"   AI trả {len(vi)}/{len(cau)} câu, dịch lại bằng Google Dịch")
         except Exception as e:
             log(f"   AI dịch lỗi ({str(e)[:120]}), dùng Google Dịch")
     for c, v in zip(cau, google_dich([c["goc"] for c in cau])):
         c["viet"] = v
+    _bo_lap(cau)
     return cau
 
 
@@ -485,39 +551,92 @@ def _nhanh(path_in, path_out, k: float):
     _run([_ffmpeg(), "-y", "-v", "error", "-i", str(path_in), "-filter:a", ",".join(f), str(path_out)])
 
 
+SONG_SONG = {"vbee": 6, "eleven": 3, "mien_phi": 3}  # số câu đọc cùng lúc (giọng OmniVoice dùng card màn hình: từng câu)
+_HET_CACH = ("hết lượt", "hết hạn", "chưa nhập", "chưa có mã", "sai hoặc")
+
+
+def doc_loat(viec: list, S: dict, log=print, xong=None, du_phong=True) -> dict:
+    """Đọc nhiều câu cùng lúc. viec = [(khóa, chữ, file)]. xong(khóa, số đã xong, tổng) gọi ngay khi 1 câu có tiếng.
+    Câu lỗi tự thử lại 2 lần. du_phong: giọng đã chọn không đọc được thì đọc câu đó bằng giọng miễn phí.
+    Trả về {khóa: lỗi} của các câu không có tiếng."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    from core import edit_video
+    S2 = {**_S_giong(S), "_free_thu": 20, "_vbee_cho": 25}
+    eng = S2.get("edit_voice_engine", "vbee")
+    het = threading.Event()  # hết lượt / sai mã: các câu sau khỏi thử
+    ly = [""]
+
+    def mot(chu, f, S3, e_):
+        f = Path(f)
+        for lan in range(1 if e_ == "omnivoice" else 3):
+            if het.is_set() and e_ != "mien_phi":
+                raise RuntimeError(ly[0])
+            try:
+                edit_video.tao_giong(chu, f, S3, log=lambda m: None)
+                if f.exists() and f.stat().st_size > 500:
+                    return
+                loi = RuntimeError("không có tiếng trả về")
+            except Exception as e:
+                loi = e
+                if any(x in str(e).lower() for x in _HET_CACH):
+                    ly[0] = str(e)[:250]
+                    het.set()
+                if e_ == "mien_phi":  # giong_mien_phi đã tự thử lại nhiều lần
+                    break
+            time.sleep(1.0 + lan)
+        raise loi
+
+    dem = [0]
+
+    def chay(ds, S3, e_):
+        loi = {}
+        ex = ThreadPoolExecutor(SONG_SONG.get(e_, 1))
+        try:
+            fs = {ex.submit(mot, c, f, S3, e_): k for k, c, f in ds}
+            for x in as_completed(fs):
+                if x.exception():
+                    loi[fs[x]] = str(x.exception())[:250] or "lỗi không rõ"
+                    continue
+                dem[0] += 1
+                if xong:
+                    xong(fs[x], dem[0], len(viec))
+        finally:
+            ex.shutdown(wait=False, cancel_futures=True)  # bấm Hủy: các câu chưa đọc thì thôi
+        return loi
+
+    loi = chay(viec, S2, eng)
+    if loi and du_phong and eng != "mien_phi":
+        log(f"   !! {len(loi)} câu không đọc được bằng giọng đã chọn ({next(iter(loi.values()))[:160]}). "
+            "Đọc các câu đó bằng giọng miễn phí.")
+        loi = chay([x for x in viec if x[0] in loi], {**S2, "edit_voice_engine": "mien_phi"}, "mien_phi")
+    return loi
+
+
 def long_tieng(cau: list, thu_muc: Path, dur: float, S: dict, log=print) -> Path:
     """Tạo giọng từng câu, đặt vào đúng mốc thời gian -> long_tieng.wav dài bằng video.
     Câu đọc dài hơn chỗ trống: đọc nhanh lên tối đa 1.4 lần, vẫn dài thì lấn sang sau (câu sau lùi lại)."""
     import wave
     import numpy as np
-    from core import edit_video
     sr = 24000
-    S2 = _S_giong(S)
     gd = thu_muc / "giong"
     gd.mkdir(parents=True, exist_ok=True)
     tong = np.zeros(int((dur + 30) * sr), np.float32)
     con_tro = 0.0
-    loi_giong = 0
+    viec = [(i, c["viet"].strip(), gd / f"{i:03d}.mp3") for i, c in enumerate(cau) if (c.get("viet") or "").strip()]
+    viec = [x for x in viec if not x[2].exists() or x[2].stat().st_size < 500]
+    loi_giong = doc_loat(viec, S, log, lambda k, i, n: i % 5 or log(f"   lồng tiếng {i}/{n} câu"))
+    for i in loi_giong:
+        log(f"   !! Câu {i + 1} không tạo được giọng ({loi_giong[i][:120]}), chỉ hiện phụ đề câu này.")
+    if len(loi_giong) > max(2, len(cau) // 3):
+        raise RuntimeError("Giọng đọc lỗi quá nhiều câu, thử lại sau hoặc đổi giọng khác.")
     for i, c in enumerate(cau):
         txt = (c.get("viet") or "").strip()
         if not txt:
             continue
         f = gd / f"{i:03d}.mp3"
-        if not f.exists() or f.stat().st_size < 500:
-            try:
-                edit_video.tao_giong(txt, f, S2, log=lambda m: None)
-            except Exception as e:
-                if S2.get("edit_voice_engine") != "mien_phi":
-                    log(f"   !! Giọng đã chọn lỗi ({str(e)[:160]}). Chuyển sang giọng miễn phí cho video này.")
-                    S2["edit_voice_engine"] = "mien_phi"
-                try:
-                    edit_video.tao_giong(txt, f, S2, log=lambda m: None)
-                except Exception as e2:  # máy chủ giọng miễn phí lâu lâu không trả tiếng: bỏ giọng câu này, giữ phụ đề
-                    log(f"   !! Câu {i + 1} không tạo được giọng ({str(e2)[:120]}), chỉ hiện phụ đề câu này.")
-                    loi_giong += 1
-                    if loi_giong > max(2, len(cau) // 3):
-                        raise RuntimeError("Giọng đọc lỗi quá nhiều câu, thử lại sau hoặc đổi giọng khác.")
-                    continue
+        if i in loi_giong:
+            continue
         a = _pcm(f, sr)
         trong = (cau[i + 1]["bd"] if i + 1 < len(cau) else dur) - c["bd"]
         dai = len(a) / sr
@@ -533,8 +652,6 @@ def long_tieng(cau: list, thu_muc: Path, dur: float, S: dict, log=print) -> Path
         tong[i0:i0 + len(a)] += a
         con_tro = bd + len(a) / sr + 0.05
         c["bd_doc"], c["kt_doc"] = round(bd, 2), round(con_tro, 2)
-        if (i + 1) % 5 == 0:
-            log(f"   lồng tiếng {i + 1}/{len(cau)} câu")
     het = max(dur, con_tro)
     tong = np.clip(tong[:int(het * sr)], -1, 1)
     out = thu_muc / "long_tieng.wav"
@@ -606,13 +723,13 @@ def xuat(viec: dict, thu_muc: Path, S: dict, log=print) -> Path:
     goc = thu_muc / "goc.mp4"
     info = probe(str(goc))
     W, H = int(info.get("width") or 720), int(info.get("height") or 1280)
-    W2, H2 = W - W % 2, H - H % 2
+    W2, H2 = co_xuat(S, W, H)
     vung = viec.get("vung") or []
     che = cai(S, "reup_che")
     ass = thu_muc / "phu_de.ass"
     tao_ass(viec["cau"], ass, S, W2, H2, vung)
 
-    f = [f"[0:v]scale={W2}:{H2},setsar=1[v0]"]
+    f = [f"[0:v]scale={W2}:{H2}:flags=lanczos,setsar=1[v0]"]
     cur = "v0"
     if che != "khong":
         for i, (x, y, w, h) in enumerate(vung):
@@ -623,8 +740,8 @@ def xuat(viec: dict, thu_muc: Path, S: dict, log=print) -> Path:
                 mau = cai(S, "reup_mau_dai").lstrip("#")
                 f.append(f"[{cur}]drawbox=x={X}:y={Y}:w={ww}:h={hh}:color=0x{mau}@1:t=fill[c{i}]")
             else:
-                r = max(1, min(24, min(ww, hh) // 2 - 1))  # bán kính mờ (giới hạn theo cỡ vùng)
-                rc = max(1, min(12, min(ww, hh) // 4 - 1))
+                r = max(1, min(round(24 * min(W2, H2) / 1080), min(ww, hh) // 2 - 1))  # bán kính mờ (giới hạn theo cỡ vùng)
+                rc = max(1, min(round(12 * min(W2, H2) / 1080), min(ww, hh) // 4 - 1))
                 f.append(f"[{cur}]split[a{i}][b{i}];[b{i}]crop={ww}:{hh}:{X}:{Y},"
                          f"boxblur=luma_radius={r}:luma_power=3:chroma_radius={rc}:chroma_power=3[m{i}];"
                          f"[a{i}][m{i}]overlay={X}:{Y}[c{i}]")
@@ -658,8 +775,8 @@ def xuat(viec: dict, thu_muc: Path, S: dict, log=print) -> Path:
             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart"]
     if dur_lt > (info.get("duration") or 0) + 0.3:  # giọng Việt dài hơn video: giữ khung cuối cho đọc hết
         args[args.index("-filter_complex") + 1] = ";".join(f).replace(
-            f"[0:v]scale={W2}:{H2},setsar=1[v0]",
-            f"[0:v]scale={W2}:{H2},setsar=1,tpad=stop_mode=clone:stop_duration={dur_lt - info['duration']:.2f}[v0]")
+            f"[0:v]scale={W2}:{H2}:flags=lanczos,setsar=1[v0]",
+            f"[0:v]scale={W2}:{H2}:flags=lanczos,setsar=1,tpad=stop_mode=clone:stop_duration={dur_lt - info['duration']:.2f}[v0]")
         args += ["-t", f"{dur_lt:.2f}"]
     else:
         args += ["-t", f"{info.get('duration') or dur_lt:.2f}"]
@@ -774,24 +891,45 @@ def lam(vid: str, S: dict, log=print, tu_buoc: str = "") -> dict:
                 ghi_viec(v)
                 log("Dịch xong: chờ bác xem & duyệt bản dịch (tab Tiến trình).")
                 return v
-        dur = probe(str(goc)).get("duration") or 0
-        log("   Lồng tiếng...")
-        for c in v["cau"]:
-            c.pop("bd_doc", None)
-            c.pop("kt_doc", None)
-        import shutil
-        shutil.rmtree(td / "giong", ignore_errors=True)  # bản dịch có thể đã sửa: đọc lại hết
-        long_tieng(v["cau"], td, dur, S, log=log)
-        log("   Xuất video...")
-        out = xuat(v, td, S, log=log)
+        from core import reup_edit
+        from core.config import load_settings
+        S = {**S, "reup_do_net": do_net(load_settings())}  # đọc lại: bác đổi độ nét lúc máy đang làm video khác vẫn ăn
+        reup_edit.ve_mac_dinh(v, S)
+        khuon = None if v.get("edit") else reup_edit.khuon_cua(v, S)
+        if khuon or not v.get("edit") and cai(S, "reup_khop"):
+            if khuon:
+                log(f"   Dùng cài đặt sẵn «{khuon.get('ten')}»...")
+            for c in v["cau"]:  # bản dịch có thể đã sửa: không dùng giọng cũ
+                c.pop("bd_doc", None)
+                c.pop("kt_doc", None)
+            v["edit"] = reup_edit.tao_du_an(v, S, khuon or None)
+        if v.get("edit"):  # video có dự án edit: chỉ đọc các câu chưa có giọng, xuất đúng như màn hình edit
+            if reup_edit.can_doc(v["edit"]):
+                log("   Lồng tiếng...")
+                reup_edit.doc_giong(v, v["edit"], S, log=log)
+            elif reup_edit.bat_khop(v["edit"], S) and not v["edit"].get("khop_da"):
+                reup_edit.khop_hinh(v, v["edit"])
+            ghi_viec(v)
+            log("   Xuất video theo bản edit...")
+            out = reup_edit.xuat(v, td, S, log=log)
+        else:
+            dur = probe(str(goc)).get("duration") or 0
+            log("   Lồng tiếng...")
+            for c in v["cau"]:
+                c.pop("bd_doc", None)
+                c.pop("kt_doc", None)
+            import shutil
+            shutil.rmtree(td / "giong", ignore_errors=True)  # bản dịch có thể đã sửa: đọc lại hết
+            long_tieng(v["cau"], td, dur, S, log=log)
+            log("   Xuất video...")
+            out = xuat(v, td, S, log=log)
         v["ra"], v["trang_thai"], v["xong_luc"] = str(out), "xong", time.time()
         ghi_viec(v)
         log(f"XONG: {out}")
-        if cai(S, "reup_tu_luu"):
-            try:
-                log(f"   Đã lưu vào {luu_ve(v, S)}")
-            except Exception as e:
-                log(f"   (Không chép được vào thư mục lưu: {str(e)[:150]})")
+        try:
+            log(f"   Đã lưu vào {luu_ve(v, load_settings())}")
+        except Exception as e:
+            log(f"   (Không chép được vào thư mục xuất: {str(e)[:150]})")
     except BaseException as e:
         v["trang_thai"], v["loi"] = "loi", str(e)[:400] or "Đã hủy giữa chừng"
         ghi_viec(v)

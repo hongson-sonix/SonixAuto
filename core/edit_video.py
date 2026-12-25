@@ -163,11 +163,12 @@ def tao_giong(loi: str, out: Path, S: dict, log=print) -> dict:
     if eng == "vbee" and app_id and token:
         log("Vbee đang lồng tiếng...")
         vbee.tao_giong(loi, str(out), app_id, token, S.get("vbee_voice") or vbee.DEFAULT_VOICE,
-                       float(S.get("vbee_speed") or vbee.DEFAULT_SPEED))
+                       float(S.get("vbee_speed") or vbee.DEFAULT_SPEED), timeout=int(S.get("_vbee_cho") or 300))
         return {"path": str(out), "duration": probe(str(out))["duration"], "nguon": "vbee"}
     log("Giọng miễn phí (Microsoft) đang đọc...")
     rate = f"{round((float(S.get('free_speed') or 1.2) - 1) * 100):+d}%"
-    g = giong.giong_mien_phi(loi, str(out), S.get("free_voice") or "vi-VN-HoaiMyNeural", rate=rate)
+    g = giong.giong_mien_phi(loi, str(out), S.get("free_voice") or "vi-VN-HoaiMyNeural", rate=rate,
+                              tries=int(S.get("_free_thu") or 15))
     g["nguon"] = "mien_phi"
     return g
 

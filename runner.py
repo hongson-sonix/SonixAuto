@@ -786,6 +786,8 @@ def main():
         time.sleep(10)
         return
     _ALIVE.set()
+    from core import desktop as _dk
+    _dk.RUN_MARK.write_text(str(time.time()))
     try:  # đường dẫn còn ghi thư mục cũ (trước khi đổi tên SonixDangVideo -> Sonix Auto) -> sửa
         from core import updater as _up
         _up.sua_duong_dan_cu(log=log)
@@ -793,7 +795,6 @@ def main():
         _sd.sua_thu_muc_video(load_settings(), log)
     except Exception as e:
         log(f"! Sửa đường dẫn cũ lỗi: {e}")
-    from core import desktop as _dk
     _dk.low_priority()  # nhường CPU cho việc khác của bác (Chrome, ffmpeg tool mở cũng nhường theo)
     threading.Thread(target=_beat_forever, name="nhip-tim", daemon=True).start()
     db.reset_stuck()
@@ -842,12 +843,22 @@ def main():
                 job = db.get_job(job["id"]) or job
                 if r.get("ok"):
                     tg_xong(job, "", trang_thai=vq.nhan_trang_thai(job))
+                elif r.get("thu_lai"):
+                    log("  ↻ Chrome bị đóng giữa chừng, video về hàng chờ, tool tự thử lại")
+                elif "đã đăng xuất" in (r.get("loi") or ""):
+                    tg_su_co(job, f"{vq.PF[job['platform']]['ten']} đã đăng xuất tài khoản «{job['channel']}»: bác đăng nhập lại, "
+                                  "video vẫn giữ trong hàng chờ, đăng nhập xong app tự đăng tiếp", r["loi"])
                 elif "hết lượt tải" in (r.get("loi") or ""):
                     tg_su_co(job, f"Kênh {vq.PF[job['platform']]['ten']} hết lượt tải lên hôm nay, tool tự thử lại sau {vq.HET_LUOT_GIO} tiếng", r["loi"])
                 else:
                     tg_su_co(job, f"Đăng {vq.PF[job['platform']]['ten']} lỗi", r.get("loi"))
         except Exception as e:
             log(f"! Lỗi đăng Shopee/YouTube: {e}")
+        try:  # nút «Tự tắt máy khi xong» ở Trang chủ
+            from core import tat_may
+            tat_may.kiem_tra(load_settings(), log, bo=blocked_channels())
+        except Exception as e:
+            log(f"! Lỗi tự tắt máy: {e}")
         try:
             tg_bao_cao_phien(_LATE)
             _LATE.clear()

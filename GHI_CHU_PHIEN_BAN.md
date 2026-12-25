@@ -1,5 +1,31 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.16.1
+- **Xưởng Reup, chọn ở bước xuất**: thư mục đầu ra (CHƯA UP của kênh TikTok, YouTube, Shopee, Facebook hoặc thư mục tự ghi) và độ nét 1080p, 2K, 4K. Có ở tab Tiến trình và trong hộp Xuất video của màn hình edit, chọn 1 lần app tự nhớ.
+- Video làm xong tự vào thư mục đã chọn. Video đã đăng rồi không bị chép lại, tránh đăng trùng.
+
+## 2.16.0
+- **Edit video trong Xưởng Reup** (nút Edit video ở tab Tiến trình): màn hình kiểu CapCut có timeline (dòng thời gian), sửa phụ đề, thêm chữ tự do, ảnh, video người mẫu, nhạc, làm mờ. Ctrl + B cắt, Ctrl + C / X / V chép và dán (sang được video khác), Ctrl + Z lùi, Ctrl + lăn chuột giãn timeline. Các ô kéo chỉnh được kích cỡ.
+- **Hình chạy theo giọng đọc**: hình từng câu tự tua nhanh hoặc chậm cho vừa giọng, không còn đoạn có hình mà không có tiếng. Đổi tốc độ đọc hoặc xóa câu thì hình tự khớp lại. Tắt được ở từng video hoặc trong tab Giọng & phụ đề.
+- **Tách người khỏi nền**: AI tự xóa nền video người mẫu, không cần phông xanh (lần đầu tự tải mô hình 15 MB).
+- **Cài đặt sẵn**: edit 1 video mẫu, lưu lại, các video khác chỉ cần chọn tên là xuất cùng kiểu.
+- **Chọn giọng đọc ngay trong màn hình edit**, có nghe thử. Tạo giọng Vbee nhanh hơn (đọc nhiều câu cùng lúc). Máy nào có giọng OmniVoice đã train thì tự hiện trong danh sách.
+- **Tự tắt máy khi xong**: nút ở Trang chủ, cạnh Tự bật khi mở máy. Máy chỉ tắt khi hết việc và 5 phút không ai dùng, báo trước 2 phút.
+- Xưởng Reup: tìm video khác được trong lúc máy đang làm; bớt câu dịch lặp ý; tải video bị đứng thì tự đổi đường tải.
+- Mở lại app sau khi cập nhật thì giao diện cũ chạy ngầm tự được thay bằng bản mới.
+
+## 2.15.4
+- Shopee: video nặng hơn 100 MB được tự nén bản nhẹ 1080p (giữ nguyên tiếng) trước khi tải lên. Video 180 MB độ phân giải 1440p làm Chrome sập giữa lúc tải lên Shopee. File gốc giữ nguyên.
+
+## 2.15.3
+- Shopee / YouTube: cửa sổ Chrome bị đóng giữa lúc đăng (lỡ tắt, Chrome tự thoát) thì video về lại hàng chờ và tool tự thử lại (tối đa 3 lần), không báo lỗi ngay.
+
+## 2.15.2
+- **Shopee / YouTube bị đăng xuất**: app nhận ra trang đăng nhập (trước đây báo lỗi khó hiểu "không chèn được video"). Video không bị đưa vào lỗi mà giữ nguyên trong hàng chờ, tài khoản hiện cần đăng nhập lại; Telegram báo rõ "đã đăng xuất". Bác đăng nhập lại ở Tài khoản, xong là app tự đăng tiếp.
+
+## 2.15.1
+- **Tự bật khi mở máy chắc hơn**: ngoài lối tắt trong thư mục Khởi động, app tạo thêm 1 tác vụ trong Task Scheduler (Trình lập lịch tác vụ của Windows), 1 phút sau khi đăng nhập thì bật bộ đăng chạy nền. Windows có chặn lối tắt (Trình quản lý tác vụ > Khởi động > Đã tắt) thì app vẫn tự bật. Mỗi lần bật app được ghi vào data\logs\khoi_chay.log để dễ kiểm tra.
+
 ## 2.15.0
 - **Vườn Shopee và Vườn YouTube** làm như TikTok: 4 tab Đăng video, Duyệt & xác nhận, Hàng chờ, Tài khoản & cài đặt. App tải video lên và **hẹn giờ ngay trên kênh**, tới giờ kênh tự đăng, tắt máy vẫn đăng (Shopee hẹn trước tối đa 7 ngày, YouTube 3 ngày). YouTube chỉ bấm Lên lịch khi YouTube báo đã kiểm tra xong. Máy tắt lâu thì tự dời lịch để ngày nào cũng có 1 video. Hết lượt tải lên trong ngày thì tạm nghỉ, không báo lỗi cả loạt.
 - **Kho video chung**: 1 file video đăng nhiều nơi (Shopee, YouTube, Trang, nick Facebook), không chép file. Nguồn: Xưởng Reup, Xưởng Dựng video, nguồn khác, kênh TikTok chọn thêm. Bảng hiện mỗi video đã lên đâu. Đăng xong hết mọi nơi thì tự chuyển sang ĐÃ ĐĂNG HẾT.

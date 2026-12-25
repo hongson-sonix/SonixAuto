@@ -1,7 +1,7 @@
 {
- "version": "2.15.0",
- "built_at": "2026-12-12T09:51:22Z",
- "notes": "- **Vườn Shopee và Vườn YouTube** làm như TikTok: 4 tab Đăng video, Duyệt & xác nhận, Hàng chờ, Tài khoản & cài đặt. App tải video lên và **hẹn giờ ngay trên kênh**, tới giờ kênh tự đăng, tắt máy vẫn đăng (Shopee hẹn trước tối đa 7 ngày, YouTube 3 ngày). YouTube chỉ bấm Lên lịch khi YouTube báo đã kiểm tra xong. Máy tắt lâu thì tự dời lịch để ngày nào cũng có 1 video. Hết lượt tải lên trong ngày thì tạm nghỉ, không báo lỗi cả loạt.\n- **Kho video chung**: 1 file video đăng nhiều nơi (Shopee, YouTube, Trang, nick Facebook), không chép file. Nguồn: Xưởng Reup, Xưởng Dựng video, nguồn khác, kênh TikTok chọn thêm. Bảng hiện mỗi video đã lên đâu. Đăng xong hết mọi nơi thì tự chuyển sang ĐÃ ĐĂNG HẾT.\n- **Xưởng Reup** (tìm video Douyin, dịch, lồng tiếng Việt, che phụ đề gốc) có trong bản chính. Chọn đặt tên file tải về: tên app tự đặt hoặc số thứ tự 1, 2, 3.\n- **Facebook**: các Fanpage gom về một hàng, mỗi trang có 6 tab như nick cá nhân (Tổng quan, Đăng bài, Tin nhắn, Reels, Thông báo, Biểu đồ). Trang không có mã kết nối thì đăng Reels và bài bằng nick quản lý Trang, hẹn giờ ngay trên Facebook. Tìm nhóm gợi ý không còn khóa cả trang, tự đợi khi trình duyệt nick đang bận.\n- Thư mục tự tạo đủ cho mọi nền tảng: FACEBOOK/<nick hoặc Trang>, SHOPEE/<tài khoản>, YOUTUBE/<tài khoản>, REUP DOUYIN, KHO VIDEO.\n- **Trang chủ**: thẻ khu biểu tượng nhỏ bên trái, tên khu và tên tab viết in hoa. Công tắc gạt bật/tắt bộ đăng và nút Tắt hẳn tool ngay trên thanh trên cùng. Biểu đồ hoạt động toàn app (đủ 7 phần) kèm bảng **Tiến độ và hiệu quả từng phần**: đã xong, tool sắp làm, chờ duyệt, lỗi, tỷ lệ thành công.\n- **Hướng dẫn trực quan cho người mới**: làm tối nền, chiếu sáng đúng chỗ cần bấm, tự mở từng khu; có Quay lại, Tiếp, Bỏ qua. Tự hiện 1 lần sau khi cập nhật, xem lại bằng nút Hướng dẫn trên cùng.\n- Thông báo Telegram chi tiết theo từng khu, tài khoản, giờ đăng, trạng thái và lý do lỗi; có cả Shopee và YouTube.\n- Hashtag viết theo từng nền tảng (bỏ #reels, #fyp... ở nơi không hợp), có ô hashtag gợi ý trong cài đặt Shopee, YouTube, Facebook.\n- Đổi tên \"Xưởng Dựng Phim\" thành \"Xưởng Dựng video\".",
+ "version": "2.16.1",
+ "built_at": "2026-12-22T09:57:11Z",
+ "notes": "- **Xưởng Reup, chọn ở bước xuất**: thư mục đầu ra (CHƯA UP của kênh TikTok, YouTube, Shopee, Facebook hoặc thư mục tự ghi) và độ nét 1080p, 2K, 4K. Có ở tab Tiến trình và trong hộp Xuất video của màn hình edit, chọn 1 lần app tự nhớ.\n- Video làm xong tự vào thư mục đã chọn. Video đã đăng rồi không bị chép lại, tránh đăng trùng.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "1a1961b13ae6cdda7d971e4ef27e0308873b17049851c7dbb8df67da05432690",
-   "size": 72091
+   "sha256": "64add0662a2f51170123087241b11d64edbc8f4556a42f3d25d53af7ee2e351f",
+   "size": 75484
   },
   {
    "path": "HUONG_DAN.md",
@@ -70,23 +70,23 @@
   },
   {
    "path": "SonixDangVideo.pyw",
-   "sha256": "937410662f090102b5dee63bd46416762a77c93da0a4ba7dcfa1ab417d94df39",
-   "size": 3327
+   "sha256": "e3f3285eaa61eccd526a796859a6e673a48bc876a098df9c80c647d22d0a2892",
+   "size": 6049
   },
   {
    "path": "VERSION",
-   "sha256": "c90c3058290761eb1f40ef36a2febaa5a8933a3f473d817f6803f6069def3050",
+   "sha256": "31e11195340ab38bbfcceca745056dc3d26a24de60a72decb5f16444b7cc4f69",
    "size": 7
   },
   {
    "path": "XUONG_REUP.md",
-   "sha256": "a1f5714cfe26a52129d015e7ee845542c389455df2bb9f5e7a96ffee2a26ae83",
-   "size": 6987
+   "sha256": "0e86a5bc9e540f57edc4304a2c3d42c0a2a4b5b57915890cb49c0cc2dadb44de",
+   "size": 15421
   },
   {
    "path": "app.py",
-   "sha256": "cfaeeaf5f5d40c52f086f3debac66ceba42fa1e2ac04c57155eb075340641ad6",
-   "size": 155053
+   "sha256": "dba9b5aa15b59d66eb353c6c8a6374aae878625d413d4f8418ec2e2725ea99af",
+   "size": 156074
   },
   {
    "path": "assets/icons/capcut.png",
@@ -200,8 +200,8 @@
   },
   {
    "path": "core/desktop.py",
-   "sha256": "2ee9277cb6025feba9b52f1f065b0ef19131a5216e5ad616325d09c92947b276",
-   "size": 7981
+   "sha256": "74a286414da0bf3ae48e35833c59e4cb378c8a1dc91b6b50cf449fa40d32db8b",
+   "size": 11594
   },
   {
    "path": "core/doi_thu_muc.py",
@@ -215,8 +215,8 @@
   },
   {
    "path": "core/douyin.py",
-   "sha256": "48deea6fa8e4227210fd635d50389ff3d6bb3ad00bebb8ea052d7ac4158dfbf0",
-   "size": 13940
+   "sha256": "ebfb6915798c1498fd1bbfbef83e8ae0e39f8085ebaff94c06dbb1d48fff219a",
+   "size": 17010
   },
   {
    "path": "core/edit_job.py",
@@ -230,8 +230,8 @@
   },
   {
    "path": "core/edit_video.py",
-   "sha256": "7793f5f5cf837015c4860c2df8452b4eb19143b0d033b74a1b87fcef71033533",
-   "size": 17011
+   "sha256": "f9dc477b98fdba579fd0e58cf8af049a1147b2319e22d3c5e0f9fc842462640a",
+   "size": 17118
   },
   {
    "path": "core/elevenlabs.py",
@@ -290,13 +290,13 @@
   },
   {
    "path": "core/giong.py",
-   "sha256": "01d0486c342acfe01616f5b6a82d2147ed49b960545aa51f5acd6a2faabfd31a",
-   "size": 2798
+   "sha256": "550035ff12eaa39f112bf3b7a15ea4598d758dcfb1e46c8e328275b24943f677",
+   "size": 2920
   },
   {
    "path": "core/giong_cua_toi.py",
-   "sha256": "dac21dbd17b8890504b5eab87e8f42112329228922a65e60173273f30307d0bc",
-   "size": 4480
+   "sha256": "d6ad1bf47bf1ff7c49d5122c25d44cfe473bbb9bf74d4b41670a3905846cf9bc",
+   "size": 5014
   },
   {
    "path": "core/giong_cua_toi_doc.py",
@@ -310,8 +310,8 @@
   },
   {
    "path": "core/huong_dan.py",
-   "sha256": "53e7faf2e6d44722938ced659aad30b452fe9b801423484422b1babe9d0f55af",
-   "size": 15451
+   "sha256": "804fa56a1ef77dfd3fd05f56b5437f02fe2441decf4ca6c05187400eaf61c0bc",
+   "size": 15789
   },
   {
    "path": "core/kho.py",
@@ -400,18 +400,103 @@
   },
   {
    "path": "core/reup.py",
-   "sha256": "7aa999a1835a07b191f0d4bda0bc36ecd78ce54cbd89fdbb25be9e4439b7f0c1",
-   "size": 37085
+   "sha256": "f19a72e1c729a6d19c556c7d3b2c6ba25c97ca09adec8dd0352c23a3db053458",
+   "size": 43591
+  },
+  {
+   "path": "core/reup_edit.py",
+   "sha256": "6f7eebf3da98626929952eaa1857a8d5ba4510db7c68ff81f769a43d4ba5c9a7",
+   "size": 48563
+  },
+  {
+   "path": "core/reup_edit_ui.py",
+   "sha256": "61235161efbff3328a1072c01ef69ce42c4dc68a2d9e646555e36ebdc1c9d2a0",
+   "size": 10233
+  },
+  {
+   "path": "core/reup_edit_web/edit.css",
+   "sha256": "bfcd18a5e1ecb652cb901acf966a9757955a42ff383d19122d004ac17b55c242",
+   "size": 11029
+  },
+  {
+   "path": "core/reup_edit_web/edit.js",
+   "sha256": "ca81f17e5616de2f7b2f8c1c515ec507482eb7997388a2b0c325ee3c20da79c4",
+   "size": 65647
+  },
+  {
+   "path": "core/reup_edit_web/font/Anton.woff2",
+   "sha256": "2fbd53034fe786f7c9998b528f74d52fed89fb27a09a3e1900b1236b228a577d",
+   "size": 39216
+  },
+  {
+   "path": "core/reup_edit_web/font/Baloo2.woff2",
+   "sha256": "a8e3b9e707d300486f0c5a843954e3c47bfadcf1932f536819becd55b18f03e7",
+   "size": 48996
+  },
+  {
+   "path": "core/reup_edit_web/font/Bangers.woff2",
+   "sha256": "3717a3a01836ce010ba0e0ff7f7d25b1ee5f49df75791d71d9ab3e3cc5544082",
+   "size": 31308
+  },
+  {
+   "path": "core/reup_edit_web/font/BeVietnamPro.woff2",
+   "sha256": "4ff268dec96a50622afbe7272f139d367041de6164d15a60887c91838408715c",
+   "size": 38180
+  },
+  {
+   "path": "core/reup_edit_web/font/Lobster.woff2",
+   "sha256": "fa2e41f586b4f174084e004e2b12c1ba9fb47d3191648cd0947803a52af6e8a6",
+   "size": 55928
+  },
+  {
+   "path": "core/reup_edit_web/font/Montserrat.woff2",
+   "sha256": "311e8a22320a9ec210bb084d83133ca34fce599df3214b5a2b636634fb9cdcd8",
+   "size": 115116
+  },
+  {
+   "path": "core/reup_edit_web/font/Oswald.woff2",
+   "sha256": "0bbfbf5f2dee38b7b6c754ece379f4df5c5b4af9f946636c2c11df3fd70f76c0",
+   "size": 40272
+  },
+  {
+   "path": "core/reup_edit_web/font/Pacifico.woff2",
+   "sha256": "8f7cbd0476681c53dd8f5787f7e30ef9f543aeb64a495f2ecc20ff60515f4cdd",
+   "size": 57124
+  },
+  {
+   "path": "core/reup_edit_web/index.html",
+   "sha256": "e7f72bdbb69cd869816219bf872e23cc08b7988e3898d6c9eb6e8480432e2e24",
+   "size": 4183
+  },
+  {
+   "path": "core/reup_edit_web/mau.js",
+   "sha256": "add6ade39383db2f9d92af3c87a9ffbbab300db49a0b7b32819ca1155882a72b",
+   "size": 2197
+  },
+  {
+   "path": "core/reup_edit_web/ve.css",
+   "sha256": "13489774730eb6f85e5aea03ffbe5a00ed3f941ddd4e6a28483e882d051af977",
+   "size": 672
+  },
+  {
+   "path": "core/reup_edit_web/ve.html",
+   "sha256": "24d98255d0cce6a2281f4dbd21af3fc442e9740d8821d634d0d24d34098b1f70",
+   "size": 144
+  },
+  {
+   "path": "core/reup_edit_web/ve.js",
+   "sha256": "add31da38a68c1b4b7134bf0cf32fdc541a9d2127396d6d38dfab6d8f756aab3",
+   "size": 8912
   },
   {
    "path": "core/reup_ui.py",
-   "sha256": "3811296cb4455f03ae2d0b2cf632a960b653e496cdbf81a1dd72b8b4b31d59e7",
-   "size": 33169
+   "sha256": "66237c2b913b9b3695d556bc8da1fb56fbbcef687605131c4b4267b73e08faed",
+   "size": 39299
   },
   {
    "path": "core/reup_viec.py",
-   "sha256": "cc5237d0999500b66255ea639e53f048fcd2d32dbe0060a576bd46d2acbf495e",
-   "size": 4047
+   "sha256": "c6a3230ca4e20b0c8068f60033793628f613974b3ed56c65bab4b54a191cfb33",
+   "size": 5392
   },
   {
    "path": "core/san_pham.py",
@@ -437,6 +522,16 @@
    "path": "core/sua_duong_dan.py",
    "sha256": "87ab03393404e6a29ebeb6cd6f23995aed0e7c9620f674e0ff362554238c737c",
    "size": 3292
+  },
+  {
+   "path": "core/tach_nguoi.py",
+   "sha256": "0048083707b82521e255416f43e8e805a4297c615899cfc2342ed457752ccd69",
+   "size": 6461
+  },
+  {
+   "path": "core/tat_may.py",
+   "sha256": "45aad765632ffaa9a44696dbd4250e0437554fa56f9a89eea435db585b38ca33",
+   "size": 5460
   },
   {
    "path": "core/telegram.py",
@@ -470,18 +565,18 @@
   },
   {
    "path": "core/tu_dong.py",
-   "sha256": "e3211e7753e7e6aa59ad19a0d04d7e3c318ea274e1c819a78a54dc23f463581b",
-   "size": 43952
+   "sha256": "399f0c88e5054442d8e0a1f8d85fb9f59a7d7008c006fa52a851e779c9703a79",
+   "size": 42622
   },
   {
    "path": "core/tu_dong_ui.py",
-   "sha256": "208a6d751ef25f44b2b5d343b83fc0c2bd0407a12b1a4402c5c95797d35970dd",
-   "size": 47922
+   "sha256": "30017fad3712bc791195f859f3f7b0f27cdbe2821bfcae0cad581ec96ba91d28",
+   "size": 47727
   },
   {
    "path": "core/ui.py",
-   "sha256": "182198d721813a92b9d6a9d810556a7f010208d9934e5b13444c8043f99883d4",
-   "size": 27069
+   "sha256": "fd3d11c01a94c31f9846f73ffce5037d2c6185747049f5cd101c351a26b7f975",
+   "size": 27612
   },
   {
    "path": "core/updater.py",
@@ -495,8 +590,8 @@
   },
   {
    "path": "core/vbee.py",
-   "sha256": "bf761ca7455aea4826c73b883ef4ba81220194865b9345f439f3c6c380f2d771",
-   "size": 5263
+   "sha256": "577b652ad43687fd69b249b252799afdd8de9aa39f769b52110a8b9a18b95cec",
+   "size": 5661
   },
   {
    "path": "core/video_utils.py",
@@ -505,8 +600,8 @@
   },
   {
    "path": "core/vq.py",
-   "sha256": "c6be56511bc080edd90c852017f5be2b4d69e8cef8c1593d89974356a0216e1c",
-   "size": 63474
+   "sha256": "54d1775a14bb1a7746c398994bcb67665bbe860e3f8cb45c03f52e06c8636fb3",
+   "size": 68667
   },
   {
    "path": "core/vq_ui.py",
@@ -545,8 +640,8 @@
   },
   {
    "path": "runner.py",
-   "sha256": "af6adb8cc11569127a9c3fe4336b14479fb2f1ce4c9f4669dff041ee466a7aa0",
-   "size": 45851
+   "sha256": "4ae10e8f3939f528463d7e7216100768b4cfea86bb3cfc102b0c24fc8591175f",
+   "size": 46650
   },
   {
    "path": "tao_manifest.py",

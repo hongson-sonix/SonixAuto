@@ -791,9 +791,9 @@ _alive = runner_alive()
 _rw = st.session_state.get("_rn_want")  # vừa gạt công tắc: bộ đăng cần ít phút mới bật/tắt hẳn, hiện theo ý bác trước
 _shown = _rw[0] if _rw and time.time() - _rw[1] < 100 else _alive
 if _sec == SEC_HOME:
-    _hh = st.columns([2.2, 2.5, 1.9, 1.5, 1.4, 1.7, 1.1], vertical_alignment="center")
+    _hh = st.columns([.01, 2.75, 1.75, 1.85, 1.45, 2.35, 2.5, .95], vertical_alignment="center")
     _hh[0].markdown(ui.nav_css(_sec), unsafe_allow_html=True)
-    _pc, _ac, _tc = _hh[1], _hh[5], _hh[6]
+    _pc, _ac, _mc, _tc = _hh[1], _hh[5], _hh[6], _hh[7]
     _rv = _hh[2].toggle("Bật bộ đăng" if not _shown else "Bộ đăng: bật", _shown, key=f"top_runner_{int(_shown)}",
                         help="Gạt sang phải: bật bộ đăng tự động (tới giờ tự đăng, tự hẹn giờ). Gạt về: tắt bộ đăng, "
                              "app vẫn mở. Video đã hẹn giờ trên kênh vẫn tự đăng.")
@@ -813,11 +813,11 @@ if _sec == SEC_HOME:
             st.stop()
     _gc = _hh[4]
 else:  # trong khu làm việc: nút quay lại (hoặc nhấn Esc) + tiêu đề
-    _hh = st.columns([1.5, 4.6, 3.2, 1.3, 1.5, 1.1], vertical_alignment="center")
+    _hh = st.columns([1.4, 3.4, 2.6, 1.4, 1.5, 1.8, 1], vertical_alignment="center")
     _hh[0].button("Trang chủ", icon=":material/arrow_back:", key="back_home", on_click=_goto, args=(SEC_HOME,),
                   width="stretch", help="Về Trang chủ (phím Esc)")
     _hh[1].markdown(ui.nav_css(_sec) + ui.hero_html(_sec, SEC_TITLES[_sec]), unsafe_allow_html=True)
-    _pc, _gc, _ac, _tc = _hh[2], _hh[3], _hh[4], _hh[5]
+    _pc, _gc, _ac, _mc, _tc = _hh[2:]
 from core import huong_dan
 if getattr(huong_dan, "BAN", 0) < 2:  # app đang chạy còn giữ bản cũ trong bộ nhớ (vừa cập nhật file): nạp lại
     import importlib
@@ -827,20 +827,32 @@ if _gc.button("Hướng dẫn", icon=":material/school:", key="top_guide", width
     huong_dan.mo()
 with _pc:
     if not _alive and _sec != SEC_HOME:
-        _p1, _p2 = st.columns([3, 2], vertical_alignment="center")
-        _p1.markdown(ui.pill_html(_alive), unsafe_allow_html=True)
-        _p2.button("Bật bộ đăng", icon=":material/play_arrow:", key="top_start", type="primary",
-                   on_click=_start_runner, width="stretch")
+        st.button("Bộ đăng đang tắt: bật lại", icon=":material/play_arrow:", key="top_start", type="primary",
+                  on_click=_start_runner, width="stretch")
     else:
         st.markdown(ui.pill_html(_shown), unsafe_allow_html=True)
 _auto_on = desktop.is_autostart()
-_auto = _ac.toggle("Tự bật khi mở máy", _auto_on, key="top_autostart",
-                   help="Bật: mở máy là Sonix Auto tự chạy và mở cửa sổ app: bộ đăng đăng theo lịch, tới giờ tự "
-                        "dựng video theo cài đặt ở Edit Video → Tự động. Đóng cửa sổ thì bộ đăng vẫn chạy nền.")
-if _auto != _auto_on:
-    _ok_a, _err_a = desktop.set_autostart(_auto)
-    if not _ok_a:
-        st.toast(f"Không cài được tự bật: {_err_a}")
+from core import tat_may  # noqa: E402
+_tat_on = tat_may.bat(S)
+st.markdown(ui.cong_tac_css("top_autostart", _auto_on, "#16a34a,#0d9488") +
+            ui.cong_tac_css("top_tatmay", _tat_on, "#ea580c,#dc2626"), unsafe_allow_html=True)
+if _ac.button(("Tự bật khi mở máy: " if _sec == SEC_HOME else "Tự bật: ") + ("BẬT" if _auto_on else "TẮT"), key="top_autostart", width="stretch",
+              icon=":material/power_settings_new:",
+              help="Bật: mở máy là Sonix Auto tự chạy và mở cửa sổ app: bộ đăng đăng theo lịch, tới giờ tự "
+                   "dựng video theo cài đặt ở Edit Video → Tự động. Đóng cửa sổ thì bộ đăng vẫn chạy nền."):
+    _ok_a, _err_a = desktop.set_autostart(not _auto_on)
+    if _ok_a:
+        st.rerun()
+    st.toast(f"Không cài được tự bật: {_err_a}")
+if _mc.button(("Tự tắt máy khi xong: " if _sec == SEC_HOME else "Tự tắt máy: ") + ("BẬT" if _tat_on else "TẮT"), key="top_tatmay", width="stretch",
+              icon=":material/bedtime:",
+              help="Bật: khi làm xong hết việc (Xưởng Reup, dựng video, tải video lên kênh, bài hẹn trong hôm nay) và "
+                   "5 phút không ai đụng chuột, phím thì tắt Windows, báo trước 2 phút. Bấm TẮT để hủy."):
+    S["tat_may_xong"] = not _tat_on
+    save_settings(S)
+    if _tat_on:
+        tat_may.huy()
+    st.rerun()
 _dk = ui.mode(S) == "dark"
 _tc.markdown(ui.theme_switch_html(_dk), unsafe_allow_html=True)
 if _tc.button("Sáng" if _dk else "Tối", key="top_theme", width="stretch",
@@ -850,7 +862,9 @@ if _tc.button("Sáng" if _dk else "Tối", key="top_theme", width="stretch",
     S["ui_fb_resume"] = st.session_state.get("fb_view", "")
     save_settings(S)
     st.rerun()
-components.html("""<script>(function(){var P=window.parent;if(P.__sxEsc)return;P.__sxEsc=true;
+components.html("""<script>(function(){var P=window.parent;if(P.__sxZoom)return;P.__sxZoom=true;
+P.document.addEventListener('wheel',function(e){if(e.ctrlKey)e.preventDefault()},{passive:false,capture:true});})();
+(function(){var P=window.parent;if(P.__sxEsc)return;P.__sxEsc=true;
 P.document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;
 var t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA')return;
 if(P.document.querySelector('[data-baseweb="popover"],[role="dialog"]'))return;

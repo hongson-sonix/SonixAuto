@@ -60,7 +60,11 @@ def chay(kind: str, cfg: dict, S: dict, log):
             reup.them_viec(it)
         log(f"Đã đưa {len(ds)} video vào tiến trình.")
         if cfg.get("lam_luon"):
-            chay("reup_lam", {"ids": [x["id"] for x in ds]}, S, log)
+            # giao cho việc «Làm video» riêng để việc lấy link xong ngay, bác tìm / dán link khác được liền
+            if giao_lam([x["id"] for x in ds]) == "xep":
+                log("Máy đang làm video khác: đã xếp hàng, làm xong video trước sẽ làm tiếp.")
+            else:
+                log("Đã bắt đầu làm video (xem ở tab Tiến trình).")
         return
     if kind == "reup_lam":
         # Làm các video được giao; xong thì làm tiếp các video bác duyệt / xếp hàng trong lúc máy đang chạy
@@ -83,3 +87,28 @@ def chay(kind: str, cfg: dict, S: dict, log):
         log(f"Làm xong {ok}/{n} video.")
         return
     raise ValueError(f"Không biết việc {kind}")
+
+
+def giao_lam(ids, tu_buoc: str = "") -> str:
+    """Giao video cho việc «Làm video». Việc đó đang chạy thì xếp hàng ('xep'), không thì mở việc mới ('chay')."""
+    import json
+    from core import desktop, edit_job, reup
+    ids = list(ids)
+    if not ids:
+        return ""
+    if edit_job.dang_chay("reup_lam_x"):
+        for vid in ids:
+            v = reup.doc_viec(vid)
+            if v and v.get("trang_thai") != "dang":
+                v["trang_thai"] = "da_duyet" if tu_buoc == "long_tieng" else "xep"
+                reup.ghi_viec(v)
+        return "xep"
+    f = edit_job.JOB_DIR / "reup_lam.json"
+    edit_job.JOB_DIR.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps({"ids": ids, "tu_buoc": tu_buoc}, ensure_ascii=False), encoding="utf-8")
+    try:
+        env, flags = desktop.env(), desktop.no_window_flags()
+    except Exception:
+        env, flags = None, 0
+    edit_job.chay_ngam("reup_lam_x", "reup_lam", "x", str(f), env=env, flags=flags)
+    return "chay"

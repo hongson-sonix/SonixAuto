@@ -61,7 +61,7 @@ def trang_thai(S, kenh=""):
                     ("Đã lên TikTok hẹn giờ", r.get("dang_xong"),
                      "" if r.get("dang_xong") or not r.get("dung_xong") else
                      f"còn {tu_dong.con_chua_len(r.get('kenh', ''))} video..."),
-                    ("Tắt máy", r.get("tat_may") if r.get("tat_may_bat") else "không bật", "")]
+                    ("Tắt máy", "tắt khi xong hết việc" if r.get("tat_may_bat") else "không bật", "")]
             o = []
             for i, (ten, luc, phu) in enumerate(buoc):
                 xong = bool(luc) and luc != "không bật"
@@ -91,7 +91,7 @@ def trang_thai(S, kenh=""):
                                "Bắt đầu": _ngay_gio(r.get("bat_dau", "")), "Dựng xong": _ngay_gio(r.get("dung_xong", "")),
                                "Số video": f"{r.get('so_dung', '')}/{r.get('so_muon', '')}" if r.get("so_muon") else "",
                                "Lên TikTok xong": _ngay_gio(r.get("dang_xong", "")),
-                               "Tắt máy": _ngay_gio(r.get("tat_may", "")) if r.get("tat_may_bat") else "",
+                               "Tắt máy": "bật" if r.get("tat_may_bat") else "",
                                "Ghi chú": r.get("ghi_chu", "")} for r in reversed(ls[-15:])],
                              hide_index=True, width="stretch")
 
@@ -324,9 +324,9 @@ def tab_dung(S):
         quy = phong_cach.bo(pc)["quy_trinh"]
         xoay_pc = quy == "xoay_minh_hoa"
         gio = h[1].time_input("Giờ dựng mỗi ngày", _gio(c.get("gio_dung"), dtime(21, 0)), step=300, key=f"{k}_gio")
-        tat = h[2].toggle("Tự tắt máy khi xong", bool(c.get("tat_may")), key=f"{k}_tat",
-                          help="Khi hôm nay không còn lệnh nào (đang dựng / chờ / còn hẹn) và video đã lên TikTok "
-                               "hẹn giờ hết thì tắt Windows (báo trước 2 phút; hủy: Win+R gõ  shutdown /a).")
+        from . import tat_may
+        tat = tat_may.bat(S)
+        h[2].caption("Tự tắt máy khi xong: **" + ("đang bật" if tat else "đang tắt") + "** (nút ở đầu Trang chủ)")
         if quy not in ("reup_aff", "xoay_minh_hoa"):
             st.info(f"Phong cách **{pc}** chưa làm tự động được, chọn phong cách khác.")
             trang_thai_dung()
@@ -373,7 +373,7 @@ def tab_dung(S):
                                 format_func=lambda x: {"none": "Không nhạc (chỉ giọng đọc)",
                                                        "": "Ngẫu nhiên trong TÀI NGUYÊN"}.get(x, Path(x).stem),
                                 key=f"{k}_nhac")
-        moi = {**c, "pc": pc, "gio_dung": gio.strftime("%H:%M"), "tat_may": bool(tat),
+        moi = {**c, "pc": pc, "gio_dung": gio.strftime("%H:%M"),
                "sp": {s_: n for s_, n in so.items() if n}, "nhac": nhac}
         if kenh in lenh and moi != c:  # kênh mới: chỉ lưu khi bác bấm Lên lịch / Hẹn / Làm ngay
             tu_dong.luu_lenh(S, kenh, moi)

@@ -4,6 +4,7 @@ import os
 import socket
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from .config import APP_NAME, BASE_DIR, DATA_DIR, ensure_dirs
@@ -148,13 +149,47 @@ def startup_link() -> Path:
     return special_folder("Startup") / f"{APP_NAME} (chạy nền).lnk"
 
 
+TASK_NAME = "Sonix Auto tu bat"
+
+
+def _lich_tu_bat(on: bool):
+    """Cách tự bật thứ 2: tác vụ Task Scheduler lúc đăng nhập Windows (trễ 1 phút), chạy nền (--nen).
+    Windows hay chặn lối tắt trong thư mục Khởi động (Trình quản lý tác vụ > Khởi động > Đã tắt); tác vụ này vẫn
+    chạy. Lối tắt đã bật app rồi thì tác vụ không làm gì thêm (bộ đăng + giao diện đang chạy)."""
+    if not on:
+        return run_ps(f"Unregister-ScheduledTask -TaskName '{TASK_NAME}' -Confirm:$false -ErrorAction SilentlyContinue")[0]
+    if LAUNCHER_EXE.exists():
+        exe, args = LAUNCHER_EXE, "--nen"
+    else:
+        exe, args = _python_w(), f'"{LAUNCHER}" --nen'
+    ok, _, _ = run_ps(
+        f"$a=New-ScheduledTaskAction -Execute '{_q(exe)}' -Argument '{_q(args)}' -WorkingDirectory '{_q(BASE_DIR)}';"
+        "$t=New-ScheduledTaskTrigger -AtLogOn -User \"$env:USERDOMAIN\\$env:USERNAME\";$t.Delay='PT1M';"
+        "$s=New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries "
+        "-ExecutionTimeLimit ([TimeSpan]::Zero) -StartWhenAvailable;"
+        f"Register-ScheduledTask -TaskName '{TASK_NAME}' -Action $a -Trigger $t -Settings $s "
+        "-Description 'Sonix Auto: tu bat bo dang khi mo may' -Force | Out-Null")
+    return ok
+
+
+def co_lich_tu_bat() -> bool:
+    if sys.platform != "win32":
+        return False
+    ok, out, _ = run_ps(f"if(Get-ScheduledTask -TaskName '{TASK_NAME}' -ErrorAction SilentlyContinue){{'co'}}")
+    return ok and "co" in out
+
+
 def set_autostart(on: bool):
-    """Tự bật tool (chạy nền, không mở cửa sổ) mỗi khi mở máy, để tới giờ vẫn đăng."""
+    """Tự bật tool mỗi khi mở máy, để tới giờ vẫn dựng + đăng: lối tắt trong thư mục Khởi động (mở cả cửa sổ app)
+    + tác vụ Task Scheduler dự phòng (chạy nền, phòng khi Windows chặn lối tắt)."""
     if sys.platform != "win32":
         return False, "Chỉ dùng được trên Windows"
     link = startup_link()
     if on:
-        return _shortcut(link, "", APP_NAME)  # mở máy -> bật bộ đăng + mở cửa sổ app (bác thấy app đang chạy)
+        ok, err = _shortcut(link, "", APP_NAME)  # mở máy -> bật bộ đăng + mở cửa sổ app (bác thấy app đang chạy)
+        _lich_tu_bat(True)
+        return ok, err
+    _lich_tu_bat(False)
     if link.exists():
         link.unlink()
     return True, ""
@@ -177,6 +212,44 @@ def is_up(port=PORT) -> bool:
             return True
     except Exception:
         return False
+
+
+UI_MARK = DATA_DIR / "giao_dien_bat.txt"  # lúc bật giao diện, để biết giao diện đang chạy có cũ hơn code không
+RUN_MARK = DATA_DIR / "bo_dang_bat.txt"    # lúc bật bộ đăng, để biết nó đang chạy code cũ hay mới
+
+
+def ui_cu(mark=None) -> bool:
+    """Giao diện (hoặc bộ đăng: mark=RUN_MARK) đang chạy nền được bật TRƯỚC lần sửa code gần nhất."""
+    try:
+        bat = float((mark or UI_MARK).read_text())
+    except Exception:
+        return True
+    goc = Path(__file__).resolve().parent.parent
+    now = time.time()
+    return any(bat < f.stat().st_mtime <= now for f in [goc / "app.py", goc / "runner.py", *(goc / "core").rglob("*.py")])
+
+
+def tat_ui(port=PORT) -> bool:
+    """Tắt đúng tiến trình giao diện (streamlit) của tool đang giữ cổng này. Bộ đăng và việc chạy nền vẫn chạy tiếp."""
+    if sys.platform != "win32":
+        return False
+    app = str(Path(__file__).resolve().parent.parent / "app.py").replace("'", "''")
+    ps = (f"$c=Get-NetTCPConnection -LocalPort {int(port)} -State Listen -ErrorAction SilentlyContinue | Select -First 1;"
+          "if($c){$p=Get-CimInstance Win32_Process -Filter \"ProcessId=$($c.OwningProcess)\";"
+          f"if($p.CommandLine -like '*streamlit*' -and $p.CommandLine.Contains('{app}'))"
+          "{Stop-Process -Id $p.ProcessId -Force; 'da tat'}}")
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=25,
+                           creationflags=no_window_flags())
+    except Exception:
+        return False
+    if "da tat" not in (r.stdout or ""):
+        return False
+    for _ in range(20):
+        if not is_up(port):
+            return True
+        time.sleep(0.25)
+    return False
 
 
 def stop_all():

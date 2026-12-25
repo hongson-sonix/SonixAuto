@@ -24,6 +24,44 @@ class CanXacNhan(Exception):
     """Douyin bắt giải mã xác nhận / đăng nhập."""
 
 
+KHOA = REUP_DIR / "douyin.khoa"
+
+
+class _Khoa:
+    """Chỉ 1 Chrome được mở hồ sơ Douyin một lúc (2 Chrome chung 1 hồ sơ sẽ lỗi). Việc tìm / lấy link / đăng nhập
+    chạy cùng lúc thì việc sau chờ việc trước đóng Chrome (thường vài chục giây) rồi chạy tiếp."""
+
+    def __init__(self, log=None, cho_toi_da=900):
+        self.log, self.cho = log, cho_toi_da
+
+    def __enter__(self):
+        import os
+        REUP_DIR.mkdir(parents=True, exist_ok=True)
+        bao, t0 = False, time.time()
+        while True:
+            try:
+                fd = os.open(str(KHOA), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.write(fd, str(os.getpid()).encode())
+                os.close(fd)
+                return self
+            except FileExistsError:
+                try:  # khóa bỏ quên (việc bị tắt ngang) quá 15 phút thì gỡ
+                    if time.time() - KHOA.stat().st_mtime > 900:
+                        KHOA.unlink(missing_ok=True)
+                        continue
+                except FileNotFoundError:
+                    continue
+                if not bao and self.log:
+                    self.log("   Chrome Douyin đang bận việc khác (tìm / lấy link), chờ xong rồi chạy tiếp...")
+                    bao = True
+                if time.time() - t0 > self.cho:
+                    raise RuntimeError("Chờ Chrome Douyin quá lâu, bác thử lại sau.")
+                time.sleep(2)
+
+    def __exit__(self, *a):
+        KHOA.unlink(missing_ok=True)
+
+
 def _ctx(p, headless=False, profile=None, an=False):
     """an=True: Chrome có cửa sổ nhưng đặt ra ngoài màn hình (bác không thấy). Chế độ headless (chạy nền không cửa sổ)
     bị Douyin bắt mã xác nhận mọi lần (đã thấy 12/12/2026), cửa sổ thật thì không."""
@@ -60,7 +98,7 @@ def dang_nhap(log=print, phut: int = 6) -> bool:
     """Mở cửa sổ Chrome tới Douyin để bác bấm Đăng nhập (登录) và quét mã QR bằng app Douyin.
     Đăng nhập xong tool tự nhận ra và đóng cửa sổ."""
     from playwright.sync_api import sync_playwright
-    with sync_playwright() as p:
+    with _Khoa(log), sync_playwright() as p:
         ctx = _ctx(p, headless=False)
         pg = ctx.pages[0] if ctx.pages else ctx.new_page()
         pg.goto(HOME, wait_until="domcontentloaded", timeout=90000)
@@ -184,7 +222,7 @@ def tim(tu_khoa: str, n: int = 30, log=print) -> list:
         if lan:
             log("Douyin hỏi mã xác nhận, chờ 20 giây rồi thử lại...")
             time.sleep(20)
-        with sync_playwright() as p:
+        with _Khoa(log), sync_playwright() as p:
             ctx = _ctx(p, an=True)
             try:
                 if not _co_phien(ctx):
@@ -234,7 +272,7 @@ def lay_link(links: list, log=print) -> list:
     """Mở từng link video, đọc thông tin video. Dùng hồ sơ Douyin (đăng nhập rồi thì ít bị chặn hơn)."""
     from playwright.sync_api import sync_playwright
     out = []
-    with sync_playwright() as p:
+    with _Khoa(log), sync_playwright() as p:
         ctx = _ctx(p, an=True)
         for i, link in enumerate(links, 1):
             got = {}
@@ -270,9 +308,42 @@ def lay_link(links: list, log=print) -> list:
     return out
 
 
+def _tai_1(u: str, tmp: Path, hd: dict, im_lang=20, toi_da=300) -> bool:
+    """Tải 1 link vào tmp, có canh giờ cứng: quá im_lang giây không nhận thêm dữ liệu (hoặc quá toi_da giây) thì bỏ.
+    (requests có lúc treo hẳn dù đã đặt timeout, thấy 22/12/2026: file 0 byte suốt 6 phút.)"""
+    import threading
+    import requests
+    tt = {"n": 0, "ok": False, "luc": time.time(), "dung": False}
+
+    def chay():
+        try:
+            with requests.get(u, headers=hd, stream=True, timeout=(10, 15)) as r:
+                if r.status_code != 200 or "video" not in r.headers.get("content-type", "video"):
+                    return
+                with open(tmp, "wb") as f:
+                    for ch in r.iter_content(1 << 16):
+                        if tt["dung"]:
+                            return
+                        f.write(ch)
+                        tt["n"] += len(ch)
+                        tt["luc"] = time.time()
+                tt["ok"] = True
+        except Exception:
+            pass
+
+    th = threading.Thread(target=chay, daemon=True)
+    t0 = time.time()
+    th.start()
+    while th.is_alive():
+        th.join(1)
+        if time.time() - tt["luc"] > im_lang or time.time() - t0 > toi_da:
+            tt["dung"] = True  # bỏ luồng treo, thử link khác
+            return False
+    return tt["ok"] and tmp.exists() and tmp.stat().st_size > 100_000
+
+
 def tai(item: dict, out: Path, log=print) -> Path:
     """Tải video về out (mp4). Thử lần lượt các link; link hết hạn thì mở lại trang video lấy link mới."""
-    import requests
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.exists() and out.stat().st_size > 100_000:
@@ -280,26 +351,28 @@ def tai(item: dict, out: Path, log=print) -> Path:
     hd = {**UA_REFERER, "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                                       "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"}
     for lan in range(2):
-        for u in item.get("tai") or []:
-            try:
-                with requests.get(u, headers=hd, stream=True, timeout=60) as r:
-                    if r.status_code != 200 or "video" not in r.headers.get("content-type", "video"):
-                        continue
-                    tmp = out.with_suffix(".part")
-                    with open(tmp, "wb") as f:
-                        for ch in r.iter_content(1 << 16):
-                            f.write(ch)
-                    if tmp.stat().st_size > 100_000:
-                        tmp.replace(out)
-                        return out
-            except Exception:
-                continue
+        # bỏ link dash (hình và tiếng tách riêng, tải về sẽ mất tiếng), thử tối đa 12 link
+        ds = [u for u in item.get("tai") or [] if "/dash/" not in u][:12]
+        for i, u in enumerate(ds):
+            tmp = out.with_name(f"{out.stem}_{lan}_{i}.part")
+            if _tai_1(u, tmp, hd):
+                tmp.replace(out)
+                for f in out.parent.glob(f"{out.stem}_*.part"):
+                    f.unlink(missing_ok=True)
+                return out
+            if i == 0:
+                log("   link tải đầu không chạy, thử link khác...")
         if lan == 0:
             log("   link tải hết hạn, mở lại trang video lấy link mới...")
             moi = lay_link([item["url"]], log=lambda m: None)
             if not moi:
                 break
             item["tai"] = moi[0]["tai"]
+    for f in out.parent.glob(f"{out.stem}_*.part"):
+        try:
+            f.unlink()
+        except Exception:
+            pass
     raise RuntimeError("Không tải được video Douyin (link hết hạn hoặc bị chặn).")
 
 

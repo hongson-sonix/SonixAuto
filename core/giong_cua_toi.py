@@ -36,6 +36,22 @@ def la_thu_muc_giong(g: Path) -> bool:
     return (g / "lora").is_dir() and ((g / "giong.pt").exists() or (g / "giong_son.pt").exists())
 
 
+def ds_giong_da_train(S: dict) -> list:
+    """Mọi giọng đã huấn luyện có trên máy này (giọng đang dùng đứng đầu). Máy chưa cài OmniVoice thì rỗng."""
+    d = thu_muc(S)
+    if not _python(d).exists():
+        return []
+    try:
+        con = sorted(p for p in d.iterdir() if p.is_dir())
+    except OSError:
+        con = []
+    ra = []
+    for g in [thu_muc_giong(S), *con]:
+        if la_thu_muc_giong(g) and str(g).lower() not in [str(x).lower() for x in ra]:
+            ra.append(g)
+    return ra
+
+
 def _python(d: Path) -> Path:
     return d / "env" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
 
