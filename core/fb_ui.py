@@ -743,7 +743,8 @@ Gặp trang xác minh của Facebook là dừng ngay. Nên thử bằng nick ph�
     imgs = st.file_uploader("Ảnh kèm theo (không bắt buộc)", type=["jpg", "jpeg", "png"], accept_multiple_files=True, key=f"fbp_img_{k}")
     nay = fb_post.da_dang_hom_nay(nm, tt)
     st.caption(f"Hôm nay {'Trang' if tt else 'nick'} này đã đăng {nay}/{fb_post.MAX_NGAY} bài.")
-    ok = st.checkbox("Em đã đọc lại bài, cho phép tool đăng tự động", key=f"fbp_ok_{k}")
+    tdg = _o_tu_dong(S, nm, f"p{k}")
+    ok = st.checkbox("Em đã đọc lại bài, cho phép tool đăng tự động", key=f"fbp_ok_{k}", disabled=not tdg) and tdg
     x, y = st.columns(2)
     go = None
     if x.button("Soạn sẵn trong Chrome (bác tự bấm Đăng)", key=f"fbp_soan_{k}", width="stretch", disabled=not txt.strip()):
@@ -953,7 +954,7 @@ def _group_post_box(S, nm):
         so = y.number_input(f"1 ngày đăng mấy nhóm (tối đa {fb_nhom.NHOM_NGAY})", 1, fb_nhom.NHOM_NGAY, 3, key=f"fbc_so_{k}")
         kieu = z.radio("Nội dung các nhóm", ["Giống nhau", "Khác nhau (AI nhân bản)"], key=f"fbc_kieu_{k}")
         mdl = _model_pick(S, k, "AI nhân bản bằng", "cd") if kieu.startswith("Khác") else ""
-        st.caption("Mỗi nhóm đăng tối đa 1 bài/ngày. Tool đăng từng nhóm một, cách nhau 30-90 phút, trong khung 7h-21h, và bộ đăng tự động phải đang BẬT. "
+        st.caption("Mỗi nhóm đăng tối đa 1 bài/ngày. Tool đăng từng nhóm một, cách nhau 1-2 tiếng, trong khung 7h-22h, Chủ nhật nghỉ, và bộ đăng tự động phải đang BẬT. "
                    "Nên để nội dung **khác nhau** để Facebook không coi là spam.")
         tren = st.session_state.get(f"fbp_img_{k}") or []
         up = st.file_uploader("Ảnh kèm theo bài (đăng cùng bài ở mỗi nhóm)", type=["jpg", "jpeg", "png"], accept_multiple_files=True, key=f"fbc_img_{k}")
@@ -962,7 +963,8 @@ def _group_post_box(S, nm):
             dung_tren = st.checkbox(f"Dùng luôn {len(tren)} ảnh đang chọn ở khung «Đăng bài lên tường» phía trên", value=True, key=f"fbc_dt_{k}")
         files = list(up or []) or (list(tren) if dung_tren else [])
         st.caption(f"Sẽ đăng kèm {len(files)} ảnh." if files else "Không có ảnh: bài đăng chỉ có chữ.")
-        ok = st.checkbox("Em đã đọc lại bài mẫu và nội quy các nhóm đã chọn, cho phép tool tự đăng", key=f"fbc_ok_{k}")
+        tdg = _o_tu_dong(S, nm, f"c{k}")
+        ok = st.checkbox("Em đã đọc lại bài mẫu và nội quy các nhóm đã chọn, cho phép tool tự đăng", key=f"fbc_ok_{k}", disabled=not tdg) and tdg
         p1, p2 = st.columns(2)
         if p1.button("Soạn thử vào nhóm đầu tiên (bác tự bấm Đăng)", key=f"fbc_thu_{k}", width="stretch", disabled=not (txt.strip() and pick)):
             g = next(g for g in gs if g["ten"] == pick[0])
@@ -1053,7 +1055,7 @@ def _muc_tieu_nhom(S, nm):
             st.markdown(f"**{len(uv)} nhóm gợi ý sắp xin vào** (nhiều thành viên xếp trước):")
             for g in uv[:12]:
                 st.caption(f"• {g['ten']} · {g.get('thanh_vien', 0):,} thành viên · từ khóa «{g.get('tu_khoa', '')}»")
-        st.caption("Tool xin vào mỗi lần 1 nhóm, cách nhau 40-120 phút, từ 7h đến 21h. Nhóm có câu hỏi thì dừng ở đó, bác mở Chrome nick trả lời.")
+        st.caption("Tool xin vào mỗi lần 1 nhóm, cách nhau 1,5-3 tiếng, từ 7h đến 22h, Chủ nhật nghỉ. Nhóm có câu hỏi thì dừng ở đó, bác mở Chrome nick trả lời.")
 
 
 def _groups_box(S, nm):
@@ -1240,7 +1242,8 @@ Chỉ nhận phân bón, không nhận thuốc BVTV. Mỗi nick tối đa {fb_mk
     if items:
         _head(f"Tin của nick ({len(items)})", 0, "#8b5cf6", "#ec4899")
         st.caption(f"Hôm nay đã đăng {fb_mkt.da_dang_hom_nay(nm)}/{fb_mkt.MKT_NGAY} tin.")
-        ok = st.checkbox("Em đã đọc lại các tin, cho phép tool đăng tự động", key=f"mk_ok_{k}")
+        tdg = _o_tu_dong(S, nm, f"m{k}")
+        ok = st.checkbox("Em đã đọc lại các tin, cho phép tool đăng tự động", key=f"mk_ok_{k}", disabled=not tdg) and tdg
         for x in items[:12]:
             with st.container(border=True):
                 st.markdown(f"**{x['tieu_de']}** · {int(x['gia']):,} đ · {x['trang_thai']} · {x['luc']}" + (f"  \n⚠ {x['loi']}" if x.get("loi") else ""))
@@ -1575,7 +1578,8 @@ Mỗi nick tối đa {fb_reels.REELS_NGAY} reels/ngày. Facebook hay đổi giao
     if items:
         _head(f"Reels của nick ({len(items)})", 0, "#8b5cf6", "#ec4899")
         st.caption(f"Hôm nay đã đăng {fb_reels.da_dang_hom_nay(nm)}/{fb_reels.REELS_NGAY} reels.")
-        ok = st.checkbox("Em đã xem lại video và mô tả, cho phép tool đăng tự động", key=f"rl_ok_{k}")
+        tdg = _o_tu_dong(S, nm, f"r{k}")
+        ok = st.checkbox("Em đã xem lại video và mô tả, cho phép tool đăng tự động", key=f"rl_ok_{k}", disabled=not tdg) and tdg
         for x in items[:10]:
             with st.container(border=True):
                 st.markdown(f"**{x['video'].replace(chr(92), '/').split('/')[-1]}** · " + (f"Fanpage {x['trang_ten']}" if x.get("trang_id") else "trang cá nhân")
@@ -1614,12 +1618,45 @@ Mỗi nick tối đa {fb_reels.REELS_NGAY} reels/ngày. Facebook hay đổi giao
             st.warning("Tool chưa điền được: " + ", ".join(r["thieu"]) + ". Bác điền nốt trong Chrome.")
 
 
+def _o_tu_dong(S, nm, k) -> bool:
+    """Công tắc từng nick: mặc định chỉ Soạn sẵn (an toàn), bật thì tool mới được tự bấm Đăng."""
+    from . import fb_nick
+    cur = fb_nick.cho_tu_dong(S, nm)
+    v = st.toggle("Cho phép tool tự bấm Đăng trên nick này", value=cur, key=f"fbtd_{k}_{nm}",
+                  help="Tắt (mặc định): tool chỉ soạn sẵn, bác tự bấm Đăng, an toàn nhất cho nick. "
+                       "Bật: tool tự gõ và bấm Đăng (vẫn có giới hạn mỗi ngày), Facebook dễ nghi hơn.")
+    if v != cur:
+        fb_nick.dat_tu_dong(nm, v)
+        S.setdefault("fb_tu_dong", {})[nm] = v
+    if not v:
+        st.caption("🛡️ Chế độ an toàn: chỉ «Soạn sẵn». Nút «Đăng tự động», hẹn giờ và chiến dịch nhóm của nick này tạm dừng.")
+    return v
+
+
+def _bang_khoa(nm):
+    import time
+    from . import fb_nick
+    kh = fb_nick.bi_khoa(nm)
+    if not kh:
+        return
+    con = max(1, int((kh["den"] - time.time()) / 3600))
+    with st.container(border=True):
+        st.error(f"🛡️ Nick đang TẠM KHÓA AN TOÀN: Facebook đưa ra trang xác minh lúc {kh.get('luc', '')}. "
+                 f"Tool ngưng mọi việc Facebook của nick này thêm khoảng {con} giờ.")
+        st.markdown("**Bác làm:** 1) Tắt hẳn tool. 2) Mở Chrome bằng tay, vào Facebook xác minh. "
+                    "3) Xác minh xong quay lại bấm nút dưới đây.")
+        if st.button("Đã xác minh xong, cho tool chạy lại", key=f"fbkh_mo_{nm}", type="primary"):
+            fb_nick.mo_khoa(nm)
+            st.rerun()
+
+
 def _account(S, nm):
     """Bên trong 1 tài khoản: các tab riêng cho từng việc."""
     from . import fb_nick
     n = fb_nick.find(S, nm)
     _back()
     _nick_head(S, n)
+    _bang_khoa(nm)
     _watch(nm)
     tb, ms = _counts(nm)
     tabs = st.tabs(["📊 Tổng quan", "✍️ Đăng bài", "💬 Messenger" + (f" ({ms})" if ms else ""), "🎬 Reels", "🛒 Marketplace",
@@ -1698,8 +1735,12 @@ def _reels_trang(S, name, nick, asset):
         return
     if nick and asset:
         from . import vq, vq_ui
+        _bang_khoa(nick)
+        st.info(f"🛡️ Trang này đang đăng bằng trình duyệt của nick «{nick}». Facebook coi đây là nick quản trị tự bấm, nếu dày "
+                "dễ bị nghi. **An toàn hơn cho nick: lấy mã kết nối** (đăng qua cổng chính thức của Meta, nút bên dưới). "
+                "Đăng bằng trình duyệt có thể được nhiều view Reels hơn, nên giữ 1-2 Reels/ngày mỗi Trang.")
         vq_ui.render_trang(S, vq.dam_bao_trang(S, name, nick, asset))
-        with st.expander("🔑 Muốn đăng qua mã kết nối (cách cũ) thay vì trình duyệt?"):
+        with st.expander("🔑 Lấy mã kết nối: đăng qua cổng chính thức của Meta, an toàn cho nick quản trị"):
             _connect(S)
         return
     st.info("Trang này chưa có mã kết nối và chưa có nick quản lý Trang trong app. Cách 1: thêm và đăng nhập nick quản lý Trang "

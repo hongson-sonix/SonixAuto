@@ -8,11 +8,16 @@ import random
 import time
 from datetime import datetime
 
-from .config import LOG_DIR, PROFILES_DIR, load_settings, save_settings, slug
+from .config import DATA_DIR, LOG_DIR, PROFILES_DIR, load_settings, save_settings, slug
 
 FB_HOME = "https://www.facebook.com/"
 OUT_DIR = LOG_DIR / "fb_doc"          # nơi lưu những gì đọc được (chữ + ảnh chụp) để xem lại
 STATE_FILE = OUT_DIR / "trang_thai.json"
+
+
+KHOA_FILE = DATA_DIR / "fb_khoa.json"   # data/fb_khoa.json: nick đang tạm khóa an toàn
+KHOA_GIO = 72
+_CTX_NICK = {}   # trình duyệt đang mở -> tên nick (để biết nick nào gặp xác minh)
 
 
 class FbError(Exception):
@@ -64,15 +69,99 @@ def profile_exists(name) -> bool:
     return p.exists() and any(p.iterdir())
 
 
-def _launch(p, settings, name, hidden=False):
+def _khoa_all() -> dict:
+    try:
+        return json.loads(KHOA_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def bi_khoa(name) -> dict:
+    """Nick đang trong 72 giờ khóa an toàn thì trả về {den, ly_do, luc}, không thì {}."""
+    x = _khoa_all().get(name) or {}
+    return x if x.get("den", 0) > time.time() else {}
+
+
+def khoa(name, ly_do=""):
+    """Gặp trang xác minh/đăng nhập: ngưng MỌI việc Facebook của nick trong KHOA_GIO giờ, báo Telegram."""
+    if not name or bi_khoa(name):
+        return
+    d = _khoa_all()
+    d[name] = {"den": time.time() + KHOA_GIO * 3600, "ly_do": str(ly_do)[:200], "luc": datetime.now().strftime("%d/%m %H:%M")}
+    try:
+        KHOA_FILE.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    except Exception:
+        pass
+    try:
+        from . import telegram
+        telegram.notify("up", "su_co", f"Facebook: nick «{name}» gặp trang xác minh",
+                        f"Lúc {d[name]['luc']} Facebook đưa nick «{name}» ra trang xác minh / đăng nhập.\n"
+                        f"Tool đã NGƯNG mọi việc Facebook của nick này {KHOA_GIO} giờ.\n"
+                        "Bác làm: tắt hẳn tool, mở Chrome thường bằng tay, vào Facebook xác minh. Xong vào Vườn Facebook "
+                        "bấm «Đã xác minh xong» (hoặc Đăng nhập lại) thì tool mới chạy lại.\n"
+                        f"Địa chỉ lúc gặp: {str(ly_do)[:120]}")
+    except Exception:
+        pass
+
+
+def mo_khoa(name):
+    d = _khoa_all()
+    if d.pop(name, None) is not None:
+        try:
+            KHOA_FILE.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+        except Exception:
+            pass
+
+
+def gio_an_toan() -> str:
+    """Việc Facebook tự động (xin vào nhóm, chiến dịch nhóm): chỉ 7h-22h, Chủ nhật nghỉ. Trả về lý do nghỉ (rỗng = được chạy)."""
+    now = datetime.now()
+    if now.weekday() == 6:
+        return "Chủ nhật nghỉ cho giống người thật"
+    if not (7 <= now.hour < 22):
+        return "ngoài giờ 7h-22h"
+    return ""
+
+
+def cho_tu_dong(settings, name) -> bool:
+    """Nick cá nhân mặc định chỉ «Soạn sẵn»; bác phải tự bật cho từng nick thì tool mới được tự bấm Đăng."""
+    return bool((settings.get("fb_tu_dong") or {}).get(name))
+
+
+def dat_tu_dong(name, bat: bool):
+    S = load_settings()
+    d = S.get("fb_tu_dong") or {}
+    d[name] = bool(bat)
+    S["fb_tu_dong"] = d
+    save_settings(S)
+
+
+def can_tu_dong(settings, name):
+    if not cho_tu_dong(settings, name):
+        raise FbError(f"Nick «{name}» đang ở chế độ an toàn «Soạn sẵn»: tool không tự bấm Đăng. Muốn cho tự đăng, "
+                      "bác bật «Cho phép tool tự bấm Đăng trên nick này» ở khung đăng bài.")
+
+
+def _launch(p, settings, name, hidden=False, kiem_khoa=True):
     from . import chrome_kenh, tiktok
     k = key(name)
+    if kiem_khoa:
+        kh = bi_khoa(name)
+        if kh:
+            con = max(1, int((kh["den"] - time.time()) / 3600))
+            raise FbError(f"Nick «{name}» đang tạm khóa an toàn (gặp trang xác minh lúc {kh.get('luc', '')}), còn khoảng {con} giờ. "
+                          "Bác tự mở Facebook bằng tay để xác minh, xong bấm «Đã xác minh xong» ở Vườn Facebook.")
     chrome = tiktok.chrome_exe()
     if not chrome:
         raise FbError("Máy chưa có Google Chrome.")
     # mở bằng trang trắng: tool tự mở đúng 1 tab Facebook, không bị 2 tab giống nhau
     chrome_kenh.open_chrome(settings, k, chrome, url="about:blank", hidden=hidden)
-    return tiktok.launch(p, settings, k, headless=hidden)
+    ctx = tiktok.launch(p, settings, k, headless=hidden)
+    for c in (ctx, getattr(ctx, "_c", None)):
+        if c is not None:
+            _CTX_NICK[id(c)] = name
+    _CTX_NICK["_cuoi"] = name
+    return ctx
 
 
 def _page(ctx):
@@ -112,7 +201,14 @@ def _human_pause(a=2.5, b=6.0):
 
 def _blocked(page) -> bool:
     u = page.url.lower()
-    return "checkpoint" in u or "/login" in u or "two_step" in u or "recover" in u
+    bad = "checkpoint" in u or "/login" in u or "two_step" in u or "recover" in u
+    if bad:
+        try:
+            nm = _CTX_NICK.get(id(page.context)) or _CTX_NICK.get("_cuoi")
+        except Exception:
+            nm = _CTX_NICK.get("_cuoi")
+        khoa(nm, page.url)
+    return bad
 
 
 def login(settings, name):
@@ -120,7 +216,7 @@ def login(settings, name):
     from playwright.sync_api import sync_playwright
     from . import tiktok
     with tiktok.ProfileLock(key(name)) as lock, sync_playwright() as p:
-        ctx = _launch(p, settings, name)
+        ctx = _launch(p, settings, name, kiem_khoa=False)
         page = _page(ctx)
         try:
             page.goto(FB_HOME)
@@ -129,6 +225,8 @@ def login(settings, name):
                             "✅ ĐĂNG NHẬP XONG", timeout_min=30, lock=lock)
             time.sleep(2)
             uid = _uid(ctx)
+            if uid:
+                mo_khoa(name)
             return bool(uid), uid
         finally:
             ctx.close()
@@ -558,7 +656,7 @@ def cap_nhat_nhanh(settings, name, log=print):
 
 
 def tu_dong_nhanh(settings, log=print):
-    """Mỗi lần gọi: nick nào tới hạn (≈10 phút, ban đêm ≈35 phút, lệch ngẫu nhiên) thì cập nhật nhanh. Mỗi lần 1 nick."""
+    """Mỗi lần gọi: nick nào tới hạn (45-90 phút, chỉ 7h-22h, bỏ qua nick đang khóa an toàn) thì cập nhật nhanh. Mỗi lần 1 nick."""
     import time as _t
     try:
         st_ = json.loads(NHANH_FILE.read_text(encoding="utf-8"))
@@ -575,7 +673,11 @@ def tu_dong_nhanh(settings, log=print):
         if now < due:
             continue
         h = datetime.now().hour
-        gap = random.uniform(8, 13) if 6 <= h < 24 else random.uniform(30, 45)
+        if bi_khoa(nm):
+            continue
+        if not (7 <= h < 22):  # ban đêm không đụng vào Facebook
+            continue
+        gap = random.uniform(45, 90)  # trước đây ~10 phút/lần: quá dày, giống máy
         st_[nm] = {"sau": now + gap * 60, "luc": datetime.now().strftime("%H:%M")}
         OUT_DIR.mkdir(parents=True, exist_ok=True)
         NHANH_FILE.write_text(json.dumps(st_), encoding="utf-8")

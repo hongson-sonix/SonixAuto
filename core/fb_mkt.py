@@ -113,6 +113,8 @@ def chay_viec(settings, vid, log=print) -> dict:
         loi = kiem_tra(it["tieu_de"], it["mo_ta"], it["gia"])
         if loi:
             raise fb_nick.FbError(" ".join(loi))
+        if che_do == "dang":
+            fb_nick.can_tu_dong(settings, nick)
         if che_do == "dang" and da_dang_hom_nay(nick) >= MKT_NGAY:
             raise fb_nick.FbError(f"Nick «{nick}» đã đăng {MKT_NGAY} tin Marketplace hôm nay, nghỉ để an toàn.")
         hidden = che_do == "dang"

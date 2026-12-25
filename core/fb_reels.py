@@ -99,6 +99,8 @@ def chay_viec(settings, vid, log=print) -> dict:
             raise fb_nick.FbError(" ".join(loi))
         if not Path(it["video"]).exists():
             raise fb_nick.FbError("Không thấy file video trên máy: " + it["video"])
+        if che_do == "dang":
+            fb_nick.can_tu_dong(settings, nick)
         if che_do == "dang" and da_dang_hom_nay(nick) >= REELS_NGAY:
             raise fb_nick.FbError(f"Nick «{nick}» đã đăng {REELS_NGAY} reels hôm nay, nghỉ để an toàn.")
         hidden = che_do == "dang"

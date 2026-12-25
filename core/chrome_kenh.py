@@ -52,10 +52,23 @@ def is_open(channel) -> bool:
     return bool(info(channel))
 
 
+AN_DIR = DATA_DIR / "chrome_an"  # đánh dấu Chrome đang chạy ẩn kiểu cửa sổ ngoài màn hình
+
+
+def _an_flag(channel):
+    return AN_DIR / f"{slug(channel)}.an"
+
+
+def _an_ngoai_man_hinh(channel) -> bool:
+    """Facebook: không chạy kiểu headless (trình duyệt tự xưng «HeadlessChrome», Facebook đọc được ngay),
+    mà mở cửa sổ Chrome bình thường đặt ra ngoài màn hình."""
+    return str(channel).startswith("fb_")
+
+
 def is_hidden(channel) -> bool:
     """Chrome của kênh đang chạy ẩn (tool mở để đăng, không có cửa sổ)."""
     i = info(channel)
-    return "Headless" in (i.get("Browser", "") + i.get("User-Agent", ""))
+    return "Headless" in (i.get("Browser", "") + i.get("User-Agent", "")) or _an_flag(channel).exists()
 
 
 def args(settings, channel, url=URL_START) -> list:
@@ -65,6 +78,10 @@ def args(settings, channel, url=URL_START) -> list:
 
 def close_chrome(channel, wait=10) -> bool:
     """Tắt Chrome của kênh (dùng khi cần đổi từ chạy ẩn sang có cửa sổ)."""
+    try:
+        _an_flag(channel).unlink(missing_ok=True)
+    except Exception:
+        pass
     if not is_open(channel):
         return True
     code = ("from playwright.sync_api import sync_playwright\n"
@@ -94,6 +111,16 @@ def open_chrome(settings, channel, chrome, url=URL_START, wait=20, hidden=False)
         return False
     flags = 0x00000008 | 0x00000200 if sys.platform == "win32" else 0  # chạy riêng, tắt tool không tắt Chrome
     extra = ["--headless=new", "--window-size=1440,900"] if hidden else []
+    try:
+        if hidden and _an_ngoai_man_hinh(channel):
+            extra = ["--window-position=-32000,-32000", "--window-size=1440,900",
+                     "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding"]
+            AN_DIR.mkdir(parents=True, exist_ok=True)
+            _an_flag(channel).write_text(time.strftime("%Y-%m-%d %H:%M"), encoding="utf-8")
+        else:
+            _an_flag(channel).unlink(missing_ok=True)
+    except Exception:
+        pass
     subprocess.Popen([chrome] + extra + args(settings, channel, url), creationflags=flags,
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
     end = time.time() + wait

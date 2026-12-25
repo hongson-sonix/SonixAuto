@@ -12,8 +12,8 @@ from datetime import datetime
 from .config import DATA_DIR, slug
 
 FILE = DATA_DIR / "fb_nhom.json"
-JOIN_NGAY = 10  # trần an toàn mỗi ngày (bác tự đặt mục tiêu thấp hơn)
-NHOM_NGAY = 8
+JOIN_NGAY = 3  # trần an toàn mỗi ngày (trước 10: quá nhiều, dễ bị Facebook nghi)
+NHOM_NGAY = 3
 CANH_BAO_LIEN_TIEP = 3
 
 _BO = {"feed", "discover", "joins", "create", "category", "browse", "your_groups", "requests", "notifications", "settings", "search",
@@ -416,17 +416,18 @@ def tu_dong_xin_vao(settings, log=print):
     from playwright.sync_api import sync_playwright
     from . import fb_nick, tiktok
     now = time.time()
-    h = datetime.now().hour
-    if not (7 <= h < 21):
+    if fb_nick.gio_an_toan():
         return
     for n in fb_nick.nicks(settings):
         nm = n["name"]
+        if fb_nick.bi_khoa(nm):
+            continue
         kh = ke_hoach(nm)
         if not (kh.get("bat") and n.get("logged_in") and kh.get("tu_khoa")):
             continue
         if now < kh.get("sau", 0) or da_xin_hom_nay(nm) >= min(kh.get("moi_ngay", 3), JOIN_NGAY):
             continue
-        luu_ke_hoach(nm, sau=now + random.uniform(40, 120) * 60)
+        luu_ke_hoach(nm, sau=now + random.uniform(90, 180) * 60)
         uv = kh.get("ung_vien") or []
         if not uv:
             log(f"Tìm nhóm mới cho nick «{nm}»...")

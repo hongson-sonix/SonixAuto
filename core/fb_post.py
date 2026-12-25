@@ -252,6 +252,8 @@ def chay_viec(settings, vid, log=print) -> dict:
         bad = caption.check_policy(text)
         if bad and che_do == "dang":
             raise fb_nick.FbError("Bài có từ dễ vi phạm: " + ", ".join(bad) + ". Bác sửa lại rồi thử.")
+        if che_do == "dang":
+            fb_nick.can_tu_dong(settings, nick)
         if che_do == "dang" and da_dang_hom_nay(nick, trang_ten) >= MAX_NGAY:
             raise fb_nick.FbError((f"Trang «{trang_ten}»" if trang_ten else f"Nick «{nick}»") + f" đã đăng {MAX_NGAY} bài hôm nay, nghỉ để an toàn.")
         if nhom_url and che_do == "dang":
@@ -500,17 +502,28 @@ def dat_chien_dich(cid, bat=None, xoa=False):
     _luu_cd(items)
 
 
+LOI_TAT_TU_DONG = "Đang tạm dừng: nick ở chế độ «Soạn sẵn». Bật «Cho phép tool tự bấm Đăng trên nick này» để chiến dịch chạy."
+
+
 def tu_dong_nhom(settings, log=print):
     """Bộ đăng tự động gọi mỗi vòng: chiến dịch nào đang bật thì mỗi lần đăng 1 bài vào 1 nhóm (7h-21h, cách nhau 30-90 phút)."""
     from . import fb_nhom
+    from . import fb_nick
     now_ts = time.time()
-    if not (7 <= datetime.now().hour < 21):
+    if fb_nick.gio_an_toan():
         return
     items = chien_dich()
     hom = datetime.now().strftime("%Y-%m-%d")
     for c in items:
-        if not c.get("bat") or now_ts < c.get("sau", 0):
+        if not c.get("bat") or now_ts < c.get("sau", 0) or fb_nick.bi_khoa(c["nick"]):
             continue
+        if not fb_nick.cho_tu_dong(settings, c["nick"]):
+            if c.get("loi") != LOI_TAT_TU_DONG:
+                c["loi"] = LOI_TAT_TU_DONG
+                _luu_cd(items)
+            continue
+        if c.get("loi") == LOI_TAT_TU_DONG:
+            c["loi"] = ""
         if c["lap"] == "mot_lan" and all(g["url"] in c.get("xong", []) for g in c["nhom"]):
             c["bat"], c["loi"] = False, "Đã đăng xong tất cả nhóm."
             _luu_cd(items)
@@ -530,7 +543,7 @@ def tu_dong_nhom(settings, log=print):
             continue
         ds.sort(key=lambda g: c["gan_nhat"].get(g["url"], ""))
         g = ds[0]
-        c["sau"] = now_ts + random.uniform(30, 90) * 60
+        c["sau"] = now_ts + random.uniform(60, 120) * 60
         _luu_cd(items)
         if c.get("giong"):
             text, note = c["mau"], "bài giống nhau"
