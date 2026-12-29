@@ -1,7 +1,7 @@
 {
- "version": "2.16.3",
- "built_at": "2026-12-25T13:01:11Z",
- "notes": "- **Lồng tiếng, chọn giọng bằng danh sách**: máy có từ 2 giọng OmniVoice trở lên thì phần «Giọng của tôi» hiện ô Chọn giọng, bấm tên là đổi và lưu ngay, khỏi dán đường dẫn thư mục. Giọng mới thêm vào thư mục OmniVoice tự hiện trong danh sách.",
+ "version": "2.16.4",
+ "built_at": "2026-12-29T06:55:19Z",
+ "notes": "- **Dựng tự động không còn ra 0 video vì ElevenLabs**: chọn ElevenLabs mà chưa chọn giọng (hoặc ElevenLabs lỗi, hết lượt) thì app tự đọc bằng Vbee, video vẫn ra đủ.\n- 2 video liền lỗi y hệt nhau thì bộ dựng dừng cả lượt, không dựng bù vô ích và không tốn thêm tiền AI viết lời.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "6f78329a2993f5166a8078beaedc96421f1d4d52dbb344a7d664b30a957d8694",
-   "size": 77444
+   "sha256": "b600fd6bf473a1c0fb38e9f0696d1449045a6dd7c5ac40dc305d9a55da9ac3ef",
+   "size": 77808
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "a03703efdc90cd6a34b74ceab1d59a2fb136981ad32964c353df0e339c08d544",
+   "sha256": "85f500e9baf6a34ad4de3d94806374e61d27c76e285829236fbdde1948442d52",
    "size": 7
   },
   {
@@ -220,8 +220,8 @@
   },
   {
    "path": "core/edit_job.py",
-   "sha256": "ad4b5ffba0dc4d52fdcb84f686bbf6bd40b5e604f3514fb393ae5826cbfc5bb0",
-   "size": 14103
+   "sha256": "5e28bea1862bd268bc73939b3882685e1987efb1d84f71dfa417ca75971030c6",
+   "size": 14451
   },
   {
    "path": "core/edit_ui.py",
@@ -230,8 +230,8 @@
   },
   {
    "path": "core/edit_video.py",
-   "sha256": "f9dc477b98fdba579fd0e58cf8af049a1147b2319e22d3c5e0f9fc842462640a",
-   "size": 17118
+   "sha256": "9c3f7cc995a6b9d5aa9e4d525f3927bbd75188aa7e8f8702dc7df879438a5c02",
+   "size": 17990
   },
   {
    "path": "core/elevenlabs.py",

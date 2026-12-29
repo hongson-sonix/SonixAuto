@@ -1,5 +1,9 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.16.4
+- **Dựng tự động không còn ra 0 video vì ElevenLabs**: chọn ElevenLabs mà chưa chọn giọng (hoặc ElevenLabs lỗi, hết lượt) thì app tự đọc bằng Vbee, video vẫn ra đủ.
+- 2 video liền lỗi y hệt nhau thì bộ dựng dừng cả lượt, không dựng bù vô ích và không tốn thêm tiền AI viết lời.
+
 ## 2.16.3
 - **Lồng tiếng, chọn giọng bằng danh sách**: máy có từ 2 giọng OmniVoice trở lên thì phần «Giọng của tôi» hiện ô Chọn giọng, bấm tên là đổi và lưu ngay, khỏi dán đường dẫn thư mục. Giọng mới thêm vào thư mục OmniVoice tự hiện trong danh sách.
 

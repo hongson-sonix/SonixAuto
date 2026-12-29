@@ -225,6 +225,7 @@ def main(argv):
             try:
                 from core import phong_cach
                 quy = phong_cach.bo(pc)["quy_trinh"] if pc else "reup_aff"
+                edit_video.DUNG_LOI_LAP = ""
                 for sp, n in cfg["sp"].items():
                     if int(n) <= 0:
                         continue
@@ -246,6 +247,9 @@ def main(argv):
                                                  nhac=cfg.get("nhac", "none"), luoi=cfg.get("luoi", True), log=log,
                                                  kenh=kenh, files=ra)
                             thieu = int(n) - len(ra)
+                            if edit_video.DUNG_LOI_LAP:  # lỗi cài đặt lặp lại: dựng bù / sản phẩm sau cũng lỗi
+                                log(f"✖ DỪNG cả lượt (sản phẩm sau cũng sẽ lỗi): {edit_video.DUNG_LOI_LAP[:200]}")
+                                break
                             if thieu > 0:  # dự án CapCut hỏng (không xuất được) -> dựng video mới thay, cho đủ số
                                 log(f"!! {sp}: thiếu {thieu} video (xuất lỗi) -> dựng {thieu} video mới thay vào")
                                 edit_video.hang_loat(sp, thieu, S, y_tuong=cfg.get("y_tuong", ""),

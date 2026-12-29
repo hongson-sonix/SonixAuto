@@ -153,12 +153,16 @@ def tao_giong(loi: str, out: Path, S: dict, log=print) -> dict:
     if eng == "eleven":
         from core import elevenlabs
         k = elevenlabs.key(S)
-        if k:
+        try:
+            if not k:
+                raise elevenlabs.ElevenError("Chưa có mã ElevenLabs")
             log("ElevenLabs đang lồng tiếng...")
             elevenlabs.tao_giong(loi, str(out), k, S.get("eleven_voice", ""), S.get("eleven_model") or
                                  elevenlabs.DEFAULT_MODEL, float(S.get("eleven_speed") or 1.0))
             return {"path": str(out), "duration": probe(str(out))["duration"], "nguon": "elevenlabs"}
-        raise elevenlabs.ElevenError("Chưa có mã ElevenLabs: dán vào mục Kết nối ElevenLabs")
+        except Exception as e:  # chưa chọn giọng / hết lượt / lỗi mạng -> đọc bằng Vbee, không bỏ video
+            log(f"ElevenLabs lỗi ({str(e)[:200]}), chuyển sang Vbee...")
+            eng = "vbee"
     app_id, token = vbee.keys(S)
     if eng == "vbee" and app_id and token:
         log("Vbee đang lồng tiếng...")
@@ -176,6 +180,8 @@ def tao_giong(loi: str, out: Path, S: dict, log=print) -> dict:
 def ten_an_toan(s: str) -> str:
     return re.sub(r'[<>:"/\\|?*]', " ", s).strip()[:80] or "SONIX"
 
+
+DUNG_LOI_LAP = ""  # lỗi lặp làm hang_loat dừng (edit_job đọc để khỏi dựng bù vô ích)
 
 NHIP_MAC_DINH = 1.2  # giây mỗi cảnh trên timeline (mẫu Reup Aff ~1.8 giây; anh Sơn muốn nhiều cảnh hơn)
 
@@ -298,6 +304,7 @@ def hang_loat(sp_key: str, n: int, S: dict, y_tuong: str = "", nhac: str = "", l
     pc, mau_loi, them, ten_viet = nguon_viet(S)
     log(f"Viết theo {ten_viet}")
     da, out = [], []
+    loi_truoc, lap = "", 0
     stamp = time.strftime("%d-%m %H%M")
     for i in range(1, n + 1):
         log(f"=== Video {i}/{n}: AI viết lời...")
@@ -327,6 +334,14 @@ def hang_loat(sp_key: str, n: int, S: dict, y_tuong: str = "", nhac: str = "", l
             out.append(r)
         except Exception as e:
             log(f"Video {i} lỗi: {e}")
+            lap = lap + 1 if str(e) == loi_truoc else 1
+            loi_truoc = str(e)
+            if lap >= 2:  # 2 video liền lỗi y hệt (vd thiếu cài đặt giọng): video sau cũng lỗi -> dừng, khỏi tốn tiền AI
+                log(f"✖ DỪNG: 2 video liền cùng lỗi \"{loi_truoc[:120]}\". Sửa cài đặt rồi làm lại số còn thiếu "
+                    f"({n - len(out)} video).")
+                global DUNG_LOI_LAP
+                DUNG_LOI_LAP = loi_truoc
+                break
             if "hết lượt" in str(e):  # dịch vụ lồng tiếng hết lượt: video sau cũng lỗi -> dừng, khỏi tốn tiền AI viết lời
                 log(f"✖ DỪNG làm thêm: lồng tiếng hết lượt. Đã làm {len(out)} video; lời các video đã viết lưu ở "
                     f"data\\edit\\hang_loat. Nạp thêm lượt rồi bấm làm tiếp số còn thiếu ({n - len(out)} video).")
