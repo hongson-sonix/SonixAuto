@@ -252,6 +252,12 @@ _NAV_BO = {"pages", "bookmarks", "groups", "watch", "marketplace", "gaming", "fr
            "profile.php", "photo", "photos", "videos", "hashtag", "search", "login.php", "recover", "fundraisers", "feeds", "memories"}
 
 
+def _ma_ca_nhan(x) -> bool:
+    """Mã trang cá nhân (61xxxxxxxxxxxx, 1000xxxxxxxxxxx): Trang kiểu mới cũng có, nhưng Business Suite cần mã Trang thật."""
+    import re
+    return bool(re.fullmatch(r"61\d{12}|1000\d{11}", str(x or "")))
+
+
 TRANG_TOI_DA = 20  # số Trang tối đa đọc mỗi lần (trước 8, lại bị Trang trùng chiếm chỗ nên thiếu Trang)
 
 
@@ -289,21 +295,29 @@ def _discover_pages(page, log, skip_ids=()):
         else:
             continue
         ten_ = " ".join(l["t"].split()).lower()
-        if key_ in seen or ten_ in seen:  # 1 Trang hay có 2 đường dẫn (mã số + tên ngắn): trước bị đọc 2 lần, chiếm chỗ Trang khác
+        if key_ in seen:
             continue
-        seen.update((key_, ten_))
-        found.append({"name": l["t"], "ref": key_, "href": l["h"]})
+        seen.add(key_)
+        moi = {"name": l["t"], "ref": key_, "href": l["h"]}
+        cu = next((i for i, f in enumerate(found) if " ".join(f["name"].split()).lower() == ten_), None)
+        if cu is None:
+            found.append(moi)
+        elif found[cu]["ref"].isdigit() and not key_.isdigit():  # 1 Trang có 2 đường dẫn: giữ tên ngắn (mã số kia là mã trang cá nhân)
+            found[cu] = moi
     pages, pids = [], set(skip_ids)
     for f in found[:TRANG_TOI_DA]:
-        pid = f["ref"] if f["ref"].isdigit() else ""
-        if not pid:  # trang dùng tên ngắn: mở lên lấy mã số từ mã nguồn
-            try:
-                page.goto(f["href"], wait_until="domcontentloaded", timeout=45000)
-                _human_pause(3, 5)
-                m = re.search(r'"(?:pageID|page_id|delegate_page_id)":"(\d{6,})"', page.content())
-                pid = m.group(1) if m else ""
-            except Exception:
-                pid = ""
+        pid = ""  # luôn mở Trang lấy mã thật: số trên đường dẫn thường là mã trang cá nhân (61..., 1000...), Business Suite không nhận
+        try:
+            page.goto(f["href"], wait_until="domcontentloaded", timeout=45000)
+            _human_pause(3, 5)
+            ma = [x for x in re.findall(r'"(?:pageID|page_id|delegate_page_id)":"(\d{6,})"', page.content()) if not _ma_ca_nhan(x)]
+            pid = ma[0] if ma else ""
+        except Exception:
+            pid = ""
+        if not pid and f["ref"].isdigit() and not _ma_ca_nhan(f["ref"]):
+            pid = f["ref"]
+        if not pid:
+            log(f"  ! Không lấy được mã Trang «{f['name']}»")
         f["id"] = pid
         if pid and pid not in pids:
             pids.add(pid)
@@ -596,9 +610,20 @@ def mark_login(name, ok, uid=""):
 def overview(name) -> dict:
     """Số liệu tổng hợp của lần đọc gần nhất (rỗng nếu chưa đọc)."""
     try:
-        return json.loads((OUT_DIR / slug(name) / "tong_quan.json").read_text(encoding="utf-8"))
+        ov = json.loads((OUT_DIR / slug(name) / "tong_quan.json").read_text(encoding="utf-8"))
     except Exception:
         return {}
+    ra = {}  # 1 Trang đọc bằng 2 mã: giữ bản có số liệu, bỏ bản trống
+    for x in ov.get("trang_khac") or []:
+        co = bool((x.get("trang_fanpage") or {}).get("page"))
+        if not co and _ma_ca_nhan(x.get("id")):
+            x = dict(x, id="")  # mã trang cá nhân không dùng để đăng / đọc Trang được
+        cu = ra.get(x.get("name"))
+        if cu is None or (co and not (cu.get("trang_fanpage") or {}).get("page")):
+            ra[x.get("name")] = x
+    if "trang_khac" in ov:
+        ov["trang_khac"] = list(ra.values())
+    return ov
 
 
 def last_read(name) -> dict:

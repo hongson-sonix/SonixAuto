@@ -1744,6 +1744,10 @@ def _reels_trang(S, name, nick, asset):
         if tok:
             _o_reels_api(S)
         return
+    if nick:
+        st.warning(f"Nick «{nick}» có quản lý Trang này nhưng tool chưa lấy được mã Trang thật. Bác vào nick «{nick}», bấm **Đọc thử** lại "
+                   "là đăng được, không cần dán mã kết nối.")
+        return
     if tok:
         st.warning("Đăng Reels qua mã kết nối đã tắt (đo thật gần như 0 view). Để đăng Reels cho Trang này, bác thêm và đăng nhập "
                    "nick quản lý Trang (Vườn Facebook → ➕ Thêm nick Facebook), tool sẽ đăng bằng trình duyệt.")

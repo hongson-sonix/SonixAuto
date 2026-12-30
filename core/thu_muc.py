@@ -72,7 +72,7 @@ def tao_tat_ca(S) -> list:
     try:
         from . import vq
         for a in S.get("vq_acc") or []:
-            b = vq.folder(S, a).parent
+            b = vq.folder(S, a, FOLDER_DONE).parent  # không tạo thư mục trong thư mục ngoài
             for sub in (FOLDER_TODO, FOLDER_DONE, FOLDER_ERR):
                 _mk(b / sub, made)
     except Exception:

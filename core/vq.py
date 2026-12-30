@@ -141,8 +141,36 @@ def goc(S, a) -> Path:
     return Path(S.get("root_folder") or DATA_DIR) / nhom / a["name"]
 
 
+def la_ngoai(a) -> bool:
+    """Tài khoản lấy video từ 1 thư mục bất kỳ (ổ khác, thư mục cũ...): không chuyển file, tool tự nhớ video đã đăng."""
+    return a.get("nguon") == "ngoai" and bool((a.get("thu_muc_ngoai") or "").strip())
+
+
+def thu_muc_ngoai(a) -> Path:
+    return Path((a.get("thu_muc_ngoai") or "").strip().strip('"'))
+
+
+def ma_video(p) -> str:
+    """Nhận ra video bằng tên + dung lượng (đổi chỗ file vẫn nhận ra)."""
+    p = Path(p)
+    try:
+        return f"{p.name.lower()}|{p.stat().st_size}"
+    except OSError:
+        return p.name.lower()
+
+
+def ds_ngoai(d) -> list:
+    """Video trong thư mục ngoài, xếp theo số trong tên (1, 2, 3 ... 10, 11)."""
+    try:
+        return sorted([p for p in Path(d).iterdir() if p.is_file() and p.suffix.lower() in VIDEO_EXTS], key=_natural)
+    except OSError:
+        return []
+
+
 def folder(S, a, sub=FOLDER_TODO) -> Path:
     """Thư mục làm việc của tài khoản (CHƯA UP / ĐÃ UP / VIDEO LỖI)."""
+    if sub == FOLDER_TODO and la_ngoai(a):
+        return thu_muc_ngoai(a)
     if (a.get("folder") or "").strip():
         base = Path(a["folder"].strip().strip('"'))
         if base.name.upper() in ("CHƯA UP", "ĐÃ UP", "VIDEO LỖI"):  # bác trỏ thẳng vào thư mục CHƯA UP -> dùng thư mục cha
@@ -156,7 +184,7 @@ def folder(S, a, sub=FOLDER_TODO) -> Path:
 
 def tao_thu_muc(S, a) -> Path:
     """Tạo sẵn CHƯA UP / ĐÃ UP / VIDEO LỖI cho tài khoản (như kênh TikTok). Trả về thư mục tài khoản."""
-    base = folder(S, a).parent
+    base = folder(S, a, FOLDER_DONE).parent  # thư mục riêng (kể cả khi đang lấy video từ thư mục ngoài)
     for sub in (FOLDER_TODO, FOLDER_DONE, FOLDER_ERR):
         try:
             (base / sub).mkdir(parents=True, exist_ok=True)
@@ -242,9 +270,17 @@ def video_moi(S, a) -> list:
     busy, now = _known(a["pf"], a["name"]), time.time()
     out = []
     la_ngang = _vu().la_ngang
-    for p in sorted([p for p in d.iterdir() if p.is_file() and p.suffix.lower() in VIDEO_EXTS], key=_natural):
+    ds = sorted([p for p in d.iterdir() if p.is_file() and p.suffix.lower() in VIDEO_EXTS], key=_natural)
+    bo = set()
+    if la_ngoai(a):  # thư mục ngoài: bỏ video trước «Đăng từ video», video đã đăng / đã bỏ (tool nhớ, không chuyển file)
+        ten = [p.name for p in ds]
+        tu = a.get("tu_video") or ""
+        if tu in ten:
+            ds = ds[ten.index(tu):]
+        bo = set(a.get("da_dang") or []) | set(a.get("bo_qua") or [])
+    for p in ds:
         try:
-            if str(p) in busy or now - p.stat().st_mtime < 20:
+            if str(p) in busy or now - p.stat().st_mtime < 20 or (bo and ma_video(p) in bo):
                 continue
         except OSError:
             continue
@@ -485,6 +521,15 @@ def _chung_thu_muc(S, a) -> list:
 def move(S, a, video_path, sub) -> str:
     src = Path(video_path)
     if not src.exists():
+        return video_path
+    if la_ngoai(a):  # thư mục ngoài: không chuyển file, chỉ nhớ đã đăng / đã bỏ
+        try:
+            nhom = "da_dang" if sub == FOLDER_DONE else "bo_qua"
+            cu = list(a.get(nhom) or [])
+            if ma_video(src) not in cu:
+                set_acc(S, a["pf"], a["name"], **{nhom: cu + [ma_video(src)]})
+        except Exception:
+            pass
         return video_path
     from . import kho
     if kho.la_cua_kho(S, video_path):  # video của Kho video chung: để nguyên cho nơi khác còn đăng
