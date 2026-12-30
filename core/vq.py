@@ -522,7 +522,7 @@ def move(S, a, video_path, sub) -> str:
     src = Path(video_path)
     if not src.exists():
         return video_path
-    if la_ngoai(a):  # thư mục ngoài: không chuyển file, chỉ nhớ đã đăng / đã bỏ
+    if la_ngoai(a) and src.parent == thu_muc_ngoai(a):  # thư mục ngoài: không chuyển file, chỉ nhớ đã đăng / đã bỏ
         try:
             nhom = "da_dang" if sub == FOLDER_DONE else "bo_qua"
             cu = list(a.get(nhom) or [])
