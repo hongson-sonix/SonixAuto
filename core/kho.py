@@ -147,7 +147,8 @@ def tinh_trang(job) -> tuple:
 
 def gui(S, items, dich) -> int:
     """Đưa video (items từ quet) vào hàng chờ các nơi (dich: [(pf, name)]). Nơi nào đã gửi rồi thì bỏ qua."""
-    from . import fbq
+    from . import fbq, vq
+    from .video_utils import la_ngang
     _bang()
     da = dich_tat_ca()
     model = S.get("fb_ai_chon") or S.get("ai_model") or ""
@@ -156,12 +157,15 @@ def gui(S, items, dich) -> int:
         for pf, name in dich:
             if da.get(it["vid"], {}).get((pf, name)):
                 continue
+            if pf != "youtube" and la_ngang(it["path"]):  # video ngang chỉ đăng YouTube
+                continue
             if pf == "facebook":
                 pg = fbq.page(S, name) or {}
                 jid = db.add_job(platform="facebook", channel=name, video_path=it["path"], status="analyzing",
                                  ai_model=pg.get("auto_model") or model, fb_story=1 if pg.get("story") else 0)
             else:
-                jid = db.add_job(platform=pf, channel=name, video_path=it["path"], status="vq_ai", ai_model=model)
+                jid = db.add_job(platform=pf, channel=name, video_path=it["path"], status="vq_ai", ai_model=model,
+                                 yt_playlists=vq.pl_json(S, vq.acc(S, pf, name), it["path"]))
             with db.conn() as c:
                 c.execute("INSERT OR REPLACE INTO kho_dich (vid, pf, name, job_id, created_at) VALUES (?,?,?,?,?)",
                           (it["vid"], pf, name, jid, db.now_str()))

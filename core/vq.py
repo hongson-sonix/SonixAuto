@@ -232,11 +232,14 @@ def video_moi(S, a) -> list:
         return []
     busy, now = _known(a["pf"], a["name"]), time.time()
     out = []
+    from .video_utils import la_ngang
     for p in sorted([p for p in d.iterdir() if p.is_file() and p.suffix.lower() in VIDEO_EXTS], key=_natural):
         try:
             if str(p) in busy or now - p.stat().st_mtime < 20:
                 continue
         except OSError:
+            continue
+        if a["pf"] != "youtube" and la_ngang(p):  # video ngang chỉ đăng YouTube
             continue
         out.append(p)
     return out
@@ -247,9 +250,111 @@ def them_vao(S, a, paths, model="") -> int:
     n = 0
     for p in paths:
         db.add_job(platform=a["pf"], channel=a["name"], video_path=str(p), status="vq_ai",
-                   ai_model=model or S.get("fb_ai_chon") or S.get("ai_model") or "")
+                   ai_model=model or S.get("fb_ai_chon") or S.get("ai_model") or "", yt_playlists=pl_json(S, a, p))
         n += 1
     return n
+
+
+# ---------------- danh sách phát (YouTube) ----------------
+_NHOM_CHUA = ("YOUTUBE", "SHOPEE", "FACEBOOK", "KHO VIDEO")  # thư mục chứa thư mục con (chọn tới cấp 2)
+
+
+def ds_phat(a) -> list:
+    """Các danh sách phát của kênh YouTube bác thêm vào app."""
+    return [x for x in (a.get("playlists") or []) if str(x).strip()]
+
+
+def thu_muc_nguon(S, path) -> str:
+    """Thư mục nguồn của video trong thư mục gốc: «KÉT NHIỀU CHUYỆN», «KHO VIDEO/NGUỒN KHÁC»... ('' nếu ngoài gốc)."""
+    try:
+        parts = Path(path).resolve().relative_to(Path(S.get("root_folder") or "").resolve()).parts
+    except Exception:
+        return ""
+    if len(parts) < 2:
+        return ""
+    if parts[0].upper() in _NHOM_CHUA and len(parts) > 2:
+        return parts[0] + "/" + parts[1]
+    return parts[0]
+
+
+def thu_muc_chon(S) -> list:
+    """Các thư mục nguồn chọn được để gắn danh sách phát mặc định."""
+    r = Path(S.get("root_folder") or "")
+    out = []
+    try:
+        for d in sorted(x for x in r.iterdir() if x.is_dir()):
+            if d.name.upper() in _NHOM_CHUA:
+                out += [f"{d.name}/{c.name}" for c in sorted(x for x in d.iterdir() if x.is_dir())]
+            elif d.name.upper() not in ("NHẠC NỀN", "ẢNH BÌA"):
+                out.append(d.name)
+    except OSError:
+        pass
+    return out
+
+
+def pl_mac_dinh(S, a, path) -> list:
+    """Danh sách phát mặc định của video theo thư mục nguồn (bác cài trong Cài đặt kênh YouTube)."""
+    tm = thu_muc_nguon(S, path).upper()
+    m = a.get("pl_thu_muc") or {}
+    return [pl for pl in ds_phat(a) if tm and tm in [str(x).upper() for x in m.get(pl, [])]]
+
+
+def pl_json(S, a, path) -> str:
+    return json.dumps(pl_mac_dinh(S, a, path), ensure_ascii=False) if a and a.get("pf") == "youtube" else ""
+
+
+def pl_cua(job) -> list:
+    try:
+        return [x for x in json.loads(job.get("yt_playlists") or "[]") if x]
+    except Exception:
+        return []
+
+
+def lay_ds_phat_youtube(a) -> list:
+    """Đọc tên các danh sách phát CÔNG KHAI của kênh từ trang kênh (không cần đăng nhập, không mở Chrome)."""
+    import urllib.request
+    m = re.search(r"/channel/(UC[\w-]+)", a.get("url") or "")
+    if not m:
+        raise VqError("Đường dẫn kênh trong Cài đặt chưa có mã kênh (dạng studio.youtube.com/channel/UC...).")
+    u = f"https://www.youtube.com/channel/{m.group(1)}/playlists?hl=vi"
+    x = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "vi"}),
+                               timeout=30).read().decode("utf-8", "replace")
+    ten = re.findall(r'"lockupMetadataViewModel":\{"title":\{"content":"((?:[^"\\]|\\.)+)"', x)
+    out = []
+    for t in ten:
+        try:
+            t = json.loads(f'"{t}"').strip()
+        except Exception:
+            t = t.strip()
+        if t and t not in out:
+            out.append(t)
+    return out
+
+
+def anh_thu_nho(S, job) -> str:
+    """Ảnh thu nhỏ cho video dài/ngang: ảnh bác tự chọn, hoặc ảnh trùng tên video (hoặc trùng số đầu, vd «01») trong thư mục ẢNH
+    cạnh video, ở thư mục cha, hoặc ở thư mục nguồn."""
+    if job.get("cover_by_user") and Path(job.get("cover_path") or "").exists():
+        return job["cover_path"]
+    p = Path(job["video_path"])
+    dirs = [p.parent / "ẢNH", p.parent.parent / "ẢNH"]
+    tm = thu_muc_nguon(S, p)
+    if tm:
+        dirs.append(Path(S["root_folder"]) / tm / "ẢNH")
+    so = re.match(r"\s*(\d+)", p.stem)
+    for d in dirs:
+        if not d.is_dir():
+            continue
+        anh = [x for x in d.iterdir() if x.is_file() and x.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")]
+        for x in anh:
+            if x.stem.strip().lower() == p.stem.strip().lower():
+                return str(x)
+        if so:
+            for x in anh:
+                m2 = re.match(r"\s*(\d+)", x.stem)
+                if m2 and int(m2.group(1)) == int(so.group(1)):
+                    return str(x)
+    return ""
 
 
 def quet(S, a) -> dict:
@@ -694,7 +799,94 @@ def _yt_tai_len(page, a, job, che_do, res):
         page.locator('[name="VIDEO_HAS_ALTERED_CONTENT_NO"]').first.click(timeout=3000, force=True)
     except Exception:
         pass
+    _yt_anh_thu_nho(page, a, job, res)
+    _yt_ds_phat(page, a, pl_cua(job), res)
     _shot(page, "youtube", a["name"], "2_chi_tiet")
+
+
+def _yt_anh_thu_nho(page, a, job, res):
+    """Video ngang / dài hơn 3 phút (video thường, không phải Shorts): tải ảnh thu nhỏ lên nếu có ảnh trùng tên trong ẢNH."""
+    from .config import load_settings
+    from .video_utils import la_video_dai
+    if not la_video_dai(job["video_path"]):
+        return
+    img = anh_thu_nho(load_settings(), job)
+    if not img:
+        res["ghi_chu"].append("video ngang chưa có ảnh thu nhỏ (YouTube tự lấy 1 khung hình)")
+        return
+    for sel in ("ytcp-thumbnails-compact-editor-uploader input[type=file]", "ytcp-thumbnail-uploader input[type=file]",
+                "#still-picker input[type=file]", "input#file-loader"):
+        try:
+            o = page.locator(sel)
+            if o.count():
+                o.first.set_input_files(img, timeout=20000)
+                _pause(3, 5)
+                res["ghi_chu"].append("đã đặt ảnh thu nhỏ " + Path(img).name)
+                return
+        except Exception:
+            continue
+    res["ghi_chu"].append("chưa tải được ảnh thu nhỏ " + Path(img).name)
+
+
+_PL_XONG = re.compile(r"^\s*(Xong|Done)\s*$", re.I)
+
+
+def _yt_ds_phat(page, a, muon, res, doc_het=True):
+    """Tick các danh sách phát của video trong hộp «Danh sách phát» (bước Chi tiết, hoặc trang sửa video).
+    Đọc luôn tên mọi danh sách phát đang có trên YouTube để Cài đặt gợi ý. Không được thì ghi chú, vẫn đăng."""
+    if not muon and not doc_het:
+        return []
+    try:
+        page.locator("ytcp-video-metadata-playlists ytcp-dropdown-trigger, ytcp-video-metadata-playlists #basics").first.click(timeout=10000)
+    except Exception:
+        if muon:
+            res["ghi_chu"].append("chưa mở được ô Danh sách phát (" + ", ".join(muon) + ")")
+        return []
+    dlg = page.locator("ytcp-playlist-dialog").first
+    try:
+        dlg.locator("ytcp-checkbox-group, #items").first.wait_for(timeout=10000)
+        _pause(1, 2)
+    except Exception:
+        pass
+    co = []
+    try:
+        co = [" ".join(t.split()) for t in dlg.locator("#items .label-text, ytcp-checkbox-group .label-text").all_inner_texts() if t.strip()]
+    except Exception:
+        pass
+    da, thieu = [], []
+    for ten in muon:
+        try:
+            lab = dlg.locator("#items label, ytcp-checkbox-group label", has_text=re.compile(rf"^\s*{re.escape(ten)}\s*$", re.I)).first
+            if not lab.count():
+                thieu.append(ten)
+                continue
+            cb = lab.locator("ytcp-checkbox-lit, [role=checkbox]").first
+            if (cb.get_attribute("aria-checked") or "") != "true":
+                cb.click(timeout=5000)
+                _pause(0.6, 1.2)
+            da.append(ten)
+        except Exception:
+            thieu.append(ten)
+    try:
+        nut = dlg.get_by_role("button", name=_PL_XONG)
+        (nut.first if nut.count() else dlg.locator(".done-button").first).click(timeout=8000)
+    except Exception:
+        try:
+            page.keyboard.press("Escape")
+        except Exception:
+            pass
+    _pause(1, 2)
+    if co:
+        try:
+            from .config import load_settings
+            set_acc(load_settings(), "youtube", a["name"], pl_youtube=co)
+        except Exception:
+            pass
+    if da:
+        res["ghi_chu"].append("danh sách phát: " + ", ".join(da))
+    if thieu:
+        res["ghi_chu"].append("không thấy danh sách phát «" + "», «".join(thieu) + "» trên YouTube (bác tạo trên YouTube hoặc sửa tên trong Cài đặt)")
+    return co
 
 
 YT_XONG = re.compile(r"Đã kiểm tra xong|Không phát hiện (thấy )?vấn đề|Checks complete|No issues found", re.I)
@@ -1148,7 +1340,7 @@ def dang(S, job, che_do="dang", log=print, hen=None) -> dict:
     from . import tiktok
     pf, name = job["platform"], job["channel"]
     a = acc(S, pf, name)
-    res = {"ok": False, "loi": "", "thieu": [], "che_do": che_do, "link": ""}
+    res = {"ok": False, "loi": "", "thieu": [], "che_do": che_do, "link": "", "ghi_chu": []}
     try:
         if not a:
             raise VqError(f"Không thấy tài khoản «{name}» trong tool.")
@@ -1187,14 +1379,15 @@ def dang(S, job, che_do="dang", log=print, hen=None) -> dict:
                         pass
     except Exception as e:
         res["loi"] = str(e)[:300]
+    gc = (" · " + "; ".join(res["ghi_chu"])) if res.get("ghi_chu") else ""
     if che_do == "dang":
         if res["ok"]:
             new = move(S, a, job["video_path"], FOLDER_DONE)
             if res.get("hen"):
                 db.update_job(job["id"], status="vq_hen", video_path=new,
-                              result=f"Đã tải lên {PF[pf]['ten']}, hẹn đăng {res.get('hen_luc') or hen:%H:%M %d/%m} ({PF[pf]['ten']} tự đăng, không cần mở máy).")
+                              result=f"Đã tải lên {PF[pf]['ten']}, hẹn đăng {res.get('hen_luc') or hen:%H:%M %d/%m} ({PF[pf]['ten']} tự đăng, không cần mở máy)." + gc)
             else:
-                db.update_job(job["id"], status="vq_xong", video_path=new, result=("Đã đăng " + res.get("link", "")).strip())
+                db.update_job(job["id"], status="vq_xong", video_path=new, result=("Đã đăng " + res.get("link", "")).strip() + gc)
         else:
             db.update_job(job["id"], status="vq_loi", result=res["loi"])
         try:
@@ -1204,7 +1397,7 @@ def dang(S, job, che_do="dang", log=print, hen=None) -> dict:
             pass
     else:
         thieu = (" CHƯA ĐIỀN ĐƯỢC: " + ", ".join(res["thieu"]) + " (bác điền tay).") if res["thieu"] else ""
-        db.update_job(job["id"], result=("Đã soạn sẵn trong Chrome, bác bấm Đăng. " if res["ok"] else "") + thieu + res["loi"])
+        db.update_job(job["id"], result=("Đã soạn sẵn trong Chrome, bác bấm Đăng. " if res["ok"] else "") + thieu + res["loi"] + gc)
     return res
 
 

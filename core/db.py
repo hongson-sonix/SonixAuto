@@ -58,7 +58,8 @@ COLUMNS = {
     "fb_story_state": "TEXT DEFAULT ''",     # '' | done | skip | lỗi...
     "tu_dong": "INTEGER DEFAULT 0",          # 1 = video làm tự động (Edit Video): tự gắn giỏ, xếp lịch, xác nhận
     "auto_item": "TEXT DEFAULT ''",          # sản phẩm biết chắc của video tự động
-    "auto_shop": "TEXT DEFAULT ''",          # shop giỏ hàng đã chia cho video tự động (NDTC / KTNNTC)
+    "auto_shop": "TEXT DEFAULT ''",
+    "yt_playlists": "TEXT DEFAULT ''",       # YouTube: ["tên danh sách phát", ...] (JSON) video được thêm vào          # shop giỏ hàng đã chia cho video tự động (NDTC / KTNNTC)
     "created_at": "TEXT",
     "updated_at": "TEXT",
 }

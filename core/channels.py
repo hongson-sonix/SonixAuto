@@ -37,6 +37,7 @@ def _ngay(name: str):
 def todo_videos(root, name) -> list:
     """Video chờ đăng: file nằm thẳng trong CHƯA UP (theo giờ sửa) rồi tới các thư mục ngày (vd CHƯA UP\\13.11.2026\\01.mp4,
     do Sonix Edit Video xuất ra), ngày cũ trước, trong mỗi ngày theo số thứ tự 01, 02, 03..."""
+    from .video_utils import la_ngang
     d = channel_dir(root, name) / FOLDER_TODO
     if not d.is_dir():
         return []
@@ -44,7 +45,7 @@ def todo_videos(root, name) -> list:
                  key=lambda p: p.stat().st_mtime)
     for sub in sorted((p for p in d.iterdir() if p.is_dir() and _ngay(p.name)), key=lambda p: _ngay(p.name)):
         out += sorted([p for p in sub.iterdir() if p.is_file() and p.suffix.lower() in VIDEO_EXTS], key=lambda p: p.name)
-    return out
+    return [p for p in out if not la_ngang(p)]  # video ngang chỉ đăng YouTube (qua Kho video), TikTok bỏ qua
 
 
 def thu_muc_ngay(root, name, ngay=None) -> Path:

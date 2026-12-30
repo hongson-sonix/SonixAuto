@@ -1,4 +1,5 @@
 """Đọc thông tin video (thời lượng, khung hình) và cắt ảnh để AI 'xem' video."""
+import os
 import re
 import subprocess
 import sys
@@ -57,6 +58,32 @@ def probe(path: str) -> dict:
     except Exception:
         pass
     return info
+
+
+_DO = {}
+
+
+def do_nhanh(path) -> dict:
+    """probe() có nhớ theo (đường dẫn, giờ sửa, dung lượng): màn hình vẽ lại nhiều lần không phải đọc lại video."""
+    try:
+        s = os.stat(path)
+    except OSError:
+        return {"duration": 0.0, "width": 0, "height": 0}
+    k = (str(path), s.st_mtime, s.st_size)
+    if k not in _DO:
+        _DO[k] = probe(str(path))
+    return _DO[k]
+
+
+def la_ngang(path) -> bool:
+    """Video ngang (rộng hơn cao): chỉ đăng YouTube (video thường), không đăng TikTok / Reels / Shopee."""
+    i = do_nhanh(path)
+    return bool(i["width"]) and i["width"] > i["height"]
+
+
+def la_video_dai(path) -> bool:
+    """YouTube coi là video thường (không phải Shorts): video ngang hoặc dài hơn 3 phút -> được đặt ảnh thu nhỏ riêng."""
+    return la_ngang(path) or do_nhanh(path)["duration"] > 180
 
 
 def extract_frames(path: str, count: int = 3, width: int = 512) -> list:

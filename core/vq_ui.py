@@ -1,5 +1,6 @@
 """Giao diện Shopee / YouTube làm y như TikTok: 4 tab Đăng video · Duyệt & xác nhận · Hàng chờ · Tài khoản & cài đặt."""
 import html
+import json
 import subprocess
 import sys
 from datetime import datetime, timedelta
@@ -206,7 +207,7 @@ def _k(p, jid):
 
 def _sig(j):
     """Dấu nhận biết nội dung trong máy (không chỉ theo phút: AI viết xong cùng phút vẫn nhận ra)."""
-    return "|".join(str(j.get(k) or "") for k in ("updated_at", "status", "cart_name", "caption", "hashtags", "scheduled_at"))
+    return "|".join(str(j.get(k) or "") for k in ("updated_at", "status", "cart_name", "caption", "hashtags", "scheduled_at", "yt_playlists"))
 
 
 def _vua_ve(jid, lui=0):
@@ -236,6 +237,13 @@ def _save(jid, field, p):
     _mark(jid)
 
 
+def _save_pl(jid):
+    if not _fresh(jid):
+        return
+    db.update_job(jid, yt_playlists=json.dumps(st.session_state.get(_k("pl", jid)) or [], ensure_ascii=False))
+    _mark(jid)
+
+
 def _save_time(jid):
     if not _fresh(jid):
         return
@@ -255,6 +263,7 @@ def _init(j):
     st.session_state[_k("ti", jid)] = j.get("cart_name") or ""
     st.session_state[_k("ca", jid)] = j.get("caption") or ""
     st.session_state[_k("ha", jid)] = j.get("hashtags") or ""
+    st.session_state[_k("pl", jid)] = vq.pl_cua(j)
     t = _when(j) or (datetime.now() + timedelta(hours=1)).replace(second=0, microsecond=0)
     st.session_state[_k("d", jid)] = t.date()
     st.session_state[_k("t", jid)] = t.time()
@@ -262,7 +271,7 @@ def _init(j):
 
 
 def _forget(jid):
-    for p in ("ti", "ca", "ha", "d", "t", "sig", "play"):
+    for p in ("ti", "ca", "ha", "pl", "d", "t", "sig", "play"):
         st.session_state.pop(_k(p, jid), None)
 
 
@@ -588,6 +597,8 @@ def _card_duyet(S, pf, a, j, themes):
                 st.caption(j["ai_note"])
             st.text_input("Tiêu đề" if pf == "youtube" else "Tiêu đề / dòng đầu", key=_k("ti", jid), max_chars=100,
                           on_change=_save, args=(jid, "cart_name", "ti"))
+            if pf == "youtube":
+                _o_ds_phat_video(S, a, j)
             if j.get("result"):
                 st.caption("Lần soạn gần nhất: " + str(j["result"])[:200])
             if st.button("📝 Soạn sẵn", key=f"vqso_{jid}",
@@ -606,6 +617,27 @@ def _card_duyet(S, pf, a, j, themes):
                     st.markdown(f"{WD[t.weekday()]} {t:%d/%m %H:%M}" + _gold(S, j["scheduled_at"]), unsafe_allow_html=True)
             else:
                 st.caption("Chưa có giờ: bấm Xếp lịch, hoặc bấm Xác nhận tool tự xếp giờ.")
+
+
+def _o_ds_phat_video(S, a, j):
+    """Chọn danh sách phát cho 1 video YouTube + báo video ngang (video thường, có ảnh thu nhỏ)."""
+    from .video_utils import la_ngang, la_video_dai
+    jid = j["id"]
+    cur = st.session_state.get(_k("pl", jid)) or []
+    opts = list(dict.fromkeys(vq.ds_phat(a) + cur))
+    if opts:
+        st.multiselect("Danh sách phát", opts, key=_k("pl", jid), on_change=_save_pl, args=(jid,),
+                       placeholder="Không thêm vào danh sách phát nào")
+    else:
+        st.caption("📃 Chưa có danh sách phát: thêm ở tab Tài khoản & cài đặt.")
+    try:
+        if la_video_dai(j["video_path"]):
+            img = vq.anh_thu_nho(S, j)
+            st.caption(("🖥 Video ngang" if la_ngang(j["video_path"]) else "🎞 Video dài hơn 3 phút")
+                       + " → đăng video thường (không phải Shorts). Ảnh thu nhỏ: "
+                       + (f"**{Path(img).name}**" if img else "chưa có, bỏ ảnh trùng tên video vào thư mục **ẢNH**"))
+    except Exception:
+        pass
 
 
 # ---------------- tab 3: Hàng chờ ----------------
@@ -836,3 +868,73 @@ def _settings(S, pf, a):
         st.rerun()
     if pf == "shopee":
         st.caption("🛒 Gắn giỏ hàng: chưa dùng (Shopee chưa mở giỏ cho tiếp thị liên kết).")
+    if pf == "youtube":
+        _ds_phat_settings(S, a, k)
+
+
+def _pl_luu_thu_muc(S, a, pl, wk):
+    m = dict(a.get("pl_thu_muc") or {})
+    m[pl] = list(st.session_state.get(wk) or [])
+    vq.set_acc(S, "youtube", a["name"], pl_thu_muc=m)
+
+
+def _pl_them(S, a, ten):
+    ten = " ".join((ten or "").split())
+    pls = vq.ds_phat(a)
+    if ten and ten.lower() not in [x.lower() for x in pls]:
+        vq.set_acc(S, "youtube", a["name"], playlists=pls + [ten])
+        return True
+    return False
+
+
+def _pl_bo(S, a, pl):
+    m = dict(a.get("pl_thu_muc") or {})
+    m.pop(pl, None)
+    vq.set_acc(S, "youtube", a["name"], playlists=[x for x in vq.ds_phat(a) if x != pl], pl_thu_muc=m)
+
+
+def _ds_phat_settings(S, a, k):
+    """Danh sách phát của kênh YouTube: thêm / bỏ, và thư mục nào thì video tự vào danh sách nào."""
+    st.divider()
+    st.markdown("#### 📃 Danh sách phát")
+    st.caption("Video ở thư mục nguồn bác chọn sẽ tự được gắn vào danh sách phát đó; lúc duyệt vẫn đổi được từng video. "
+               "Tên phải giống trên YouTube. Bỏ ở đây chỉ bỏ khỏi app, không xoá trên YouTube.")
+    m = a.get("pl_thu_muc") or {}
+    tm = vq.thu_muc_chon(S)
+    for i, pl in enumerate(vq.ds_phat(a)):
+        c = st.columns([1.6, 3.4, 0.5], vertical_alignment="center")
+        c[0].markdown(f"▶️ **{html.escape(pl)}**")
+        cur = list(m.get(pl, []))
+        wk = f"{k}_plm_{i}_{pl}"
+        if wk not in st.session_state:
+            st.session_state[wk] = cur
+        c[1].multiselect("Thư mục tự vào danh sách này", list(dict.fromkeys(tm + cur)), key=wk, label_visibility="collapsed",
+                         placeholder="Chọn thư mục nguồn tự vào danh sách này", on_change=_pl_luu_thu_muc, args=(S, a, pl, wk))
+        if c[2].button("🗑", key=f"{k}_pld_{i}", help="Bỏ danh sách phát này khỏi app (không xoá trên YouTube)"):
+            _pl_bo(S, a, pl)
+            st.session_state.pop(wk, None)
+            st.rerun()
+    c = st.columns([3, 1, 1.5], vertical_alignment="bottom")
+    nk = f"{k}_pln_{st.session_state.get(k + '_plnv', 0)}"
+    ten = c[0].text_input("Thêm danh sách phát", key=nk, placeholder="Tên đúng như trên YouTube")
+    if c[1].button("➕ Thêm", key=f"{k}_pla", width="stretch") and ten.strip():
+        if not _pl_them(S, a, ten):
+            st.warning("Đã có danh sách phát này.")
+        st.session_state[k + "_plnv"] = st.session_state.get(k + "_plnv", 0) + 1
+        st.rerun()
+    if c[2].button("🔄 Lấy từ YouTube", key=f"{k}_plg", width="stretch",
+                   help="Đọc tên các danh sách phát công khai trên trang kênh và thêm cái còn thiếu"):
+        try:
+            names = vq.lay_ds_phat_youtube(a) or list(a.get("pl_youtube") or [])
+            moi = [n for n in names if _pl_them(S, vq.acc(S, "youtube", a["name"]) or a, n)]
+            st.session_state[k + "_plmsg"] = (f"Đã thêm {len(moi)} danh sách phát: " + ", ".join(moi)) if moi else \
+                ("Không có danh sách phát mới." if names else "Không đọc được danh sách phát công khai nào của kênh.")
+        except Exception as e:
+            st.session_state[k + "_plmsg"] = f"Không đọc được: {e}"
+        st.rerun()
+    msg = st.session_state.pop(k + "_plmsg", None)
+    if msg:
+        st.info(msg)
+    an = [x for x in (a.get("pl_youtube") or []) if x.lower() not in [y.lower() for y in vq.ds_phat(a)]]
+    if an:
+        st.caption("Trên YouTube còn danh sách phát chưa thêm vào app: " + ", ".join(an))
