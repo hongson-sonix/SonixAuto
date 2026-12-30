@@ -102,6 +102,10 @@ def _known_paths() -> set:
 def new_videos(pg, min_age=0) -> list:
     """Video trong CHƯA UP chưa nằm trong hàng chờ, xếp theo số trong tên (1, 2, ..., 10).
     min_age: chỉ lấy file đã chép xong (không đổi trong `min_age` giây) để không đọc file đang chép dở."""
+    from . import nguon_khac
+    if nguon_khac.lay("facebook", pg.get("name"))[0]:  # Trang có đặt «Nguồn khác»: lấy ở đó thay cho CHƯA UP
+        kia = _known_paths()
+        return [p for p in nguon_khac.video_moi("facebook", pg["name"], max(min_age, 20)) if str(p) not in kia]
     if base(pg) is None:
         return []
     d = folder(pg)
@@ -217,6 +221,12 @@ def move(video_path, pg, sub) -> str:
     src = Path(video_path)
     if not src.exists():
         return video_path
+    from . import nguon_khac
+    if nguon_khac.giu_nguyen("facebook", pg.get("name"), src):  # video ở «Nguồn khác»: để nguyên, chỉ ghi nhớ
+        nguon_khac.nho_xong("facebook", pg["name"], src, xong=sub != FOLDER_TODO)
+        return video_path
+    if base(pg) is None or src.parent not in [folder(pg, x) for x in SUBS]:  # chỉ chuyển video trong thư mục app tạo cho Trang
+        return video_path
     try:
         from . import kho
         from .config import load_settings
@@ -231,6 +241,24 @@ def move(video_path, pg, sub) -> str:
         dst, i = dst_dir / f"{src.stem}_{i}{src.suffix}", i + 1
     shutil.move(str(src), str(dst))
     return str(dst)
+
+
+def ghim_goc(S):
+    """Thư mục gốc của Trang cố định theo tên. Trang từng đặt thư mục riêng: còn video chờ thì chuyển thành «Nguồn khác», không thì bỏ."""
+    from . import nguon_khac
+    from .config import save_settings
+    doi = False
+    for pg in pages(S):
+        g = goc_mac_dinh(pg.get("name") or "", S.get("root_folder") or "")
+        if g is None or not (pg.get("folder") or "").strip():
+            continue
+        b = base(pg)
+        if b != g and nguon_khac.ds(b / FOLDER_TODO) and not nguon_khac.lay("facebook", pg["name"])[0]:
+            nguon_khac.dat("facebook", pg["name"], str(b / FOLDER_TODO), g)
+        pg["folder"] = ""
+        doi = True
+    if doi:
+        save_settings(S)
 
 
 def ensure_folders(pg):

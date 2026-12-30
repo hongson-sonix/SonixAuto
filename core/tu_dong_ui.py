@@ -275,7 +275,7 @@ def lich_dang(S, kenh):
                            "Lý do": (j.get("ai_note") or "").split(". ")[0]} for j in b["duyet_tay"][:20]],
                          hide_index=True, width="stretch")
         if b["con_thu_muc"]:
-            st.info(f"CHƯA UP còn **{len(b['con_thu_muc'])} video** chưa đưa vào đăng tự động (bấm nút ĐĂNG TỰ ĐỘNG "
+            st.info(f"Thư mục lấy video còn **{len(b['con_thu_muc'])} video** chưa đưa vào đăng tự động (bấm nút ĐĂNG TỰ ĐỘNG "
                     "ở trên để app nhận sản phẩm, gắn giỏ, xếp lịch).")
 
 
@@ -730,7 +730,7 @@ def tab_dang(S):
         if root:
             dang = db.active_paths()
             san = [v for v in chs.todo_videos(root, kenh) if str(v) not in dang]
-        if st.button(f"🚀 ĐĂNG TỰ ĐỘNG {len(san)} video có sẵn trong CHƯA UP ({kenh})", type="primary",
+        if st.button(f"🚀 ĐĂNG TỰ ĐỘNG {len(san)} video có sẵn ({kenh})", type="primary",
                      disabled=not san, width="stretch",
                      help="AI nhận sản phẩm + viết caption, rồi chia giỏ NDTC/KTNNTC theo bảng trên, xếp lịch, "
                           "xác nhận đăng. Theo dõi ở Hàng chờ / Trạng thái bên dưới."):
@@ -742,6 +742,6 @@ def tab_dang(S):
         if st.session_state.get("_tda_msg"):
             st.success(st.session_state.pop("_tda_msg"))
         if not san:
-            st.caption("CHƯA UP của kênh này không còn video mới (video đã đưa vào hàng chờ không tính lại).")
+            st.caption("Thư mục lấy video của kênh này không còn video mới (video đã đưa vào hàng chờ không tính lại).")
     trang_thai(S, kenh)
     lich_dang(S, kenh)

@@ -51,6 +51,7 @@ from core.video_utils import make_preview  # noqa: E402
 from core.tiktok import chrome_exe, is_busy  # noqa: E402
 import threading  # noqa: E402
 from core import worker  # noqa: E402
+from core import nguon_khac, nguon_khac_ui  # noqa: E402
 from core import sounds as snd  # noqa: E402
 from core import covers as cov  # noqa: E402
 from core import lich, stats, ui  # noqa: E402
@@ -1054,13 +1055,22 @@ D:\\SONIX_UP_VIDEO\\
         if not sel:
             st.info("Chưa chọn kênh nào. Bấm vào tên kênh ở trên để chọn.")
         for n in sel:
-            r = st.columns([3, 1.2, 3])
-            r[0].markdown(_ad.chip("tiktok", n) + f"**{n}** · {len(counts[n])} video mới trong {FOLDER_TODO}"
+            r = st.columns([3, 1.2, 1.3, 2])
+            _nk = nguon_khac.lay("tiktok", n)[0]
+            r[0].markdown(_ad.chip("tiktok", n) + f"**{n}** · {len(counts[n])} video mới · "
+                          + (f"🔗 Nguồn khác `{_nk}`" if _nk else f"📁 {FOLDER_TODO}")
                           + (f" · {anc[n]} đang phân tích" if anc.get(n) else ""), unsafe_allow_html=True)
             if r[1].button("Mở thư mục", key=f"open_{slug(n)}"):
-                open_folder(str(chs.channel_dir(ROOT, n) / FOLDER_TODO))
+                open_folder(str(_nk or chs.channel_dir(ROOT, n) / FOLDER_TODO))
+            nguon_khac_ui.nut(r[2], "tiktok", n, chs.channel_dir(ROOT, n))
+            if _nk:
+                _cu = len([v for v in chs.todo_videos(ROOT, n, goc=True) if str(v) not in active])
+                if not Path(_nk).is_dir():
+                    st.warning(f"Không thấy thư mục {_nk}. Bác kiểm tra ổ đĩa có đang cắm không.")
+                if _cu:
+                    st.caption(f"📁 CHƯA UP của kênh cũng đang có {_cu} video mới, sẽ lấy khi bác xoá nguồn khác.")
             if not prod.load_showcase(n)["products"]:
-                r[2].caption("Chưa đồng bộ Trưng bày sản phẩm → chưa tự gắn giỏ được (tab Kênh & sản phẩm).")
+                r[3].caption("Chưa đồng bộ Trưng bày sản phẩm → chưa tự gắn giỏ được (tab Kênh & sản phẩm).")
             if len(counts[n]) > 1:  # không phân tích hết: chọn số lượng hoặc chọn từng video
                 q = st.columns([1.3, 1.2, 3])
                 _mode = q[0].segmented_control("Phân tích", ["all", "n", "pick"], default="all",
@@ -1071,7 +1081,7 @@ D:\\SONIX_UP_VIDEO\\
                                            key=f"ann_{slug(n)}", label_visibility="collapsed",
                                            help="Lấy các video đầu tiên theo thứ tự tên file")
                     q[2].caption(f"Phân tích **{_k}** video đầu (theo tên file), {len(counts[n]) - _k} video còn lại "
-                                 f"để trong {FOLDER_TODO} cho lần sau.")
+                                 f"để lại cho lần sau.")
                     counts[n] = counts[n][:int(_k)]
                 elif _mode == "pick":
                     _names = [v.name for v in counts[n]]
@@ -1904,6 +1914,8 @@ for _ in _show(tabs[3]):
                                if _an else
                                "Chưa mở: tới lượt đăng tool tự mở chạy ẩn (bật «Hiện trình duyệt khi đăng» ở Hàng chờ "
                                "nếu muốn xem). Bấm nút để mở cửa sổ ngay.")
+            if ROOT:
+                nguon_khac_ui.khung("tiktok", n, chs.channel_dir(ROOT, n), open_folder, lambda n=n: chs.todo_videos(ROOT, n))
             b = st.columns(5)
             if b[0].button("Đăng nhập TikTok", key=f"lg_{slug(n)}"):
                 spawn(["--login", n])

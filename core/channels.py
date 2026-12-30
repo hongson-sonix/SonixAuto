@@ -43,10 +43,16 @@ def _ngay(name: str):
     return (int(m.group(3)), int(m.group(2)), int(m.group(1))) if m else None
 
 
-def todo_videos(root, name) -> list:
+def todo_videos(root, name, goc=False) -> list:
     """Video chờ đăng: file nằm thẳng trong CHƯA UP (theo giờ sửa) rồi tới các thư mục ngày (vd CHƯA UP\\13.11.2026\\01.mp4,
-    do Sonix Edit Video xuất ra), ngày cũ trước, trong mỗi ngày theo số thứ tự 01, 02, 03..."""
+    do Sonix Edit Video xuất ra), ngày cũ trước, trong mỗi ngày theo số thứ tự 01, 02, 03...
+    Kênh có đặt «Nguồn khác» thì lấy video ở đó thay cho CHƯA UP (goc=True: chỉ xem CHƯA UP)."""
     la_ngang = _vu().la_ngang
+    from . import nguon_khac
+    if not goc and nguon_khac.lay("tiktok", name)[0]:
+        out = nguon_khac.video_moi("tiktok", name)
+        _vu().doc_truoc(out)
+        return [p for p in out if not la_ngang(p)]
     d = channel_dir(root, name) / FOLDER_TODO
     if not d.is_dir():
         return []
@@ -111,6 +117,10 @@ def move_to(video_path, root, channel, folder) -> str:
     src = Path(video_path)
     if not src.exists():
         return str(src)
+    from . import nguon_khac
+    if nguon_khac.giu_nguyen("tiktok", channel, src):  # video ở «Nguồn khác»: để nguyên chỗ cũ, chỉ ghi nhớ
+        nguon_khac.nho_xong("tiktok", channel, src, xong=folder != FOLDER_TODO)
+        return str(src)
     dst_dir = channel_dir(root, channel) / folder
     dst_dir.mkdir(parents=True, exist_ok=True)
     dst = _unique(dst_dir / src.name)
@@ -119,6 +129,9 @@ def move_to(video_path, root, channel, folder) -> str:
 
 
 def write_error_note(video_path, message):
+    """Ghi file .LOI.txt cạnh video trong VIDEO LỖI (video ở «Nguồn khác» thì không ghi gì vào thư mục của bác)."""
+    if Path(video_path).parent.name != FOLDER_ERR:
+        return
     try:
         note = Path(video_path).with_suffix(".LOI.txt")
         note.write_text(f"{datetime.now():%d/%m/%Y %H:%M}\n{message}\n", encoding="utf-8")

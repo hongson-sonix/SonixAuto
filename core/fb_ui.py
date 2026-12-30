@@ -182,12 +182,9 @@ def _tasks(S, pg):
 def _settings(S, pg):
     with st.container(border=True):
         st.markdown("#### Cài đặt đăng cho trang này")
-        _md = fbq.goc_mac_dinh(pg["name"], S.get("root_folder") or "")
-        from .vq_ui import _o_thu_muc
-        fd = _o_thu_muc("Thư mục RIÊNG của trang này (để trống = dùng thư mục mặc định)", f"fb_fd_{pg['name']}",
-                        pg.get("folder") or "", placeholder=str(_md) if _md else r"Ví dụ D:\REUP")
-        if not fd.strip() and _md:
-            st.caption(f"📁 Đang dùng thư mục mặc định: `{_md}` (trong có CHƯA UP · ĐÃ UP · VIDEO LỖI · ẢNH BÀI ĐĂNG)")
+        if fbq.base(pg) is not None:
+            from . import nguon_khac_ui
+            nguon_khac_ui.khung("facebook", pg["name"], fbq.base(pg), _open_folder, lambda: fbq.new_videos(pg))
         c1, c2 = st.columns(2)
         story = c1.toggle("Đăng kèm vào Tin (Story) lúc tới giờ", bool(pg.get("story")),
                           help="Giúp làm nhiệm vụ 'Tạo tin mới'. Tin không hẹn giờ trước được nên máy phải bật lúc "
@@ -206,16 +203,7 @@ def _settings(S, pg):
         mx = st.number_input("Caption tối đa (ký tự)", 40, 1500, int(pg.get("caption_max") or 350), 10,
                              help="Từ 160 trở xuống AI chỉ viết 1-2 câu ngắn. Sửa xong bấm Lưu rồi Viết lại caption.")
         if st.button("Lưu cài đặt trang", type="primary", key="fb_pg_save"):
-            from . import channels as _chs
-            if fd.strip() and _chs.check_root(fd):
-                st.error(_chs.check_root(fd))
-                return
-            other = next((p["name"] for p in fbq.pages(S) if p["name"] != pg["name"] and fd.strip()
-                          and (p.get("folder") or "").strip().lower() == fd.strip().lower()), "")
-            if other:
-                st.error(f"Thư mục này đang dùng cho trang «{other}». Mỗi trang 1 thư mục riêng để không đăng nhầm.")
-                return
-            pg.update(folder=fd.strip(), story=bool(story),
+            pg.update(story=bool(story),
                       hashtags=tags.strip(), caption_guide=guide.strip(), caption_max=int(mx))
             _save_page(S, pg)
             try:
@@ -309,7 +297,9 @@ def _new(S, pg):
         pass
     vids = fbq.new_videos(pg)
     ov = fbq.overview(pg)
-    st.markdown(f"### Video của trang\n`{fbq.base(pg)}`")
+    from . import nguon_khac, nguon_khac_ui
+    _nk = nguon_khac.lay("facebook", pg["name"])[0]
+    st.markdown(f"### Video của trang\n" + (f"🔗 Nguồn khác `{_nk}`" if _nk else f"📁 `{fbq.base(pg)}`"))
     st.markdown(ui.tiles_html([
         ("Trong CHƯA UP", ov["chua_up"], "var(--sx-blue)"),
         ("Chưa phân tích", ov["moi"], "var(--sx-purple)"),
@@ -321,9 +311,10 @@ def _new(S, pg):
         ("Lỗi", ov["loi"] + ov["error"], "var(--sx-danger)")], cols=4), unsafe_allow_html=True)
     if ov["het_lich"]:
         st.caption(f"Lịch hiện có tới **{datetime.strptime(ov['het_lich'], FMT):%H:%M %d/%m/%Y}**.")
-    c1, c2 = st.columns([1, 1])
-    if c1.button("Mở thư mục CHƯA UP", key="fb_open"):
-        _open_folder(fbq.folder(pg))
+    c1, c3, c2 = st.columns([1, 1, 1])
+    if c1.button("Mở thư mục video", key="fb_open"):
+        _open_folder(_nk or fbq.folder(pg))
+    nguon_khac_ui.nut(c3, "facebook", pg["name"], fbq.base(pg))
     opts = list(MODELS) + [NO_AI]
     dm = S.get("ai_model") if S.get("ai_model") in MODELS and ai_key(S, S.get("ai_model")) else NO_AI
     # ----- chế độ tự động -----
@@ -1861,6 +1852,7 @@ def _reels_fanpage(S, name):
         st.caption(f"Trang «{name}» chưa có mã kết nối. Dán mã kết nối của trang (lấy 1 lần) để tool tự đăng và hẹn giờ Reels trên Facebook.")
         _connect(S)
         return
+    fbq.ghim_goc(S)
     t = st.tabs(["Đăng video", "Duyệt & xác nhận", "Hàng chờ", "Tài khoản & cài đặt"], key=f"fb_rl_tabs_{pg['name']}", on_change="rerun")
     with t[0]:
         _new(S, pg)

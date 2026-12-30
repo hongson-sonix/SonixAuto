@@ -53,6 +53,8 @@ def dong_bo(S) -> list:
             p["folder"] = str(goc)  # thư mục tên cũ còn video chờ: dùng tiếp
         p["name"] = moi
         _doi_viec("facebook", cu, moi)
+        from . import nguon_khac
+        nguon_khac.doi_ten("facebook", cu, moi)
         ra.append((cu, moi))
         luu = True
     for a in list(S.get("vq_acc") or []):  # Trang đăng bằng trình duyệt

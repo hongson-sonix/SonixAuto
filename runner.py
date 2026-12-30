@@ -256,7 +256,7 @@ def run_tiktok(job, settings):
     db.rename_video_path(job["video_path"], new_path)
     db.update_job(job["id"], status=status, result=note)
     stats.record("hen_gio", job)
-    log(f"  ✔ {db.STATUS_LABELS.get(status)}: {note} → đã chuyển vào {FOLDER_DONE}")
+    log(f"  ✔ {db.STATUS_LABELS.get(status)}: {note} → " + (f"đã chuyển vào {FOLDER_DONE}" if new_path != job["video_path"] else "video giữ nguyên chỗ cũ"))
     try:  # lịch có thể vừa bị xếp lại trong lúc đẩy video này lên -> ngày nào dư thì dời video dư đi
         from core import lich
         lich.can_bang(settings, job["channel"], log=log)
@@ -279,8 +279,9 @@ def fail_tiktok(job, settings, err):
     chs.write_error_note(new_path, msg)
     db.update_job(job["id"], status="error", result=msg)
     stats.record("loi", job)
-    log(f"  ✖ Lỗi → chuyển vào {FOLDER_ERR}: {msg}")
-    tg_su_co(job, "Đăng TikTok lỗi, video đã chuyển vào " + FOLDER_ERR, msg)
+    o_dau = f"video đã chuyển vào {FOLDER_ERR}" if FOLDER_ERR in new_path else "video giữ nguyên chỗ cũ (nguồn khác)"
+    log(f"  ✖ Lỗi, {o_dau}: {msg}")
+    tg_su_co(job, "Đăng TikTok lỗi, " + o_dau, msg)
 
 
 def run_facebook(job, settings):
@@ -297,7 +298,7 @@ def run_facebook(job, settings):
     cover = job.get("cover_path") if int(job.get("cover_by_user") or 0) else ""
     status, note = facebook.post(job["video_path"], text, page, t, job.get("product_link", ""),
                                  settings.get("fb_graph_version", "v23.0"), cover=cover)
-    if page.get("folder"):
+    if fbq.base(page) is not None:
         new_path = fbq.move(job["video_path"], page, FOLDER_DONE)
         db.rename_video_path(job["video_path"], new_path)
     db.update_job(job["id"], status=status, result=note)
@@ -309,7 +310,7 @@ def run_facebook(job, settings):
 def fail_facebook(job, settings, err):
     msg = f"{type(err).__name__}: {facebook.safe(err)[:400]}"
     page = fbq.page(settings, job["channel"])
-    if page.get("folder") and "Token" not in msg and "token" not in msg:  # lỗi mã thì giữ video để đăng lại
+    if page and fbq.base(page) is not None and "Token" not in msg and "token" not in msg:  # lỗi mã thì giữ video để đăng lại
         new_path = fbq.move(job["video_path"], page, FOLDER_ERR)
         db.rename_video_path(job["video_path"], new_path)
         chs.write_error_note(new_path, msg)
