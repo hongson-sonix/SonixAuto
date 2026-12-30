@@ -1439,7 +1439,8 @@ def _picker(S):
     for pg, nick, ov in found:
         pf = ov.get("trang_fanpage", {})
         cho, hen, loi = _dem_reels(pg)
-        badges = [(pf.get("binh_luan_moi", 0), "Bình luận mới"), (pf.get("tin_nhan_moi", 0), "Tin nhắn chưa đọc"),
+        n_bl, n_tn = _dem_ht(S, pg, pf)
+        badges = [(n_bl, "Bình luận chưa xem"), (n_tn, "Tin nhắn chưa xem"),
                   (cho, "Reels chờ duyệt"), (hen, "Reels đã lên lịch"), (loi, "Reels lỗi")]
         cards += _card(f"?go=facebook&fb={quote('p:' + pg)}", i, pg, f"{pf.get('followers', '–')} người theo dõi · đọc qua «{nick}»", badges)
         i += 1
@@ -1711,14 +1712,30 @@ def _trang_info(S, name):
     return None, "", {}
 
 
+def _ma_ht(S, name) -> str:
+    """Mã để nhớ «đã xem» của Trang: mã Trang thật, không có thì dùng tên."""
+    return _trang_info(S, name)[1] or str(fbq.page(S, name).get("page_id") or "") or name
+
+
+def _dem_ht(S, name, pf) -> tuple:
+    from . import fb_hop_thu
+    return fb_hop_thu.dem(_ma_ht(S, name), pf or {})
+
+
 def _thong_bao_trang(S, name, nick, pf, tok):
     """Tab Thông báo của Trang: bình luận/tin nhắn mới, Reels lỗi, Reels sắp đăng, mã kết nối sắp hết hạn."""
     _head("Thông báo", 0, "#f59e0b", "#ef4444")
     items = []
-    if pf.get("binh_luan_moi"):
-        items.append(("💬", f"{pf['binh_luan_moi']} bình luận mới trên Trang", "Xem tab Bình luận & tin nhắn"))
-    if pf.get("tin_nhan_moi"):
-        items.append(("✉️", f"{pf['tin_nhan_moi']} tin nhắn Trang chưa đọc", "Mở hộp thư Trang trong Business Suite"))
+    bl, tn = _dem_ht(S, name, pf)
+    if bl:
+        items.append(("💬", f"{bl} bình luận chưa xem", "Xem ở tab Bình luận & tin nhắn, phần Bình luận"))
+    if tn:
+        items.append(("✉️", f"{tn} tin nhắn khách gửi Trang chưa xem", "Xem ở tab Bình luận & tin nhắn, phần Tin nhắn"))
+    if (bl or tn) and st.button("Đánh dấu đã xem hết bình luận, tin nhắn", icon=":material/done_all:", key=f"tbt_het_{name}"):
+        from . import fb_hop_thu
+        fb_hop_thu.xem_bl(_ma_ht(S, name), pf, pf.get("binh_luan") or [], het=True)
+        fb_hop_thu.xem_tn(_ma_ht(S, name), pf)
+        st.rerun()
     for j in db.list_jobs(["error"], "facebook", name) + db.list_jobs(["vq_loi", "vq_lo"], "fbpage", name):
         items.append(("⚠️", f"Reels lỗi: {Path(j.get('video_path') or '').name}", str(j.get("result") or "")[:160]))
     sap = sorted(db.list_jobs(["pending", "scheduled_fb"], "facebook", name) + db.list_jobs(["vq_cho", "vq_hen"], "fbpage", name),
@@ -1794,8 +1811,9 @@ def _page_view(S, name):
         cach.append("có mã kết nối (Reels chọn được đăng tay hoặc API)" if nick else "Reels đăng qua API (mã kết nối)")
     st.caption(("Trang này: " + " · ".join(cach) + ".") if cach else "Chưa có nick quản lý Trang và chưa có mã kết nối.")
     cho, hen, loi = _dem_trang(name)
-    n_tb = int(pf.get("binh_luan_moi") or 0) + int(pf.get("tin_nhan_moi") or 0) + loi
-    names = ["📊 Tổng quan", "✍️ Đăng bài", "💬 Bình luận & tin nhắn" + (f" ({pf.get('binh_luan_moi')})" if pf.get("binh_luan_moi") else ""),
+    n_bl, n_tn = _dem_ht(S, name, pf)
+    n_tb = n_bl + n_tn + loi
+    names = ["📊 Tổng quan", "✍️ Đăng bài", "💬 Bình luận & tin nhắn" + (f" ({n_bl + n_tn})" if n_bl + n_tn else ""),
              "🎬 Reels" + (f" ({cho})" if cho else ""), "🔔 Thông báo" + (f" ({n_tb})" if n_tb else ""), "📈 Biểu đồ"]
     tabs = st.tabs(names, key=f"tab_fb_page_{name}", on_change="rerun")
     def mo(i):
@@ -1823,15 +1841,11 @@ def _page_view(S, name):
                 st.info("Cần nick quản lý Trang (đã đăng nhập trong app) hoặc mã kết nối để đăng bài lên Trang.")
     if mo(2):
         with tabs[2]:
-            _head("Bình luận mới", pf.get("binh_luan_moi", 0), "#f97316", "#ef4444")
-            if pf.get("tin_nhan_moi"):
-                st.caption(f"Tin nhắn Trang chưa đọc: {pf['tin_nhan_moi']}")
-            for c in pf.get("binh_luan", []) or []:
-                st.markdown(f"**{c['name']}** · {c['when']}  \n{c['text'][:160]}")
-            if nick and not pf.get("binh_luan"):
-                st.caption("Chưa có bình luận mới." if pf else "Chưa đọc được. Bấm Đọc thử lại trong nick quản lý Trang.")
-            if tok and not nick:
-                st.caption("Bình luận chưa trả lời (đọc qua mã kết nối) nằm ở tab Tổng quan, mục «Trả lời bình luận».")
+            from . import fb_hop_thu
+            if nick or tok:
+                fb_hop_thu.render(S, name, _ma_ht(S, name), nick, asset, pf, tok, _spawn)
+            else:
+                st.info("Cần nick quản lý Trang (đã đăng nhập trong app) hoặc mã kết nối để xem bình luận, tin nhắn.")
     if mo(3):
         with tabs[3]:
             _reels_trang(S, name, nick, asset)
