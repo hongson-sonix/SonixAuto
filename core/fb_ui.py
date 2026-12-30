@@ -182,8 +182,9 @@ def _settings(S, pg):
     with st.container(border=True):
         st.markdown("#### Cài đặt đăng cho trang này")
         _md = fbq.goc_mac_dinh(pg["name"], S.get("root_folder") or "")
-        fd = st.text_input("Thư mục RIÊNG của trang này (để trống = dùng thư mục mặc định)",
-                          pg.get("folder") or "", placeholder=str(_md) if _md else r"Ví dụ D:\REUP")
+        from .vq_ui import _o_thu_muc
+        fd = _o_thu_muc("Thư mục RIÊNG của trang này (để trống = dùng thư mục mặc định)", f"fb_fd_{pg['name']}",
+                        pg.get("folder") or "", placeholder=str(_md) if _md else r"Ví dụ D:\REUP")
         if not fd.strip() and _md:
             st.caption(f"📁 Đang dùng thư mục mặc định: `{_md}` (trong có CHƯA UP · ĐÃ UP · VIDEO LỖI · ẢNH BÀI ĐĂNG)")
         c1, c2 = st.columns(2)

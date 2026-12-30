@@ -123,6 +123,45 @@ def render_trang(S, a):
                 _settings(S, pf, a)
 
 
+def _hop_chon_thu_muc(dang="", title="Chọn thư mục") -> str:
+    """Mở hộp thoại chọn thư mục của Windows trên máy này, mở sẵn ở thư mục đang dùng. Bấm huỷ thì trả về chuỗi rỗng."""
+    code = ("import sys, tkinter as tk\nfrom tkinter import filedialog\nsys.stdout.reconfigure(encoding='utf-8')\n"
+            "r=tk.Tk();r.withdraw();r.attributes('-topmost',True)\n"
+            "print(filedialog.askdirectory(title=sys.argv[1],initialdir=sys.argv[2] or None,parent=r,mustexist=True))")
+    d = Path(dang) if dang else None
+    while d and not d.is_dir() and d != d.parent:
+        d = d.parent
+    try:
+        r = subprocess.run([sys.executable, "-c", code, title, str(d) if d and d.is_dir() else ""], capture_output=True, text=True,
+                           timeout=600, encoding="utf-8", creationflags=0x08000000 if sys.platform == "win32" else 0)
+    except Exception as e:
+        st.session_state["_loi_chon_tm"] = str(e)[:150]
+        return ""
+    if r.returncode:
+        st.session_state["_loi_chon_tm"] = (r.stderr or "").strip().splitlines()[-1:] or "không mở được"
+    f = r.stdout.strip()
+    return str(Path(f)) if f else ""
+
+
+def _o_thu_muc(nhan, key, value="", **kw) -> str:
+    """Ô đường dẫn + nút «Chọn thư mục» mở hộp thoại Windows: trỏ tới thư mục rồi bấm chọn, không cần dán đường dẫn."""
+    if key not in st.session_state:
+        st.session_state[key] = value
+
+    def _bam():
+        f = _hop_chon_thu_muc(st.session_state.get(key, "").strip().strip('"'), nhan)
+        if f:
+            st.session_state[key] = f
+    c = st.columns([4, 1.3], vertical_alignment="bottom")
+    tn = c[0].text_input(nhan, key=key, **kw).strip().strip('"')
+    c[1].button("Chọn thư mục", icon=":material/folder_open:", key=key + "_mo", on_click=_bam, width="stretch",
+                help="Mở cửa sổ chọn thư mục trên máy này. Không thấy cửa sổ thì nhìn dưới thanh tác vụ.")
+    loi = st.session_state.pop("_loi_chon_tm", None)
+    if loi:
+        st.warning(f"Không mở được cửa sổ chọn thư mục ({loi}). Bác dán đường dẫn vào ô bên trái.")
+    return tn
+
+
 # ---------------- tab 1: Đăng video ----------------
 def _tab_dang(S, pf, accs):
     from .config import MODELS, ai_key
@@ -839,9 +878,9 @@ def _settings(S, pf, a):
                      index=list(_NG).index(a.get("nguon")) if a.get("nguon") in _NG else 0, format_func=_NG.get)
     tn, tu = a.get("thu_muc_ngoai", ""), a.get("tu_video", "")
     if nguon == "ngoai":
-        tn = st.text_input("Thư mục lấy video", value=tn, key=k + "_tn", placeholder=r"ví dụ E:\DONE\ĐÃ UP",
-                           help="Dán đường dẫn thư mục (mở thư mục trong máy, bấm vào thanh địa chỉ, chép). "
-                                "Tool không chuyển, không xoá file trong thư mục này.").strip().strip('"')
+        tn = _o_thu_muc("Thư mục lấy video", k + "_tn", tn, placeholder=r"ví dụ E:\DONE\ĐÃ UP",
+                        help="Bấm «Chọn thư mục» rồi trỏ tới thư mục chứa video, hoặc dán đường dẫn vào đây. "
+                             "Tool không chuyển, không xoá file trong thư mục này.")
         d = Path(tn) if tn else None
         if d and d.is_dir():
             ds = [p.name for p in vq.ds_ngoai(d)]
@@ -869,9 +908,9 @@ def _settings(S, pf, a):
     if nguon == "ngoai":
         mf = a.get("folder", "")
     else:
-        mf = st.text_input("Thư mục của tài khoản (tool tự tạo sẵn trong thư mục gốc, giống kênh TikTok)",
-                           value=str(vq.folder(S, a, FOLDER_DONE).parent), key=k + "_fd",
-                           help="Muốn dùng thư mục khác thì dán đường dẫn vào đây. Trỏ thẳng vào thư mục CHƯA UP cũng được.")
+        mf = _o_thu_muc("Thư mục của tài khoản (tool tự tạo sẵn trong thư mục gốc, giống kênh TikTok)", k + "_fd",
+                        str(vq.folder(S, a, FOLDER_DONE).parent),
+                        help="Muốn dùng thư mục khác thì bấm «Chọn thư mục». Trỏ thẳng vào thư mục CHƯA UP cũng được.")
         _b = vq.folder(S, {**a, 'folder': mf, 'nguon': nguon}).parent
         st.caption(f"📥 Video chờ đăng bỏ vào: **{_b / FOLDER_TODO}**  \n📤 Đăng xong chuyển sang: {_b / FOLDER_DONE}  \n"
                    f"⚠️ Video lỗi: {_b / FOLDER_ERR}")
