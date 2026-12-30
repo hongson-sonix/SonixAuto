@@ -150,6 +150,31 @@ def thu_muc_ngoai(a) -> Path:
     return Path((a.get("thu_muc_ngoai") or "").strip().strip('"'))
 
 
+def tro_thu_muc(S, a, f) -> bool:
+    """Bác trỏ tới 1 thư mục: lấy video ĐÚNG trong thư mục đó (không tự đổi sang CHƯA UP), lưu luôn. Trỏ về thư mục mặc định thì về kiểu CHƯA UP → ĐÃ UP."""
+    f = str(f or "").strip().strip('"')
+    if not f:
+        return False
+    d, g = Path(f), goc(S, a)
+    if d in (g, g / FOLDER_TODO):
+        set_acc(S, a["pf"], a["name"], nguon="rieng", folder=str(g))
+        return True
+    kw = {"nguon": "ngoai", "thu_muc_ngoai": f, "folder": str(g)}
+    if f != (a.get("thu_muc_ngoai") or ""):
+        kw["tu_video"] = ""
+    set_acc(S, a["pf"], a["name"], **kw)
+    return True
+
+
+def thu_muc_con(d) -> list:
+    """Thư mục con có video: [(đường dẫn, số video)]. Dùng khi bác trỏ vào thư mục cha không có video."""
+    try:
+        ds = [(x, len(ds_ngoai(x))) for x in sorted(Path(d).iterdir()) if x.is_dir()]
+    except OSError:
+        return []
+    return [(x, n) for x, n in ds if n]
+
+
 def ma_video(p) -> str:
     """Nhận ra video bằng tên + dung lượng (đổi chỗ file vẫn nhận ra)."""
     p = Path(p)

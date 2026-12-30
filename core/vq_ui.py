@@ -169,6 +169,30 @@ def _o_thu_muc(nhan, key, value="", **kw) -> str:
     return tn
 
 
+def _tro(S, pf, name, f):
+    """Đổi thư mục lấy video của tài khoản, lưu ngay (gọi trong on_click)."""
+    k = _ak(pf, name)
+    if vq.tro_thu_muc(S, vq.acc(S, pf, name), f):
+        a = vq.acc(S, pf, name)
+        st.session_state[k + "_ng"], st.session_state[k + "_tn"] = a["nguon"], a.get("thu_muc_ngoai", "")
+        st.session_state.pop(k + "_tu", None)
+        st.toast(f"«{name}»: lấy video trong {vq.folder(S, a)}")
+
+
+def _chon_tm(S, pf, name):
+    a = vq.acc(S, pf, name)
+    _tro(S, pf, name, _hop_chon_thu_muc(str(vq.folder(S, a)), f"Chọn thư mục video cho «{name}»"))
+
+
+def _goi_y_con(S, pf, name, d, k):
+    """Thư mục không có video nhưng thư mục con có: đưa nút bấm chọn luôn."""
+    con = vq.thu_muc_con(d)[:6]
+    if con:
+        st.caption("Video nằm trong các thư mục con, bác bấm chọn 1 thư mục:")
+        for c, (x, n) in zip(st.columns(max(3, len(con))), con):
+            c.button(f"{x.name} · {n} video", key=f"{k}_con_{x.name}", on_click=_tro, args=(S, pf, name, str(x)), width="stretch")
+
+
 # ---------------- tab 1: Đăng video ----------------
 def _tab_dang(S, pf, accs):
     from .config import MODELS, ai_key
@@ -199,6 +223,23 @@ def _tab_dang(S, pf, accs):
                                                      help=f"Chép video mới từ kênh TikTok «{a.get('kenh')}» sang"):
             st.toast(f"Đã chép {vq.chep_chung(S, a)} video")
             st.rerun()
+        if a.get("nguon") != "chung":
+            r[2].button("Đổi thư mục", key=k + "_doi", on_click=_chon_tm, args=(S, pf, n),
+                        help="Trỏ tới thư mục nào thì tool lấy video đúng trong thư mục đó. Lưu luôn, không cần bấm thêm.")
+        loi = st.session_state.pop("_loi_chon_tm", None)
+        if loi:
+            st.warning(f"Không mở được cửa sổ chọn thư mục ({loi}). Bác dán đường dẫn ở tab Tài khoản & cài đặt.")
+        if not moi[n]:
+            d = vq.folder(S, a)
+            co = len(vq.ds_ngoai(d))
+            if co:
+                st.caption(f"Thư mục có {co} video nhưng đều đã vào hàng chờ, đã đăng hoặc chưa hợp để đăng ở đây (video ngang).")
+            elif not d.is_dir():
+                st.warning(f"Không thấy thư mục {d}. Bác kiểm tra ổ đĩa có đang cắm không, hoặc bấm «Đổi thư mục».")
+            else:
+                st.caption("Thư mục này đang trống.")
+                if vq.la_ngoai(a):
+                    _goi_y_con(S, pf, n, d, k + "_b1")
         if not a.get("logged_in"):
             r[3].caption("⚠️ Chưa đăng nhập (tab Tài khoản & cài đặt)")
         vids = moi[n]
@@ -903,10 +944,15 @@ _TEN_NT = {"youtube": "YouTube Shorts", "shopee": "Shopee Video", "facebook": "F
 
 def _settings(S, pf, a):
     name, k = a["name"], _ak(pf, a["name"])
-    _NG = {"rieng": "Thư mục riêng", "ngoai": "Thư mục bất kỳ (không chuyển file, tool tự nhớ đã đăng tới đâu)",
+    _NG = {"rieng": "Thư mục mặc định của app (CHƯA UP → ĐÃ UP)", "ngoai": "Thư mục tự chọn (không chuyển file, tool tự nhớ đã đăng tới đâu)",
            "chung": "Dùng chung video với 1 kênh TikTok (tool chép sang, không đụng file gốc)"}
-    nguon = st.radio("Video lấy từ đâu?", list(_NG), horizontal=True, key=k + "_ng",
-                     index=list(_NG).index(a.get("nguon")) if a.get("nguon") in _NG else 0, format_func=_NG.get)
+    if k + "_ng" not in st.session_state:
+        st.session_state[k + "_ng"] = a.get("nguon") if a.get("nguon") in _NG else "rieng"
+    c0 = st.columns([4, 1.3], vertical_alignment="center")
+    c0[0].markdown(f"📂 Đang lấy video trong: **`{vq.folder(S, a)}`** · {len(vq.ds_ngoai(vq.folder(S, a)))} video")
+    c0[1].button("Chọn thư mục khác", icon=":material/folder_open:", key=k + "_doi2", on_click=_chon_tm, args=(S, pf, name), width="stretch",
+                 help="Trỏ tới thư mục nào thì tool lấy video đúng trong thư mục đó, lưu luôn. Không thấy cửa sổ thì nhìn dưới thanh tác vụ.")
+    nguon = st.radio("Video lấy từ đâu?", list(_NG), horizontal=True, key=k + "_ng", format_func=_NG.get)
     tn, tu = a.get("thu_muc_ngoai", ""), a.get("tu_video", "")
     if nguon == "ngoai":
         tn = _o_thu_muc("Thư mục lấy video", k + "_tn", tn, placeholder=r"ví dụ E:\DONE\ĐÃ UP",
@@ -925,6 +971,7 @@ def _settings(S, pf, a):
                            "Đăng xong video vẫn nằm nguyên chỗ cũ, tool tự nhớ để không đăng lại.")
             else:
                 st.warning("Thư mục này chưa có video nào.")
+                _goi_y_con(S, pf, name, d, k)
         elif tn:
             st.warning("Không thấy thư mục này. Bác kiểm tra lại đường dẫn (ổ đĩa có đang cắm không).")
     kenh, gd = a.get("kenh", ""), a.get("giai_doan") or [FOLDER_DONE]
@@ -939,12 +986,15 @@ def _settings(S, pf, a):
     if nguon == "ngoai":
         mf = a.get("folder", "")
     else:
-        mf = _o_thu_muc("Thư mục của tài khoản (tool tự tạo sẵn trong thư mục gốc, giống kênh TikTok)", k + "_fd",
-                        str(vq.folder(S, a, FOLDER_DONE).parent),
-                        help="Muốn dùng thư mục khác thì bấm «Chọn thư mục». Trỏ thẳng vào thư mục CHƯA UP cũng được.")
+        mf = a.get("folder", "")
         _b = vq.folder(S, {**a, 'folder': mf, 'nguon': nguon}).parent
         st.caption(f"📥 Video chờ đăng bỏ vào: **{_b / FOLDER_TODO}**  \n📤 Đăng xong chuyển sang: {_b / FOLDER_DONE}  \n"
                    f"⚠️ Video lỗi: {_b / FOLDER_ERR}")
+    # đổi nơi lấy video thì lưu luôn, khỏi quên bấm Lưu
+    if (nguon == "rieng" and a.get("nguon") != "rieng") or (nguon == "ngoai" and tn and Path(tn).is_dir() and (
+            a.get("nguon") != "ngoai" or tn != a.get("thu_muc_ngoai", "") or (tu and tu != a.get("tu_video", "")))):
+        vq.set_acc(S, pf, name, nguon=nguon, **({"thu_muc_ngoai": tn, "tu_video": tu} if nguon == "ngoai" else {}))
+        st.rerun()
     chung = vq._chung_thu_muc(S, a)
     if chung:
         st.caption("📂 Thư mục này dùng chung với: " + ", ".join(f"{vq.PF[o['pf']]['ten']} «{o['name']}»" for o in chung)
