@@ -866,7 +866,7 @@ def _yt_ds_phat(page, a, muon, res, doc_het=True):
     chuan = lambda t: unicodedata.normalize("NFC", " ".join(str(t).split())).casefold()
     labs = dlg.locator("#items label, ytcp-checkbox-group label")
     try:
-        ten_lab = [chuan(t) for t in labs.all_inner_texts()]
+        ten_lab = [chuan(labs.nth(i).locator(".label-text").first.inner_text(timeout=3000)) for i in range(labs.count())]
     except Exception:
         ten_lab = []
     da, thieu = [], []
