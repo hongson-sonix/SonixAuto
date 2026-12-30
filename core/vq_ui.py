@@ -105,10 +105,27 @@ def render(S, pf):
         with t[0]:
             st.info(f"Qua tab **Tài khoản & cài đặt** thêm tài khoản {ten} trước.")
         return
+    if pf == "shopee":
+        _nhac_dieu_khoan(S, accs)
     for i, fn in enumerate((_tab_dang, _tab_duyet, _tab_hang_cho, _tab_tai_khoan)):
         if getattr(t[i], "open", True) is not False:
             with t[i]:
                 fn(S, pf, accs)
+
+
+def _nhac_dieu_khoan(S, accs):
+    """Tài khoản Shopee mới bị kẹt vì chưa chấp nhận điều khoản Shopee Video: hỏi bác 1 lần, đồng ý xong đăng tiếp."""
+    for a in accs:
+        ket = [] if a.get("dong_y_dk") else [j for j in vq.jobs("shopee", a["name"], ["vq_cho", "vq_loi"]) if vq.can_dieu_khoan(j)]
+        if not ket:
+            continue
+        with st.container(border=True):
+            st.warning(f"**{a['name']}**: {len(ket)} video chưa lên được. Shopee yêu cầu tài khoản mới chấp nhận **Điều khoản dịch vụ Shopee Video** "
+                       "trước khi đăng. Bác đọc điều khoản trên trang tải video của Shopee, đồng ý thì bấm nút dưới, app sẽ tích ô này giúp bác mỗi lần đăng.")
+            if st.button("Tôi đồng ý, đăng tiếp", key=f"vqdk_{slug(a['name'])}", type="primary"):
+                n = vq.dong_y_dieu_khoan(S, a["name"])
+                st.toast(f"Đã đưa {n} video của «{a['name']}» quay lại hàng chờ.")
+                st.rerun()
 
 
 def render_trang(S, a):

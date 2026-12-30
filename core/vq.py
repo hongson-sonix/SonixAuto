@@ -1411,6 +1411,45 @@ def _dung_lai_shopee(page, bat) -> bool:
         return False
 
 
+_JS_DK = """(bam) => {
+  const c = [...document.querySelectorAll('input[type=checkbox]')].find(e => { let p = e;
+    for (let i = 0; i < 4 && p; i++, p = p.parentElement) if (/chấp nhận/i.test(p.innerText || '') && /Điều khoản dịch vụ/i.test(p.innerText || '')) return true; });
+  if (!c) return null;
+  if (bam && !c.checked) { c.scrollIntoView({block: 'center'}); c.click(); }
+  return c.checked;
+}"""
+
+
+def _dieu_khoan_shopee(page, a):
+    """Tài khoản mới: Shopee bắt tích «chấp nhận Điều khoản dịch vụ Shopee Video» mới cho đăng. Chỉ tích khi bác đã bấm đồng ý trong app."""
+    v = page.evaluate(_JS_DK, False)
+    if v is None or v:  # tài khoản cũ không có ô này, hoặc đã tích
+        return
+    if not a.get("dong_y_dk"):
+        raise VqError(f"{CHO_DK}: tài khoản này lần đầu đăng, Shopee yêu cầu chấp nhận Điều khoản dịch vụ Shopee Video. "
+                      "Bác vào Vườn Shopee bấm «Tôi đồng ý», app tự đăng tiếp.")
+    page.evaluate(_JS_DK, True)
+    time.sleep(1.2)
+    if not page.evaluate(_JS_DK, False):
+        raise VqError("Không tích được ô chấp nhận Điều khoản dịch vụ Shopee Video.")
+
+
+def dong_y_dieu_khoan(S, name) -> int:
+    """Bác bấm đồng ý điều khoản Shopee Video cho tài khoản: các video kẹt vì ô này quay lại hàng chờ. Trả về số video đưa lại."""
+    set_acc(S, "shopee", name, dong_y_dk=True)
+    n = 0
+    for j in jobs("shopee", name, ["vq_cho", "vq_loi"]):
+        if can_dieu_khoan(j):
+            db.update_job(j["id"], status="vq_cho", result="")
+            n += 1
+    return n
+
+
+def can_dieu_khoan(j) -> bool:
+    r = str(j.get("result") or "")
+    return r.startswith(CHO_DK) or (j["status"] == "vq_loi" and r.startswith("Đã bấm Đăng nhưng trang Shopee chưa chuyển đi"))
+
+
 def _dang_shopee(page, a, job, che_do, res, hen=None):
     url = a.get("url") or ""
     page.goto(url if "video-upload" in url else SHOPEE_UP, wait_until="domcontentloaded", timeout=60000)
@@ -1460,6 +1499,7 @@ def _dang_shopee(page, a, job, che_do, res, hen=None):
         return
     if res["thieu"]:
         raise VqError("Chưa điền được: " + ", ".join(res["thieu"]) + ". Không tự đăng, bác dùng «Soạn sẵn» rồi điền nốt.")
+    _dieu_khoan_shopee(page, a)
     page.get_by_role("button", name=re.compile(r"^\s*Đăng\s*$")).last.click(timeout=20000)
     for _ in range(30):
         time.sleep(2)
@@ -1725,6 +1765,7 @@ def reset_stuck():
 
 
 HET_LUOT = "Chờ kênh mở lại lượt tải lên"
+CHO_DK = "Chờ bác đồng ý điều khoản Shopee Video"  # giữ video ở hàng chờ, bác đồng ý xong tự đăng tiếp
 CHO_DN = "Chờ bác đăng nhập lại"  # kênh đã đăng xuất: giữ video ở hàng chờ, đăng nhập xong tự đăng tiếp
 
 
@@ -1853,6 +1894,8 @@ def chay_den_gio(S, log=print):
                                                        (HET_LUOT + "%", moc_luot))}
         het_luot |= {(r[0], r[1]) for r in c.execute("SELECT DISTINCT platform, channel FROM jobs WHERE status='vq_cho' AND result LIKE ?",
                                                         (CHO_DN + "%",))}  # kênh đã đăng xuất: chờ bác đăng nhập lại
+        het_luot |= {(r[0], r[1]) for r in c.execute("SELECT DISTINCT platform, channel FROM jobs WHERE status='vq_cho' AND result LIKE ?",
+                                                        (CHO_DK + "%",))}
     doi_lich_lo(now, log)
     for j in sorted(db.list_jobs(["vq_cho"]), key=lambda x: x.get("scheduled_at") or ""):
         if j.get("platform") not in PF or not j.get("scheduled_at"):
@@ -1875,6 +1918,8 @@ def chay_den_gio(S, log=print):
             ten = PF[j["platform"]]["ten"]
             if not r["ok"] and "đã đăng xuất" in r["loi"]:
                 _cho_dang_nhap(S, j, r["loi"])
+            elif not r["ok"] and r["loi"].startswith(CHO_DK):
+                db.update_job(j["id"], status="vq_cho", result=r["loi"])
             elif not r["ok"] and _thu_lai_khi_dong(db.get_job(j["id"]), r["loi"]):
                 r["thu_lai"] = True
             elif not r["ok"] and "hết lượt tải" in r["loi"]:
@@ -1899,6 +1944,8 @@ def chay_den_gio(S, log=print):
         r = dang(S, db.get_job(j["id"]), "dang", log)
         if not r["ok"] and "đã đăng xuất" in r["loi"]:
             _cho_dang_nhap(S, j, r["loi"])
+        elif not r["ok"] and r["loi"].startswith(CHO_DK):
+            db.update_job(j["id"], status="vq_cho", result=r["loi"])
         elif not r["ok"] and _thu_lai_khi_dong(db.get_job(j["id"]), r["loi"]):
             r["thu_lai"] = True
         elif not r["ok"] and "hết lượt tải" in r["loi"]:
