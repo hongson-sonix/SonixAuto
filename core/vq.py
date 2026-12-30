@@ -534,8 +534,20 @@ LUAT_TIEU_DE = """Tiêu đề video YouTube Shorts, làm người lướt qua ph
 - Nói cụ thể về con vật / cây / việc trong video, không nói chung chung.
 - Phải đúng với nội dung video. KHÔNG bịa con số, kết quả hay sự việc không có trong video. Chữ trên hình hoặc tên file có câu hay thì dựa vào đó.
 - KHÔNG viết kiểu nhãn chủ đề như «Mẹo chăm sóc chuối», «Mối quan hệ kiến và rệp».
-- KHÔNG hashtag, KHÔNG ngoặc kép, KHÔNG viết hoa cả câu, tối đa 1 emoji. Không chép lại câu đầu của mô tả.
-Ví dụ kiểu câu: «Con kiến này đi cà kheo để làm gì vậy trời?», «Sao kiến lại đi bảo vệ con rệp phá cây?»"""
+- KHÔNG hashtag, KHÔNG ngoặc kép, KHÔNG viết hoa cả câu, tối đa 1 emoji và phải đúng con vật / cây trong video. Không chép lại câu đầu của mô tả.
+Đổi kiểu câu giữa các video, chọn 1 kiểu hợp nhất:
+  + Chuyện ngược đời: «Con kiến này đi cà kheo, chuyện có thật nha bác»
+  + Hé nửa kết quả: «Chặt cụt ngọn cây này, vài bữa sau bất ngờ liền»
+  + Cảnh báo: «Khoan bón phân, coi cái rễ này trước đã bác»
+  + Thách đoán: «Đố bác con gì đang núp dưới lá này»
+  + Câu hỏi: «Kiến bảo vệ con rệp phá cây để được gì?»"""
+
+
+def _luat_td(kenh) -> str:
+    """Luật tiêu đề + các tiêu đề gần đây của kênh, để AI không lặp 1 kiểu câu."""
+    cu = [(j.get("cart_name") or "").strip() for j in sorted(jobs("youtube", kenh), key=lambda j: -j["id"])[:8]]
+    cu = [c for c in cu if c]
+    return LUAT_TIEU_DE + ("\nTiêu đề gần đây của kênh, KHÔNG mở đầu hay kết thúc giống các câu này:\n- " + "\n- ".join(cu) if cu else "")
 
 
 def _gon_tieu_de(t) -> str:
@@ -561,7 +573,7 @@ def viet_tieu_de(S, job) -> str:
     schema = {"type": "object", "properties": {"tieu_de": {"type": "string"}}, "required": ["tieu_de"], "additionalProperties": False}
     try:
         goi = analyze._gemini if str(model).startswith("gemini") else analyze._claude
-        t = _gon_tieu_de(goi(nd, schema, S, model, f"Bạn viết tiêu đề cho kênh YouTube «{job['channel']}».\n" + LUAT_TIEU_DE).get("tieu_de"))
+        t = _gon_tieu_de(goi(nd, schema, S, model, f"Bạn viết tiêu đề cho kênh YouTube «{job['channel']}».\n" + _luat_td(job["channel"])).get("tieu_de"))
     except Exception as e:
         raise VqError(f"AI chưa viết được tiêu đề: {str(e)[:150]}")
     if not t:
@@ -583,7 +595,7 @@ def viet_noi_dung(S, job, log=print) -> str:
     fixed = cap.parse_tags(a["hashtags"] if a.get("hashtags") is not None else cap.TAG_GOI_Y.get(nen_tang(pf), ""))
     try:  # pg={}: không lấy cài đặt của trang Facebook trùng tên (trước bị dính hashtag «reels» của trang FB)
         r = analyze.analyze_fb(job["id"], job["video_path"], job["channel"], S, model, nen_tang=nen_tang(pf), fixed=fixed, pg={},
-                               luat_tieu_de=LUAT_TIEU_DE if pf == "youtube" else "")
+                               luat_tieu_de=_luat_td(job["channel"]) if pf == "youtube" else "")
     except Exception as e:
         db.update_job(job["id"], status="vq_nhap", ai_note=f"Phân tích lỗi: {str(e)[:150]} → bác tự viết nội dung hoặc bấm AI viết lại")
         return f"{Path(job['video_path']).name}: {e}"
