@@ -209,7 +209,7 @@ def _vi_sao_het(S, a, d, co) -> str:
         ra += f"\n- ... và {len(dong) - 12} video nữa"
     if khac:
         ra += f"\n- {khac} video khác: đã đăng, đã bỏ, vừa chép vào (chờ 20 giây)" + ("" if a["pf"] == "youtube" else " hoặc là video ngang (chỉ đăng YouTube)")
-    return ra + "\n\nXem và đổi giờ ở tab **Hàng chờ**. Đăng xong tool mới chuyển video đi." if not vq.la_ngoai(a) else ra + "\n\nXem và đổi giờ ở tab **Hàng chờ**."
+    return ra + "\n\nXem và đổi giờ ở tab **Hàng chờ**. Tải lên xong tool mới chuyển video sang ĐÃ UP." if not vq.la_ngoai(a) else ra + "\n\nXem và đổi giờ ở tab **Hàng chờ**."
 
 
 # ---------------- tab 1: Đăng video ----------------
