@@ -120,8 +120,8 @@ def _nhac_dieu_khoan(S, accs):
         if not ket:
             continue
         with st.container(border=True):
-            st.warning(f"**{a['name']}**: {len(ket)} video chưa lên được. Shopee yêu cầu tài khoản mới chấp nhận **Điều khoản dịch vụ Shopee Video** "
-                       "trước khi đăng. Bác đọc điều khoản trên trang tải video của Shopee, đồng ý thì bấm nút dưới, app sẽ tích ô này giúp bác mỗi lần đăng.")
+            st.warning(f"**{a['name']}**: {len(ket)} video chưa lên được. Shopee yêu cầu tài khoản mới chấp nhận [Điều khoản dịch vụ Shopee Video](https://help.shopee.vn/portal/article/125582) "
+                       "trước khi đăng. Bác đọc điều khoản, đồng ý thì bấm nút dưới, app sẽ tích ô này giúp bác mỗi lần đăng.")
             if st.button("Tôi đồng ý, đăng tiếp", key=f"vqdk_{slug(a['name'])}", type="primary"):
                 n = vq.dong_y_dieu_khoan(S, a["name"])
                 st.toast(f"Đã đưa {n} video của «{a['name']}» quay lại hàng chờ.")

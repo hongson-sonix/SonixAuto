@@ -1413,7 +1413,7 @@ def _dung_lai_shopee(page, bat) -> bool:
 
 _JS_DK = """(bam) => {
   const c = [...document.querySelectorAll('input[type=checkbox]')].find(e => { let p = e;
-    for (let i = 0; i < 4 && p; i++, p = p.parentElement) if (/chấp nhận/i.test(p.innerText || '') && /Điều khoản dịch vụ/i.test(p.innerText || '')) return true; });
+    for (let i = 0; i < 6 && p; i++, p = p.parentElement) if (/chấp nhận/i.test(p.innerText || '') && /Điều khoản dịch vụ/i.test(p.innerText || '')) return true; });
   if (!c) return null;
   if (bam && !c.checked) { c.scrollIntoView({block: 'center'}); c.click(); }
   return c.checked;
