@@ -17,6 +17,15 @@ from pathlib import Path
 from . import db
 from .config import FOLDER_DONE, FOLDER_TODO, VIDEO_EXTS
 
+
+def _vu():
+    """video_utils bản mới (app đang chạy có thể còn giữ bản cũ chưa có la_ngang -> nạp lại)."""
+    from . import video_utils as vu
+    if not hasattr(vu, "la_video_dai"):
+        import importlib
+        vu = importlib.reload(vu)
+    return vu
+
 KHO = "KHO VIDEO"
 NGUON = ("XƯỞNG DỰNG VIDEO", "NGUỒN KHÁC")
 REUP = "REUP DOUYIN"  # thư mục Xưởng Reup lưu video (ở thư mục gốc)
@@ -148,7 +157,7 @@ def tinh_trang(job) -> tuple:
 def gui(S, items, dich) -> int:
     """Đưa video (items từ quet) vào hàng chờ các nơi (dich: [(pf, name)]). Nơi nào đã gửi rồi thì bỏ qua."""
     from . import fbq, vq
-    from .video_utils import la_ngang
+    la_ngang = _vu().la_ngang
     _bang()
     da = dich_tat_ca()
     model = S.get("fb_ai_chon") or S.get("ai_model") or ""

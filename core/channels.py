@@ -7,6 +7,15 @@ from pathlib import Path
 from .config import (AUDIO_EXTS, FOLDER_COVER, FOLDER_DONE, FOLDER_ERR, FOLDER_MUSIC, FOLDER_TODO, VIDEO_EXTS)
 
 
+def _vu():
+    """video_utils bản mới (app đang chạy có thể còn giữ bản cũ chưa có la_ngang -> nạp lại)."""
+    from . import video_utils as vu
+    if not hasattr(vu, "la_video_dai"):
+        import importlib
+        vu = importlib.reload(vu)
+    return vu
+
+
 def channel_dir(root, name) -> Path:
     return Path(root) / name
 
@@ -37,7 +46,7 @@ def _ngay(name: str):
 def todo_videos(root, name) -> list:
     """Video chờ đăng: file nằm thẳng trong CHƯA UP (theo giờ sửa) rồi tới các thư mục ngày (vd CHƯA UP\\13.11.2026\\01.mp4,
     do Sonix Edit Video xuất ra), ngày cũ trước, trong mỗi ngày theo số thứ tự 01, 02, 03..."""
-    from .video_utils import la_ngang
+    la_ngang = _vu().la_ngang
     d = channel_dir(root, name) / FOLDER_TODO
     if not d.is_dir():
         return []

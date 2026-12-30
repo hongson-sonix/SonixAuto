@@ -8,6 +8,7 @@ from pathlib import Path
 
 import streamlit as st
 
+
 from . import db, vq
 from .config import FOLDER_DONE, FOLDER_ERR, FOLDER_TODO, slug
 
@@ -621,7 +622,7 @@ def _card_duyet(S, pf, a, j, themes):
 
 def _o_ds_phat_video(S, a, j):
     """Chọn danh sách phát cho 1 video YouTube + báo video ngang (video thường, có ảnh thu nhỏ)."""
-    from .video_utils import la_ngang, la_video_dai
+    la_ngang, la_video_dai = vq._vu().la_ngang, vq._vu().la_video_dai
     jid = j["id"]
     cur = st.session_state.get(_k("pl", jid)) or []
     opts = list(dict.fromkeys(vq.ds_phat(a) + cur))

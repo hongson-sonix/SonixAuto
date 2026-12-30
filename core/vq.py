@@ -18,6 +18,15 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import db
+
+
+def _vu():
+    """video_utils bản mới (app đang chạy có thể còn giữ bản cũ chưa có la_ngang -> nạp lại)."""
+    from . import video_utils as vu
+    if not hasattr(vu, "la_video_dai"):
+        import importlib
+        vu = importlib.reload(vu)
+    return vu
 from .config import DATA_DIR, FOLDER_DONE, FOLDER_ERR, FOLDER_TODO, LOG_DIR, VIDEO_EXTS, load_settings, save_settings, slug
 
 FMT = db.TIME_FMT
@@ -232,7 +241,7 @@ def video_moi(S, a) -> list:
         return []
     busy, now = _known(a["pf"], a["name"]), time.time()
     out = []
-    from .video_utils import la_ngang
+    la_ngang = _vu().la_ngang
     for p in sorted([p for p in d.iterdir() if p.is_file() and p.suffix.lower() in VIDEO_EXTS], key=_natural):
         try:
             if str(p) in busy or now - p.stat().st_mtime < 20:
@@ -807,7 +816,7 @@ def _yt_tai_len(page, a, job, che_do, res):
 def _yt_anh_thu_nho(page, a, job, res):
     """Video ngang / dài hơn 3 phút (video thường, không phải Shorts): tải ảnh thu nhỏ lên nếu có ảnh trùng tên trong ẢNH."""
     from .config import load_settings
-    from .video_utils import la_video_dai
+    la_video_dai = _vu().la_video_dai
     if not la_video_dai(job["video_path"]):
         return
     img = anh_thu_nho(load_settings(), job)
