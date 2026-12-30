@@ -40,7 +40,7 @@ def _con_video(d: Path) -> bool:
 
 def dong_bo(S) -> list:
     """Đổi tên theo Facebook. Trả về [(tên cũ, tên mới)]. Không có gì đổi thì không ghi cài đặt."""
-    from . import vq
+    from . import fbq, vq
     ten, ra, luu = ten_moi(S), [], False
     if not ten:
         return ra
@@ -48,6 +48,9 @@ def dong_bo(S) -> list:
         moi, cu = ten.get(str(p.get("page_id") or "")), p.get("name")
         if not (moi and cu) or moi == cu or any(o is not p and o.get("name") == moi for o in S["facebook_pages"]):
             continue
+        goc = fbq.base(p)
+        if goc and not (p.get("folder") or "").strip() and _con_video(Path(goc) / FOLDER_TODO):
+            p["folder"] = str(goc)  # thư mục tên cũ còn video chờ: dùng tiếp
         p["name"] = moi
         _doi_viec("facebook", cu, moi)
         ra.append((cu, moi))
