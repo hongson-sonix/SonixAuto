@@ -860,11 +860,14 @@ def _yt_ds_phat(page, a, muon, res, doc_het=True):
             if not lab.count():
                 thieu.append(ten)
                 continue
-            cb = lab.locator("ytcp-checkbox-lit, [role=checkbox]").first
+            cb = lab.locator("[role=checkbox]").first  # trạng thái nằm ở ô #checkbox bên trong (ytcp-checkbox-lit không có aria-checked)
             if (cb.get_attribute("aria-checked") or "") != "true":
                 cb.click(timeout=5000)
                 _pause(0.6, 1.2)
-            da.append(ten)
+            if (cb.get_attribute("aria-checked") or "") == "true":
+                da.append(ten)
+            else:
+                thieu.append(ten)
         except Exception:
             thieu.append(ten)
     try:
