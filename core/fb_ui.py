@@ -1,5 +1,6 @@
 """Tab Facebook: kết nối trang, nhiệm vụ tuần, đăng Reels (AI viết caption, duyệt, xếp giờ)."""
 import json
+import re
 import os
 import subprocess
 import sys
@@ -1636,6 +1637,18 @@ def _bang_khoa(nm):
             st.rerun()
 
 
+def _tabs(names, key):
+    """st.tabs giữ nguyên tab đang mở khi số trên tên tab đổi («Thông báo (21)» -> «Thông báo»). Streamlit nhớ tab theo tên,
+    tên đổi là nó quay về tab đầu, nên phải đổi tên đang nhớ sang tên mới trước."""
+    goc = lambda x: re.sub(r"\s*\(\d+\)$", "", str(x or ""))
+    dang = st.session_state.get(key)
+    if dang and dang not in names:
+        moi = next((n for n in names if goc(n) == goc(dang)), None)
+        if moi:
+            st.session_state[key] = moi
+    return st.tabs(names, key=key, on_change="rerun")
+
+
 def _account(S, nm):
     """Bên trong 1 tài khoản: các tab riêng cho từng việc."""
     from . import fb_nick
@@ -1645,8 +1658,8 @@ def _account(S, nm):
     _bang_khoa(nm)
     _watch(nm)
     tb = sum(_counts(nm)) + sum(v[3] for v in _viec_nick(nm))
-    tabs = st.tabs(["📊 Tổng quan", "✍️ Đăng bài", "🔔 Thông báo" + (f" ({tb})" if tb else ""), "🎬 Reels", "🛒 Marketplace", "👥 Quản lý nhóm"],
-                   key=f"tab_fb_acc_{nm}", on_change="rerun")
+    tabs = _tabs(["📊 Tổng quan", "✍️ Đăng bài", "🔔 Thông báo" + (f" ({tb})" if tb else ""), "🎬 Reels", "🛒 Marketplace", "👥 Quản lý nhóm"],
+                 f"tab_fb_acc_{nm}")
     with tabs[0]:
         _tong_quan_tab(S, nm)
     with tabs[1]:
@@ -1771,7 +1784,7 @@ def _page_view(S, name):
     from . import fb_hop_thu
     n_tb = n_bl + n_tn + loi + len(fb_hop_thu.tb_moi(nick, fb_hop_thu.tb_trang(S, nick, name, pf)))
     names = ["📊 Tổng quan", "✍️ Đăng bài", "🔔 Thông báo" + (f" ({n_tb})" if n_tb else ""), "🎬 Reels" + (f" ({cho})" if cho else ""), "📈 Biểu đồ"]
-    tabs = st.tabs(names, key=f"tab_fb_page_{name}", on_change="rerun")
+    tabs = _tabs(names, f"tab_fb_page_{name}")
     def mo(i):
         return getattr(tabs[i], "open", True) is not False
     if mo(0):
