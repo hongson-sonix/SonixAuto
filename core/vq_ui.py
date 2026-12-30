@@ -167,7 +167,8 @@ def _tab_dang(S, pf, accs):
     from .config import MODELS, ai_key
     from . import fb_post
     st.header("Bước 1 · Chọn tài khoản cần đăng")
-    moi = {a["name"]: vq.video_moi(S, a) for a in accs}
+    with st.spinner("Đang đọc danh sách video... (thư mục nhiều video thì lần đầu mất vài giây)"):
+        moi = {a["name"]: vq.video_moi(S, a) for a in accs}
     dang_pt = {a["name"]: len(vq.jobs(pf, a["name"], ["vq_ai"])) for a in accs}
     names = [a["name"] for a in accs]
 
@@ -196,7 +197,7 @@ def _tab_dang(S, pf, accs):
         vids = moi[n]
         if len(vids) > 1:
             q = st.columns([1.3, 1.2, 3])
-            mode = q[0].segmented_control("Phân tích", ["all", "n", "pick"], default="all", key=k + "_md",
+            mode = q[0].segmented_control("Phân tích", ["all", "n", "pick"], default="n" if len(vids) > 20 else "all", key=k + "_md",
                                           label_visibility="collapsed",
                                           format_func={"all": "Tất cả", "n": "Số lượng", "pick": "Chọn video"}.get)
             if mode == "n":

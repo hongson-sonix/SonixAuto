@@ -21,7 +21,7 @@ from .config import FOLDER_DONE, FOLDER_TODO, VIDEO_EXTS
 def _vu():
     """video_utils bản mới (app đang chạy có thể còn giữ bản cũ chưa có la_ngang -> nạp lại)."""
     from . import video_utils as vu
-    if not hasattr(vu, "la_video_dai"):
+    if not hasattr(vu, "doc_truoc"):
         import importlib
         vu = importlib.reload(vu)
     return vu
@@ -162,6 +162,7 @@ def gui(S, items, dich) -> int:
     da = dich_tat_ca()
     model = S.get("fb_ai_chon") or S.get("ai_model") or ""
     n = 0
+    _vu().doc_truoc([it["path"] for it in items])
     for it in items:
         for pf, name in dich:
             if da.get(it["vid"], {}).get((pf, name)):

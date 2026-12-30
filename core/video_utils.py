@@ -61,17 +61,68 @@ def probe(path: str) -> dict:
 
 
 _DO = {}
+_DO_DIA = [False]  # đã nạp kết quả nhớ trên đĩa chưa
+
+
+def _do_file():
+    from .config import DATA_DIR
+    return DATA_DIR / "do_video.json"
+
+
+def _doc_dia() -> dict:
+    import json
+    try:
+        d = json.loads(_do_file().read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def _khoa_do(path):
+    s = os.stat(path)
+    return f"{path}|{int(s.st_mtime)}|{s.st_size}"
+
+
+def doc_truoc(paths) -> int:
+    """Đọc kích thước nhiều video cùng lúc và nhớ ra đĩa (data/do_video.json): thư mục cả trăm video không phải chờ,
+    mở lại tool không phải đọc lại. Trả về số video vừa đọc mới."""
+    import json
+    from concurrent.futures import ThreadPoolExecutor
+    if not _DO_DIA[0]:
+        _DO.update(_doc_dia())
+        _DO_DIA[0] = True
+    can = {}
+    for p in paths:
+        try:
+            k = _khoa_do(p)
+        except OSError:
+            continue
+        if k not in _DO:
+            can[k] = str(p)
+    if not can:
+        return 0
+    with ThreadPoolExecutor(min(8, len(can))) as ex:
+        moi = dict(zip(can, ex.map(probe, can.values())))
+    _DO.update(moi)
+    try:
+        d = {**_doc_dia(), **{k: v for k, v in moi.items() if v["width"]}}  # đọc lỗi thì không nhớ, lần sau đọc lại
+        f = _do_file()
+        tmp = f.with_name(f"do_video.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(dict(list(d.items())[-5000:]), ensure_ascii=False), encoding="utf-8")
+        tmp.replace(f)
+    except Exception:
+        pass
+    return len(can)
 
 
 def do_nhanh(path) -> dict:
     """probe() có nhớ theo (đường dẫn, giờ sửa, dung lượng): màn hình vẽ lại nhiều lần không phải đọc lại video."""
     try:
-        s = os.stat(path)
+        k = _khoa_do(path)
     except OSError:
         return {"duration": 0.0, "width": 0, "height": 0}
-    k = (str(path), s.st_mtime, s.st_size)
     if k not in _DO:
-        _DO[k] = probe(str(path))
+        doc_truoc([path])
     return _DO[k]
 
 

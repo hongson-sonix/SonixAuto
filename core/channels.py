@@ -10,7 +10,7 @@ from .config import (AUDIO_EXTS, FOLDER_COVER, FOLDER_DONE, FOLDER_ERR, FOLDER_M
 def _vu():
     """video_utils bản mới (app đang chạy có thể còn giữ bản cũ chưa có la_ngang -> nạp lại)."""
     from . import video_utils as vu
-    if not hasattr(vu, "la_video_dai"):
+    if not hasattr(vu, "doc_truoc"):
         import importlib
         vu = importlib.reload(vu)
     return vu
@@ -54,6 +54,7 @@ def todo_videos(root, name) -> list:
                  key=lambda p: p.stat().st_mtime)
     for sub in sorted((p for p in d.iterdir() if p.is_dir() and _ngay(p.name)), key=lambda p: _ngay(p.name)):
         out += sorted([p for p in sub.iterdir() if p.is_file() and p.suffix.lower() in VIDEO_EXTS], key=lambda p: p.name)
+    _vu().doc_truoc(out)
     return [p for p in out if not la_ngang(p)]  # video ngang chỉ đăng YouTube (qua Kho video), TikTok bỏ qua
 
 

@@ -23,7 +23,7 @@ from . import db
 def _vu():
     """video_utils bản mới (app đang chạy có thể còn giữ bản cũ chưa có la_ngang -> nạp lại)."""
     from . import video_utils as vu
-    if not hasattr(vu, "la_video_dai"):
+    if not hasattr(vu, "doc_truoc"):
         import importlib
         vu = importlib.reload(vu)
     return vu
@@ -285,9 +285,10 @@ def video_moi(S, a) -> list:
                 continue
         except OSError:
             continue
-        if a["pf"] != "youtube" and la_ngang(p):  # video ngang chỉ đăng YouTube
-            continue
         out.append(p)
+    if a["pf"] != "youtube":  # video ngang chỉ đăng YouTube
+        _vu().doc_truoc(out)
+        out = [p for p in out if not la_ngang(p)]
     return out
 
 
