@@ -5,6 +5,7 @@
 """
 import json
 import random
+import re
 import time
 from datetime import datetime
 
@@ -469,9 +470,7 @@ def read_pages(settings, name, log=print, only=None) -> dict:
                     pass
                 try:  # gắn đường dẫn vào từng thông báo (khớp theo phần đầu chữ)
                     tl = json.loads((out / "thongbao_links.json").read_text(encoding="utf-8"))
-                    for n in sm["thongbao"]:
-                        head = " ".join(n["text"].split())[:35]
-                        n["url"] = next((l["href"] for l in tl if head and head in l["text"]), "")
+                    fb_parse.gan_link(sm["thongbao"], tl)
                 except Exception:
                     pass
                 try:  # thông báo duyệt/từ chối bài trong nhóm -> cập nhật điểm nhóm
@@ -641,7 +640,9 @@ def last_read(name) -> dict:
 
 
 def tb_key(n) -> str:
-    return " ".join(n.get("text", "").split())[:80]
+    """Mã nhớ «đã xem»: mã thông báo của Facebook; không có đường dẫn thì theo chữ + Trang."""
+    m = re.search(r"notif_id=(\d+)", n.get("url") or "")
+    return "id:" + m.group(1) if m else (f"{n.get('trang') or ''}|" + " ".join(n.get("text", "").split()))[:110]
 
 
 def read_state(name) -> dict:
@@ -659,27 +660,44 @@ def _save_state(name, st_):
 
 def mark_notifs(name, keys):
     st_ = read_state(name)
-    st_["tb"] = sorted(set(st_.get("tb", [])) | set(keys))[-500:]
+    cu = st_.get("tb", [])
+    st_["tb"] = (cu + [k for k in keys if k not in cu])[-500:]
     _save_state(name, st_)
 
 
-def mark_chat(name, chat_name):
-    """Ghi nhớ đã xem đoạn chat (theo lần đọc hiện tại) để số tin chưa đọc giảm đi."""
-    luc = last_read(name).get("luc", "")
+def bo_xem_tb(name, key_):
     st_ = read_state(name)
-    c = st_.get("chat", {})
-    if c.get("luc") != luc:
-        c = {"luc": luc, "ten": []}
-    if chat_name not in c["ten"]:
-        c["ten"].append(chat_name)
-    st_["chat"] = c
+    st_["tb"] = [k for k in st_.get("tb", []) if k != key_]
     _save_state(name, st_)
 
 
-def chat_da_xem(name) -> list:
-    luc = last_read(name).get("luc", "")
-    c = read_state(name).get("chat", {})
-    return c.get("ten", []) if c.get("luc") == luc else []
+def chat_key(c) -> str:
+    return " ".join(f"{c.get('name', '')}|{c.get('snippet', '')}".split())[:160]
+
+
+def dem_chat(name, ov) -> tuple:
+    """(số tin nhắn chưa xem, mã các đoạn chat được coi là mới). Facebook chỉ báo tổng số chưa đọc, nên coi các đoạn trên cùng
+    (khách nhắn sau cùng) là mới; phần không thấy trong danh sách (tin chờ, tin ẩn...) chỉ đếm."""
+    from . import fb_parse
+    st_ = read_state(name)
+    n = int((ov or {}).get("tin_nhan_chua_doc") or 0)
+    ds = [c for c in fb_parse.chat_that((ov or {}).get("doan_chat")) if not re.match(r"Bạn( đã|:)", c.get("snippet") or "")][:n]
+    xem = set(st_.get("chat_xem") or [])
+    moi = [chat_key(c) for c in ds if chat_key(c) not in xem]
+    return len(moi) + max(0, n - len(ds) - int(st_.get("chat_an") or 0)), moi
+
+
+def mark_chat(name, cs, ov=None):
+    """Ghi nhớ đã xem các đoạn chat. Có ov = đánh dấu hết, kể cả tin không thấy trong danh sách."""
+    st_ = read_state(name)
+    cu = st_.get("chat_xem") or []
+    st_["chat_xem"] = (cu + [k for k in map(chat_key, cs) if k not in cu])[-300:]
+    if ov is not None:
+        from . import fb_parse
+        n = int(ov.get("tin_nhan_chua_doc") or 0)
+        ds = [c for c in fb_parse.chat_that(ov.get("doan_chat")) if not re.match(r"Bạn( đã|:)", c.get("snippet") or "")][:n]
+        st_["chat_an"] = max(0, n - len(ds))
+    _save_state(name, st_)
 
 
 # ---------------- Tự cập nhật nhanh thông báo + tin nhắn (bộ đăng tự động gọi mỗi vòng) ----------------

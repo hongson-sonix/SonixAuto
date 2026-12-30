@@ -5,6 +5,7 @@ Facebook hay đổi giao diện: hàm nào không tách được thì trả về
 import re
 
 _TIME = re.compile(r"^(\d+\s*(giây|phút|giờ|ngày|tuần|tháng|năm)|Hôm qua|Vừa xong)$", re.I)
+_TIME_TRANG = re.compile(r"^(\d+\s*(?:giây|phút|giờ|ngày|tuần|tháng|năm)|Hôm qua|Vừa xong)\s*·\s*(.+)$", re.I)  # «18 giờ·Tên Trang»
 _HEADS = {"Mới", "Hôm nay", "Trước đó", "Trước đó", "Lời mời kết bạn mới", "Sớm hơn"}
 _BTNS = {"Xác nhận", "Xóa", "Chấp nhận", "Từ chối"}
 
@@ -14,7 +15,7 @@ def _lines(text):
 
 
 def notifications(text) -> list:
-    """[{text, when, unread}] theo thứ tự hiện trên trang Thông báo."""
+    """[{text, when, unread, trang}] theo thứ tự hiện trên trang Thông báo. trang: thông báo của Trang nào (trống = của nick)."""
     ls = _lines(text)
     start = 0
     for i, ln in enumerate(ls):  # bỏ phần tiêu đề + thẻ lọc «Tất cả / Chưa đọc»
@@ -28,13 +29,30 @@ def notifications(text) -> list:
         if ln == "Chưa đọc":
             unread = True
             continue
-        if _TIME.match(ln):
+        m = _TIME_TRANG.match(ln)
+        if m or _TIME.match(ln):
             if buf:
-                out.append({"text": " ".join(buf)[:300], "when": ln, "unread": unread})
+                sau = m.group(2).strip() if m else ""
+                if re.match(r"\d[\d.,K]*\s*(cảm xúc|bình luận|lượt)", sau):  # «12 giờ·12 cảm xúc · 1 bình luận»
+                    sau = ""
+                out.append({"text": " ".join(buf)[:300], "when": m.group(1) if m else ln, "unread": unread, "trang": sau})
             buf, unread = [], False
             continue
         buf.append(ln)
     return out
+
+
+def gan_link(notes, links):
+    """Gắn đường dẫn vào từng thông báo. Hai danh sách cùng thứ tự, nhiều thông báo giống chữ («Đã đăng thước phim») nên mỗi đường dẫn dùng 1 lần."""
+    con = [(" ".join(l.get("text", "").split()), l.get("href", "")) for l in links or []]
+    for n in notes:
+        head, tr = " ".join(n["text"].split())[:35], n.get("trang") or ""
+        hop = [x for x in con if head and head in x[0]]
+        x = next((x for x in hop if x[0].endswith("·" + tr)), None) if tr else None
+        x = x or (hop[0] if hop else None)
+        n["url"] = x[1] if x else ""
+        if x:
+            con.remove(x)
 
 
 def messenger_unread(text):
@@ -195,7 +213,7 @@ def summary(files: dict) -> dict:
     return {
         "thongbao_chua_doc": sum(1 for n in notes if n["unread"]),
         "thongbao_tong": len(notes),
-        "thongbao": notes[:30],
+        "thongbao": notes[:60],
         "tin_nhan_chua_doc": messenger_unread(files.get("hopthu", "")),
         "doan_chat": ch[:20],
         "trang_ca_nhan": profile(files.get("canhan", "")),
@@ -206,6 +224,7 @@ def summary(files: dict) -> dict:
 
 
 _TB_CO = re.compile(r"bình luận|bày tỏ cảm xúc|đã thích|chia sẻ|gắn thẻ|nhắc đến|nhắc tới|đã trả lời|được duyệt|đã duyệt|"
+                    r"thích (thước phim|bài viết|ảnh|video|bình luận)|gửi cho bạn (một )?tin nhắn|theo dõi (bạn|Trang)|"
                     r"phê duyệt (bài|ảnh|video)|của bạn|bị từ chối|không được duyệt|bị gỡ", re.I)
 _TB_BO = re.compile(r"lời mời kết bạn|đã đăng trong|bài viết mới|^Bây giờ trong|đăng nhập|thêm vào tin|sinh nhật|"
                     r"gợi ý|có thể bạn biết|đang phát trực tiếp", re.I)
@@ -213,7 +232,28 @@ _TB_BO = re.compile(r"lời mời kết bạn|đã đăng trong|bài viết mớ
 
 def lien_quan(items) -> list:
     """Chỉ giữ thông báo về bài viết của mình: tương tác, bình luận, gắn thẻ, duyệt bài. Bỏ nhóm, kết bạn, quảng cáo."""
-    return [n for n in items or [] if _TB_CO.search(n.get("text", "")) and not _TB_BO.search(n.get("text", ""))]
+    return [n for n in items or [] if _TB_CO.search(n.get("text", "")) and not _TB_BO.search(n.get("text", ""))
+            and not _TB_BO_URL.search(n.get("url") or "")]
+
+
+_TB_BO_URL = re.compile(r"notif_t=(group_highlights|watch_follower_video|approve_from)")
+_LOAI = [("bl", "💬", "Bình luận", re.compile(r"bình luận|nhắc đến|nhắc tới|đã trả lời|gắn thẻ", re.I)),
+         ("tn", "✉️", "Tin nhắn", re.compile(r"tin nhắn", re.I)),
+         ("reels", "🎬", "Đã đăng Reels", re.compile(r"^Đã đăng thước phim", re.I)),
+         ("moc", "🏆", "Mốc lượt xem", re.compile(r"lượt (phát|xem)", re.I)),
+         ("tim", "❤️", "Cảm xúc", re.compile(r"cảm xúc|thích", re.I)),
+         ("chiase", "🔁", "Chia sẻ", re.compile(r"chia sẻ", re.I)),
+         ("theo", "👤", "Người theo dõi", re.compile(r"theo dõi", re.I)),
+         ("duyet", "📋", "Duyệt bài", re.compile(r"duyệt|từ chối|bị gỡ", re.I))]
+
+
+def loai_tb(n) -> tuple:
+    """(mã, biểu tượng, tên loại) của 1 thông báo. Chỉ xét phần trước dấu «:» (sau đó là nội dung bài)."""
+    t = (n.get("text") or "").split(":")[0]
+    for ma, ic, ten, rx in _LOAI:
+        if rx.search(t):
+            return ma, ic, ten
+    return "khac", "🔔", "Thông báo"
 
 
 _CHAT_TRONG = re.compile(r"được bảo mật bằng tính năng mã hóa|đã gửi (một |1 )?(ảnh|file|tệp|sticker|video|nhãn dán|tin nhắn thoại|clip)|"

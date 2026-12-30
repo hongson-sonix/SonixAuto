@@ -248,7 +248,7 @@ def _k(p, jid):
 
 def _sig(j):
     """Dấu nhận biết nội dung trong máy (không chỉ theo phút: AI viết xong cùng phút vẫn nhận ra)."""
-    return "|".join(str(j.get(k) or "") for k in ("updated_at", "status", "cart_name", "caption", "hashtags", "scheduled_at", "yt_playlists"))
+    return "|".join(str(j.get(k) or "") for k in ("updated_at", "status", "cart_name", "caption", "hashtags", "scheduled_at", "yt_playlists", "sp_dung_lai"))
 
 
 def _vua_ve(jid, lui=0):
@@ -285,6 +285,20 @@ def _save_pl(jid):
     _mark(jid)
 
 
+def _save_dl(jid):
+    if not _fresh(jid):
+        return
+    db.update_job(jid, sp_dung_lai=int(bool(st.session_state.get(_k("dl", jid)))))
+    _mark(jid)
+
+
+def _dl_nhieu(ids, bat, mk):
+    for i in ids:
+        db.update_job(i, sp_dung_lai=int(bat))
+        _forget(i)
+    st.session_state[mk] = f"{'Cho phép' if bat else 'Không cho'} người khác dùng lại nội dung: {len(ids)} video."
+
+
 def _save_time(jid):
     if not _fresh(jid):
         return
@@ -305,6 +319,7 @@ def _init(j):
     st.session_state[_k("ca", jid)] = j.get("caption") or ""
     st.session_state[_k("ha", jid)] = j.get("hashtags") or ""
     st.session_state[_k("pl", jid)] = vq.pl_cua(j)
+    st.session_state[_k("dl", jid)] = bool(1 if j.get("sp_dung_lai") is None else j["sp_dung_lai"])
     t = _when(j) or (datetime.now() + timedelta(hours=1)).replace(second=0, microsecond=0)
     st.session_state[_k("d", jid)] = t.date()
     st.session_state[_k("t", jid)] = t.time()
@@ -312,7 +327,7 @@ def _init(j):
 
 
 def _forget(jid):
-    for p in ("ti", "ca", "ha", "pl", "d", "t", "sig", "play"):
+    for p in ("ti", "ca", "ha", "pl", "dl", "d", "t", "sig", "play"):
         st.session_state.pop(_k(p, jid), None)
 
 
@@ -539,6 +554,11 @@ def _duyet_acc(S, pf, a, jobs):
                              key=wk, on_change=_upload, args=(S, wk, nk, [], mk))
             if root:
                 st.caption(f"Dùng chung thư viện ảnh bìa với TikTok: **{cov.cover_dir(root)}**")
+        if pf == "shopee":
+            st.markdown('<div class="sx-grp" style="--c:#ee4d2d">Cho người khác dùng lại nội dung</div>', unsafe_allow_html=True)
+            rdl = st.columns(2)
+            rdl[0].button("Cho phép (video đang chọn)", key=ck + "_dl1", disabled=not sel_ids, width="stretch", on_click=_dl_nhieu, args=(sel_ids, True, mk))
+            rdl[1].button("Không cho (video đang chọn)", key=ck + "_dl0", disabled=not sel_ids, width="stretch", on_click=_dl_nhieu, args=(sel_ids, False, mk))
         m2 = st.session_state.pop(mk, None)
         if m2:
             st.info(m2)
@@ -641,6 +661,9 @@ def _card_duyet(S, pf, a, j, themes):
                           on_change=_save, args=(jid, "cart_name", "ti"))
             if pf == "youtube":
                 _o_ds_phat_video(S, a, j)
+            if pf == "shopee":
+                st.toggle("Cho phép người khác dùng lại nội dung", key=_k("dl", jid), on_change=_save_dl, args=(jid,),
+                          help="Giống nút «Cho phép dùng lại nội dung của tôi» trên Shopee. Bật: người khác được lấy video này làm lại. Tắt: không cho.")
             if j.get("result"):
                 st.caption("Lần soạn gần nhất: " + str(j["result"])[:200])
             if st.button("📝 Soạn sẵn", key=f"vqso_{jid}",

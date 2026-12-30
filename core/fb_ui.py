@@ -661,30 +661,6 @@ def _head(title, n, a, b):
     st.markdown(_FBX_CSS + f'<div class="fbx-h" style="--a:{a};--b:{b}">{title}{badge}</div>', unsafe_allow_html=True)
 
 
-def _notif_box(nm, ov):
-    """Thông báo liên quan đến bài viết của mình. Bấm vào = đánh dấu đã đọc + mở đúng chỗ trong Chrome của nick."""
-    from . import fb_nick, fb_parse
-    rel = fb_parse.lien_quan(ov.get("thongbao", []))
-    done = set(fb_nick.read_state(nm).get("tb", []))
-    unread = [n for n in rel if n.get("unread") and fb_nick.tb_key(n) not in done]
-    _head("Thông báo", len(unread), "#f97316", "#ef4444")
-    if not rel:
-        st.caption("Chưa có thông báo nào về bài viết của mình (đã lọc bỏ nhóm, kết bạn, quảng cáo).")
-        return
-    a, b = st.columns([1, 1])
-    a.caption(f"{len(rel)} thông báo liên quan · bấm vào để mở đúng bài")
-    if unread and b.button("Đánh dấu đã đọc hết", key=f"tb_all_{nm}", width="stretch"):
-        fb_nick.mark_notifs(nm, [fb_nick.tb_key(n) for n in unread])
-        st.rerun()
-    for i, n in enumerate(rel[:20]):
-        new = n.get("unread") and fb_nick.tb_key(n) not in done
-        if st.button(("🔴 " if new else "⚪ ") + n["text"][:140] + f"  ·  {n['when']}", key=f"tb_{nm}_{i}", width="stretch"):
-            fb_nick.mark_notifs(nm, [fb_nick.tb_key(n)])
-            _spawn(["--fb-open", nm, "--fb-url", n.get("url") or "https://www.facebook.com/notifications"])
-            st.toast("Đang mở trong Chrome của nick." + ("" if n.get("url") else " (chưa có đường dẫn riêng, mở trang Thông báo; bấm Đọc thử lại để lấy đường dẫn)"))
-            st.rerun()
-
-
 @st.fragment(run_every=2)
 def _progress(nm):
     from . import fb_nick
@@ -1359,13 +1335,11 @@ def _found_pages(S):
 
 def _counts(nm):
     """(thông báo liên quan chưa đọc, tin nhắn chưa đọc) của 1 nick."""
-    from . import fb_nick as _fn, fb_parse as _fp
+    from . import fb_hop_thu, fb_nick as _fn, fb_parse as _fp
     ov = _fn.overview(nm)
     if not ov:
         return 0, 0
-    done = set(_fn.read_state(nm).get("tb", []))
-    tb = len([x for x in _fp.lien_quan(ov.get("thongbao", [])) if x.get("unread") and _fn.tb_key(x) not in done])
-    return tb, max(0, ov.get("tin_nhan_chua_doc", 0) - len(_fn.chat_da_xem(nm)))
+    return len(fb_hop_thu.tb_moi(nm, _fp.lien_quan(ov.get("thongbao", [])))), _fn.dem_chat(nm, ov)[0]
 
 
 def _nhom_tong_quan(S):
@@ -1489,7 +1463,21 @@ def _frag_msg(S, nm):
     if not ov:
         st.info("Chưa có số liệu. Bấm **Đọc thử** ở trên.")
         return
-    _inbox(S, nm, ov, _counts(nm)[1])
+    from . import fb_hop_thu
+    fb_hop_thu.render_nick(S, nm, ov, _spawn, _wait_file)
+
+
+def _viec_nick(nm):
+    """Việc cần chú ý của nick trong tool: Reels lỗi, Reels sắp đăng (giống tab Thông báo của Trang)."""
+    return _viec_reels(db.list_jobs(["vq_loi", "vq_lo"], "fbnick", nm), db.list_jobs(["vq_cho", "vq_hen"], "fbnick", nm))
+
+
+def _viec_reels(loi, sap):
+    ra = [("⚠️", f"Reels lỗi: {Path(j.get('video_path') or '').name}", str(j.get("result") or "")[:160], True) for j in loi]
+    for j in sorted(sap, key=lambda j: j.get("scheduled_at") or "")[:5]:
+        t = j.get("scheduled_at") or ""
+        ra.append(("🗓", f"Reels sắp đăng {t[11:16]} {t[8:10]}/{t[5:7]}", Path(j.get("video_path") or "").name, False))
+    return ra
 
 
 @st.fragment(run_every=40)
@@ -1499,7 +1487,8 @@ def _frag_notif(S, nm):
     if not ov:
         st.info("Chưa có số liệu. Bấm **Đọc thử** ở trên.")
         return
-    _notif_box(nm, ov)
+    from . import fb_hop_thu
+    fb_hop_thu.render_tb(f"tbn_{nm}", nm, fb_hop_thu.tb_cua(S, nm), _spawn, _viec_nick(nm))
 
 
 def _tong_quan_tab(S, nm):
@@ -1666,8 +1655,10 @@ def _account(S, nm):
     _nick_head(S, n)
     _bang_khoa(nm)
     _watch(nm)
-    tb, ms = _counts(nm)
-    tabs = st.tabs(["📊 Tổng quan", "✍️ Đăng bài", "💬 Messenger" + (f" ({ms})" if ms else ""), "🎬 Reels", "🛒 Marketplace",
+    from . import fb_hop_thu
+    tb = _counts(nm)[0]
+    ms = sum(fb_hop_thu.dem_nick(nm, fb_nick.overview(nm)))
+    tabs = st.tabs(["📊 Tổng quan", "✍️ Đăng bài", "💬 Bình luận & tin nhắn" + (f" ({ms})" if ms else ""), "🎬 Reels", "🛒 Marketplace",
                     "🔔 Thông báo" + (f" ({tb})" if tb else ""), "👥 Quản lý nhóm"], key=f"tab_fb_acc_{nm}", on_change="rerun")
     with tabs[0]:
         _tong_quan_tab(S, nm)
@@ -1723,32 +1714,23 @@ def _dem_ht(S, name, pf) -> tuple:
 
 
 def _thong_bao_trang(S, name, nick, pf, tok):
-    """Tab Thông báo của Trang: bình luận/tin nhắn mới, Reels lỗi, Reels sắp đăng, mã kết nối sắp hết hạn."""
-    _head("Thông báo", 0, "#f59e0b", "#ef4444")
-    items = []
+    """Tab Thông báo của Trang: thông báo Facebook của Trang + bình luận/tin nhắn mới, Reels lỗi, Reels sắp đăng, mã kết nối sắp hết hạn."""
+    from . import fb_hop_thu
+    viec = []
     bl, tn = _dem_ht(S, name, pf)
     if bl:
-        items.append(("💬", f"{bl} bình luận chưa xem", "Xem ở tab Bình luận & tin nhắn, phần Bình luận"))
+        viec.append(("💬", f"{bl} bình luận chưa xem", "Xem ở tab Bình luận & tin nhắn, phần Bình luận", True))
     if tn:
-        items.append(("✉️", f"{tn} tin nhắn khách gửi Trang chưa xem", "Xem ở tab Bình luận & tin nhắn, phần Tin nhắn"))
-    if (bl or tn) and st.button("Đánh dấu đã xem hết bình luận, tin nhắn", icon=":material/done_all:", key=f"tbt_het_{name}"):
-        from . import fb_hop_thu
+        viec.append(("✉️", f"{tn} tin nhắn khách gửi Trang chưa xem", "Xem ở tab Bình luận & tin nhắn, phần Tin nhắn", True))
+    viec += _viec_reels(db.list_jobs(["error"], "facebook", name) + db.list_jobs(["vq_loi", "vq_lo"], "fbpage", name),
+                        db.list_jobs(["pending", "scheduled_fb"], "facebook", name) + db.list_jobs(["vq_cho", "vq_hen"], "fbpage", name))
+    if tok and tok.get("token_expiry"):
+        viec.append(("🔑", "Mã kết nối", f"Hết hạn: {tok['token_expiry']}", False))
+
+    def het():
         fb_hop_thu.xem_bl(_ma_ht(S, name), pf, pf.get("binh_luan") or [], het=True)
         fb_hop_thu.xem_tn(_ma_ht(S, name), pf)
-        st.rerun()
-    for j in db.list_jobs(["error"], "facebook", name) + db.list_jobs(["vq_loi", "vq_lo"], "fbpage", name):
-        items.append(("⚠️", f"Reels lỗi: {Path(j.get('video_path') or '').name}", str(j.get("result") or "")[:160]))
-    sap = sorted(db.list_jobs(["pending", "scheduled_fb"], "facebook", name) + db.list_jobs(["vq_cho", "vq_hen"], "fbpage", name),
-                 key=lambda j: j.get("scheduled_at") or "")[:5]
-    for j in sap:
-        items.append(("🗓", f"Reels sắp đăng {(j.get('scheduled_at') or '')[11:16]} {(j.get('scheduled_at') or '')[8:10]}/{(j.get('scheduled_at') or '')[5:7]}",
-                      Path(j.get("video_path") or "").name))
-    if tok and tok.get("token_expiry"):
-        items.append(("🔑", "Mã kết nối", f"Hết hạn: {tok['token_expiry']}"))
-    if not items:
-        st.caption("Chưa có thông báo nào." + ("" if nick else " Đăng nhập nick quản lý Trang trong app để có thêm bình luận và tin nhắn của Trang."))
-    for ic, t, d in items:
-        st.markdown(f"{ic} **{t}**  \n<span style='color:#64748b;font-size:.9em'>{d}</span>", unsafe_allow_html=True)
+    fb_hop_thu.render_tb(f"tbt_{name}", nick, fb_hop_thu.tb_cua(S, nick, name), _spawn, viec, het, bl + tn, trang=True)
 
 
 def _co_ma(S, name):
@@ -1812,7 +1794,8 @@ def _page_view(S, name):
     st.caption(("Trang này: " + " · ".join(cach) + ".") if cach else "Chưa có nick quản lý Trang và chưa có mã kết nối.")
     cho, hen, loi = _dem_trang(name)
     n_bl, n_tn = _dem_ht(S, name, pf)
-    n_tb = n_bl + n_tn + loi
+    from . import fb_hop_thu
+    n_tb = n_bl + n_tn + loi + len(fb_hop_thu.tb_moi(nick, fb_hop_thu.tb_cua(S, nick, name)))
     names = ["📊 Tổng quan", "✍️ Đăng bài", "💬 Bình luận & tin nhắn" + (f" ({n_bl + n_tn})" if n_bl + n_tn else ""),
              "🎬 Reels" + (f" ({cho})" if cho else ""), "🔔 Thông báo" + (f" ({n_tb})" if n_tb else ""), "📈 Biểu đồ"]
     tabs = st.tabs(names, key=f"tab_fb_page_{name}", on_change="rerun")
@@ -1841,7 +1824,6 @@ def _page_view(S, name):
                 st.info("Cần nick quản lý Trang (đã đăng nhập trong app) hoặc mã kết nối để đăng bài lên Trang.")
     if mo(2):
         with tabs[2]:
-            from . import fb_hop_thu
             if nick or tok:
                 fb_hop_thu.render(S, name, _ma_ht(S, name), nick, asset, pf, tok, _spawn)
             else:
@@ -1859,59 +1841,6 @@ def _page_view(S, name):
                 _chart28(ov)
             else:
                 st.caption("Biểu đồ cần nick quản lý Trang đã đăng nhập trong app (đọc qua Business Suite).")
-
-
-def _inbox(S, nm, ov, ms_n=0):
-    """Messenger của 1 nick: chỉ đoạn chat có lời nhắn thật. Đọc nội dung ngay trong app, AI gợi ý, bác sửa rồi tự gửi."""
-    from . import fb_inbox_ai, fb_nick, fb_parse, fb_post
-    import time
-    _head("Messenger", ms_n, "#1877f2", "#8b5cf6")
-    chats = fb_parse.chat_that(ov.get("doan_chat", []))
-    if not chats:
-        st.caption("Chưa có cuộc trò chuyện nào có nội dung (đã bỏ đoạn trống và tin quảng cáo của Trang).")
-        return
-    st.caption(f"{len(chats)} cuộc trò chuyện có nội dung. «Đọc nội dung» chạy ngầm, chữ hiện ngay trong app. Tool chưa tự gửi tin.")
-    model = fb_post.fb_model(S)
-    seen = set(fb_nick.chat_da_xem(nm))
-    for i, c in enumerate(chats):
-        k = f"{fb_nick.key(nm)}_{i}"
-        with st.container(border=True):
-            st.markdown(("🔵 " if c["name"] not in seen else "⚪ ") + f"**{c['name']}** · {c['when']}  \n{c['snippet']}")
-            th = {}
-            tf = fb_nick.thread_file(nm, c["url"]) if c.get("url") else None
-            if tf:
-                try:
-                    th = json.loads(tf.read_text(encoding="utf-8"))
-                except Exception:
-                    th = {}
-            r, b, d = st.columns(3)
-            if r.button("Đọc nội dung", key=f"fbi_rd_{k}", width="stretch", disabled=not c.get("url"),
-                        help="Đọc ngầm, chỉ đọc chữ, không gõ không gửi. Khoảng 20-40 giây."):
-                fb_nick.mark_chat(nm, c["name"])
-                t0 = time.time()
-                _spawn(["--fb-thread", nm, "--fb-url", c["url"]])
-                with st.spinner("Đang đọc cuộc trò chuyện (ngầm)..."):
-                    _wait_file(tf, t0)
-                st.rerun()
-            if b.button("Gợi ý trả lời", key=f"fbi_ai_{k}", width="stretch"):
-                ctxt = th.get("text") if th.get("ok") else c["snippet"]
-                txt, note = fb_inbox_ai.goi_y(S, c["name"], ctxt, model)
-                st.session_state[f"fbi_txt_{k}"] = txt
-                st.session_state[f"fbi_note_{k}"] = note
-            if d.button("Mở trò chuyện", key=f"fbi_open_{k}", width="stretch", disabled=not c.get("url"),
-                        help=None if c.get("url") else "Lần đọc trước chưa lấy được đường dẫn đoạn chat này"):
-                fb_nick.mark_chat(nm, c["name"])
-                _spawn(["--fb-open", nm, "--fb-url", c["url"]])
-                st.toast("Đã mở cuộc trò chuyện trong Chrome của nick.")
-                st.rerun()
-            if th.get("loi"):
-                st.caption("⚠ " + th["loi"])
-            elif th.get("ok"):
-                with st.expander(f"Nội dung đã đọc ({th.get('luc', '')})", expanded=True):
-                    st.text(th.get("text", "")[-2500:])
-            if f"fbi_txt_{k}" in st.session_state:
-                st.text_area("Câu trả lời (bác sửa rồi copy)", key=f"fbi_txt_{k}", height=90)
-                st.caption(st.session_state.get(f"fbi_note_{k}", ""))
 
 
 def render(S):

@@ -1,4 +1,4 @@
-"""Bình luận & tin nhắn của Fanpage: tách riêng 2 phần, thẻ dễ nhìn, đánh dấu đã xem, trả lời.
+"""Bình luận, tin nhắn, thông báo của Fanpage và Facebook cá nhân (cùng 1 giao diện): tách riêng 2 phần, thẻ dễ nhìn, đánh dấu đã xem, trả lời.
 
 «Đã xem» chỉ ghi nhớ trong app (data/fb_nick/trang_da_xem.json), không đổi trạng thái trên Facebook."""
 import html
@@ -134,13 +134,31 @@ CSS = """<style>
 MAU = ("#f97316", "#1877f2", "#10b981", "#ec4899", "#8b5cf6", "#06b6d4", "#ef4444")
 
 
+def _o_so(ds):
+    """Hàng ô số màu ở đầu tab. ds: [(biểu tượng, số, chữ, màu 1, màu 2)]"""
+    o = "".join(f'<div class="ht-t" style="--a:{a};--b:{b}"><span class="i">{i}</span><div><div class="n">{n}</div><div class="l">{l}</div></div></div>'
+                for i, n, l, a, b in ds)
+    st.markdown(f'{CSS}<div class="ht-o">{o}</div>', unsafe_allow_html=True)
+
+
+def _dau(k, bl, tn) -> tuple:
+    """Hàng chọn Bình luận / Tin nhắn + nút Đánh dấu đã xem hết. Trả về (mục đang xem, có bấm nút không)."""
+    _o_so([("💬", bl, "BÌNH LUẬN CHƯA XEM", "#f97316", "#ef4444"), ("✉️", tn, "TIN NHẮN CHƯA XEM", "#1877f2", "#8b5cf6")])
+    h = st.columns([3, 1.4], vertical_alignment="center")
+    muc = h[0].segmented_control("Xem phần nào", ["bl", "tn"], default="bl", key=k + "_muc", label_visibility="collapsed",
+                                 format_func=lambda x: f"💬 Bình luận ({bl})" if x == "bl" else f"✉️ Tin nhắn ({tn})") or "bl"
+    return muc, h[1].button("Đánh dấu đã xem hết", icon=":material/done_all:", key=k + "_het", width="stretch", type="primary",
+                            disabled=not (bl or tn),
+                            help="Xoá số đỏ của cả bình luận và tin nhắn trong app. Trên Facebook vẫn giữ nguyên trạng thái.")
+
+
 def _the(c, da) -> str:
     e = html.escape
     ten = c.get("name") or "Người xem"
     g = "" if da else '<span class="ht-g" style="background:#ef4444">MỚI</span>'
     if SDT.search(c.get("text") or ""):
         g += '<span class="ht-g" style="background:#0e7490">CÓ SĐT</span>'
-    elif HOI.search(c.get("text") or ""):
+    elif HOI.search(c.get("text") or "") and not c.get("tl"):
         g += '<span class="ht-g" style="background:#b45309">KHÁCH HỎI</span>'
     if c.get("tl"):
         g += '<span class="ht-g" style="background:#047857">ĐÃ TRẢ LỜI</span>'
@@ -170,15 +188,8 @@ def render(S, name, ma, nick, asset, pf, tok, spawn):
         xem_bl(ma, pf, roi)
         st.rerun()
     bl, tn = dem(ma, pf)
-    st.markdown(CSS + f'''<div class="ht-o">
-<div class="ht-t" style="--a:#f97316;--b:#ef4444"><span class="i">💬</span><div><div class="n">{bl}</div><div class="l">BÌNH LUẬN CHƯA XEM</div></div></div>
-<div class="ht-t" style="--a:#1877f2;--b:#8b5cf6"><span class="i">✉️</span><div><div class="n">{tn}</div><div class="l">TIN NHẮN CHƯA XEM</div></div></div></div>''',
-                unsafe_allow_html=True)
-    h = st.columns([3, 1.4], vertical_alignment="center")
-    muc = h[0].segmented_control("Xem phần nào", ["bl", "tn"], default="bl", key=k + "_muc", label_visibility="collapsed",
-                                 format_func=lambda x: f"💬 Bình luận ({bl})" if x == "bl" else f"✉️ Tin nhắn ({tn})") or "bl"
-    if h[1].button("Đánh dấu đã xem hết", icon=":material/done_all:", key=k + "_het", width="stretch", type="primary", disabled=not (bl or tn),
-                   help="Xoá số đỏ của cả bình luận và tin nhắn trong app. Trên Facebook vẫn giữ nguyên trạng thái."):
+    muc, het = _dau(k, bl, tn)
+    if het:
         xem_bl(ma, pf, ds, het=True)
         xem_tn(ma, pf)
         st.rerun()
@@ -241,3 +252,170 @@ def _tin_nhan(k, ma, nick, asset, pf, tn, spawn):
         if b.button("Đã xem hết tin nhắn", icon=":material/done_all:", key=k + "_tnx", width="stretch", disabled=not (so and tn)):
             xem_tn(ma, pf)
             st.rerun()
+
+
+# ---------------- thông báo (dùng chung cho nick và Trang) ----------------
+MAU_LOAI = {"bl": "#f97316", "tn": "#1877f2", "reels": "#ec4899", "moc": "#b45309", "tim": "#ef4444", "chiase": "#10b981", "theo": "#8b5cf6",
+            "duyet": "#0e7490", "khac": "#64748b"}
+
+
+def tb_cua(S, nick, trang=None) -> list:
+    """Thông báo liên quan của nick; trang = chỉ lấy của Trang đó."""
+    from . import fb_nick, fb_parse
+    ds = fb_parse.lien_quan(fb_nick.overview(nick).get("thongbao", [])) if nick else []
+    return ds if trang is None else [n for n in ds if n.get("trang") == trang]
+
+
+def tb_moi(nick, ds) -> list:
+    from . import fb_nick
+    da = set(fb_nick.read_state(nick).get("tb", [])) if nick else set()
+    return [n for n in ds if n.get("unread") and fb_nick.tb_key(n) not in da]
+
+
+def _the_tb(ic, mau, ten, chu, when="", tag="", da=False) -> str:
+    e = html.escape
+    g = ("" if da else '<span class="ht-g" style="background:#ef4444">MỚI</span>') + (
+        f'<span class="ht-g" style="background:#475569">{e(tag)}</span>' if tag else "")
+    return (f'<div class="ht-c{" ht-da" if da else ""}"><div class="ht-av" style="--m:{mau}">{ic}</div><div><span class="ht-n">{e(ten)}</span>'
+            f'<span class="ht-w">{e(when)}</span>{g}<br><span class="ht-x">{e(chu)}</span></div></div>')
+
+
+def _ds_tb(k, nick, ds, spawn, hien_trang=True):
+    """Danh sách thẻ thông báo: chưa xem lên trước, nút Đã xem + Mở trên Facebook."""
+    from . import fb_nick, fb_parse
+    moi = {fb_nick.tb_key(n) for n in tb_moi(nick, ds)}
+    for i, n in enumerate(sorted(ds, key=lambda n: fb_nick.tb_key(n) not in moi)[:40]):
+        kk_ = fb_nick.tb_key(n)
+        da, kk = kk_ not in moi, f"{k}_{zlib.crc32(kk_.encode())}_{i}"
+        ma, ic, ten = fb_parse.loai_tb(n)
+        with st.container(border=True):
+            a, b = st.columns([4, 1.5], vertical_alignment="center")
+            a.markdown(_the_tb(ic, MAU_LOAI[ma], ten, n["text"], n.get("when", ""), n.get("trang") if hien_trang else "", da), unsafe_allow_html=True)
+            nhan = kk_ in set(fb_nick.read_state(nick).get("tb", []))
+            if not da or nhan:
+                if b.button("Bỏ đánh dấu" if da else "Đã xem", icon=":material/undo:" if da else ":material/check:", key=kk + "_x", width="stretch"):
+                    fb_nick.bo_xem_tb(nick, kk_) if da else fb_nick.mark_notifs(nick, [kk_])
+                    st.rerun()
+            if b.button("Mở trên Facebook", icon=":material/open_in_new:", key=kk + "_m", width="stretch",
+                        help="Mở đúng bài" if n.get("url") else "Mở trang Thông báo"):
+                fb_nick.mark_notifs(nick, [kk_])
+                _mo(nick, n.get("url") or "https://www.facebook.com/notifications", spawn)
+
+
+def render_tb(k, nick, ds, spawn, viec=(), het_them=None, so_them=0, trang=False):
+    """Tab «Thông báo», giống nhau ở nick và Trang. viec: việc cần chú ý của tool [(biểu tượng, tiêu đề, chi tiết, gấp)]."""
+    from . import fb_nick, fb_parse
+    moi = tb_moi(nick, ds)
+    _o_so([("🔔", len(moi), "THÔNG BÁO CHƯA XEM", "#f97316", "#ef4444"), ("📌", len(viec), "VIỆC CẦN CHÚ Ý TRONG TOOL", "#1877f2", "#8b5cf6")])
+    h = st.columns([3, 1.4], vertical_alignment="center")
+    loc = h[0].radio("Lọc", ["Tất cả", "Chưa xem", "Bình luận", "Cảm xúc"], horizontal=True, key=k + "_loc", label_visibility="collapsed")
+    if h[1].button("Đánh dấu đã xem hết", icon=":material/done_all:", key=k + "_het", width="stretch", type="primary", disabled=not (moi or so_them),
+                   help="Xoá số đỏ trong app. Trên Facebook vẫn giữ nguyên trạng thái."):
+        if moi:
+            fb_nick.mark_notifs(nick, [fb_nick.tb_key(n) for n in moi])
+        if het_them:
+            het_them()
+        st.rerun()
+    if loc == "Tất cả":
+        for ic, t, d, gap in viec:
+            with st.container(border=True):
+                st.markdown(_the_tb(ic, "#ef4444" if gap else "#475569", t, d or "", da=True).replace(" ht-da", ""), unsafe_allow_html=True)
+    km = {fb_nick.tb_key(n) for n in moi}
+    hien = [n for n in ds if loc == "Tất cả" or (loc == "Chưa xem" and fb_nick.tb_key(n) in km)
+            or (loc == "Bình luận" and fb_parse.loai_tb(n)[0] == "bl") or (loc == "Cảm xúc" and fb_parse.loai_tb(n)[0] == "tim")]
+    if hien:
+        _ds_tb(k, nick, hien, spawn, hien_trang=not trang)
+    elif not (viec and loc == "Tất cả"):
+        st.info("Không có thông báo nào ở mục này." if ds else "Chưa có thông báo nào về bài viết" + (" của Trang." if trang else " của mình.")
+                + ("" if nick else " Đăng nhập nick quản lý Trang trong app để đọc thông báo của Trang."))
+
+
+# ---------------- bình luận & tin nhắn của nick cá nhân ----------------
+def bl_nick(ov) -> list:
+    """Bình luận / nhắc tên trên bài của chính nick (của Trang thì xem ở Trang)."""
+    from . import fb_parse
+    return [n for n in fb_parse.lien_quan((ov or {}).get("thongbao", [])) if not n.get("trang") and fb_parse.loai_tb(n)[0] == "bl"]
+
+
+def dem_nick(nick, ov) -> tuple:
+    from . import fb_nick
+    return len(tb_moi(nick, bl_nick(ov))), fb_nick.dem_chat(nick, ov)[0]
+
+
+def render_nick(S, nm, ov, spawn, wait):
+    """Tab «Bình luận & tin nhắn» của nick, cùng giao diện với Trang."""
+    from . import fb_nick, fb_parse
+    k = f"htn_{fb_nick.key(nm)}"
+    bls = bl_nick(ov)
+    bl, tn = dem_nick(nm, ov)
+    muc, het = _dau(k, bl, tn)
+    chats = fb_parse.chat_that(ov.get("doan_chat", []))
+    if het:
+        fb_nick.mark_notifs(nm, [fb_nick.tb_key(n) for n in tb_moi(nm, bls)])
+        fb_nick.mark_chat(nm, chats, ov)
+        st.rerun()
+    if muc == "tn":
+        _chat_nick(S, k, nm, ov, chats, spawn, wait)
+        return
+    loc = st.radio("Lọc", ["Tất cả", "Chưa xem"], horizontal=True, key=k + "_loc", label_visibility="collapsed")
+    hien = bls if loc == "Tất cả" else tb_moi(nm, bls)
+    if hien:
+        _ds_tb(k + "_bl", nm, hien, spawn)
+    else:
+        st.info("Không có bình luận nào ở mục này." if bls else "Chưa có ai bình luận hay nhắc tên trên bài của nick này. Bình luận của Trang xem ở từng Trang.")
+
+
+def _chat_nick(S, k, nm, ov, chats, spawn, wait):
+    import time
+    from . import fb_inbox_ai, fb_nick, fb_post
+    so, moi = fb_nick.dem_chat(nm, ov)
+    if not chats:
+        st.info("Chưa có cuộc trò chuyện nào có nội dung (đã bỏ đoạn trống và tin quảng cáo của Trang).")
+        return
+    loc = st.radio("Lọc", ["Tất cả", "Chưa xem", "Khách hỏi / có số điện thoại"], horizontal=True, key=k + "_tloc", label_visibility="collapsed")
+    hien = [c for c in chats if loc == "Tất cả" or (loc == "Chưa xem" and fb_nick.chat_key(c) in moi)
+            or (loc.startswith("Khách") and not c["snippet"].startswith("Bạn:") and (HOI.search(c["snippet"]) or SDT.search(c["snippet"])))]
+    hien.sort(key=lambda c: fb_nick.chat_key(c) not in moi)
+    if not hien:
+        st.info("Không có tin nhắn nào ở mục này.")
+    if so > len(moi):
+        st.caption(f"Facebook báo thêm {so - len(moi)} tin chưa đọc không nằm trong danh sách này (thường là tin nhắn chờ hoặc tin quảng cáo).")
+    for c in hien:
+        ck = fb_nick.chat_key(c)
+        da, kk = ck not in moi, f"{k}_{zlib.crc32((c['name'] + (c.get('url') or '')).encode())}"
+        tf = fb_nick.thread_file(nm, c["url"]) if c.get("url") else None
+        th = {}
+        try:
+            th = json.loads(tf.read_text(encoding="utf-8")) if tf else {}
+        except Exception:
+            pass
+        with st.container(border=True):
+            a, b = st.columns([4, 1.5], vertical_alignment="center")
+            a.markdown(_the({**c, "text": c["snippet"], "tl": c["snippet"].startswith("Bạn:")}, da), unsafe_allow_html=True)
+            if not da and b.button("Đã xem", icon=":material/check:", key=kk + "_x", width="stretch"):
+                fb_nick.mark_chat(nm, [c])
+                st.rerun()
+            if b.button("Mở trên Facebook", icon=":material/open_in_new:", key=kk + "_m", width="stretch", disabled=not c.get("url"),
+                        help="Mở cuộc trò chuyện trong Chrome của nick" if c.get("url") else "Lần đọc trước chưa lấy được đường dẫn đoạn chat này"):
+                fb_nick.mark_chat(nm, [c])
+                _mo(nm, c["url"], spawn)
+            r = a.columns([1, 1, 1])
+            if r[0].button("Đọc nội dung", icon=":material/visibility:", key=kk + "_rd", width="stretch", disabled=not c.get("url"),
+                           help="Đọc ngầm, chỉ đọc chữ, không gõ không gửi. Khoảng 20-40 giây."):
+                fb_nick.mark_chat(nm, [c])
+                t0 = time.time()
+                spawn(["--fb-thread", nm, "--fb-url", c["url"]])
+                with st.spinner("Đang đọc cuộc trò chuyện (ngầm)..."):
+                    wait(tf, t0)
+                st.rerun()
+            if r[1].button("Gợi ý trả lời", icon=":material/auto_awesome:", key=kk + "_ai", width="stretch"):
+                txt, note = fb_inbox_ai.goi_y(S, c["name"], th.get("text") if th.get("ok") else c["snippet"], fb_post.fb_model(S))
+                st.session_state[kk + "_txt"], st.session_state[kk + "_note"] = txt, note
+            if th.get("loi"):
+                st.caption("⚠ " + th["loi"])
+            elif th.get("ok"):
+                with st.expander(f"Nội dung đã đọc ({th.get('luc', '')})", expanded=False):
+                    st.text(th.get("text", "")[-2500:])
+            if kk + "_txt" in st.session_state:
+                st.text_area("Câu trả lời (bác sửa rồi copy)", key=kk + "_txt", height=90)
+                st.caption(st.session_state.get(kk + "_note", ""))

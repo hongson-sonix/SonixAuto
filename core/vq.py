@@ -1180,6 +1180,37 @@ def _ban_nhe(path, log=print) -> str:
         return str(p)
 
 
+SHOPEE_DUNG_LAI = "Cho phép dùng lại nội dung của tôi"
+
+
+def _dung_lai_shopee(page, bat) -> bool:
+    """Gạt nút «Cho phép dùng lại nội dung của tôi» đúng ý bác. True = nút đang đúng trạng thái."""
+    def tim():
+        return page.evaluate("""(chu) => {
+          const t = [...document.querySelectorAll('body *')].filter(e => e.offsetParent && e.children.length <= 3 && (e.innerText || '').trim().startsWith(chu)
+                                                                    && (e.innerText || '').trim().length < chu.length + 5).pop();
+          if (!t) return null;
+          t.scrollIntoView({block: 'center'});
+          const r = t.getBoundingClientRect(), y = r.top + r.height / 2;
+          const s = [...document.querySelectorAll('.eds-react-switch')].map(e => { const b = e.getBoundingClientRect(); return [Math.abs(b.top + b.height / 2 - y), e]; })
+                    .sort((a, b) => a[0] - b[0])[0];
+          if (!s || s[0] > 25) return null;
+          document.querySelectorAll('[data-sx-dl]').forEach(e => e.removeAttribute('data-sx-dl'));
+          s[1].setAttribute('data-sx-dl', '1');
+          return s[1].className.includes('switch--open');
+        }""", SHOPEE_DUNG_LAI)
+    try:
+        for _ in range(3):
+            v = tim()
+            if v is None or v == bool(bat):
+                return v is not None
+            page.locator("[data-sx-dl]").first.click(timeout=5000)
+            time.sleep(1.2)
+        return tim() == bool(bat)
+    except Exception:
+        return False
+
+
 def _dang_shopee(page, a, job, che_do, res, hen=None):
     url = a.get("url") or ""
     page.goto(url if "video-upload" in url else SHOPEE_UP, wait_until="domcontentloaded", timeout=60000)
@@ -1213,6 +1244,12 @@ def _dang_shopee(page, a, job, che_do, res, hen=None):
         page.keyboard.press("Escape")  # đóng gợi ý hashtag nếu có
     except Exception:
         res["thieu"].append("tiêu đề")
+    cho = int(job.get("sp_dung_lai") if job.get("sp_dung_lai") is not None else 1)
+    if not _dung_lai_shopee(page, cho):
+        if cho:  # Shopee mặc định đang bật: không tìm thấy nút thì vẫn đăng
+            res["ghi_chu"].append("không thấy nút «Cho phép dùng lại nội dung» trên Shopee")
+        else:
+            res["thieu"].append("tắt «Cho phép dùng lại nội dung»")
     if hen:
         res["hen_luc"] = _hen_lich_shopee(page, hen)
     _shot(page, "shopee", a["name"], "3_dien")
