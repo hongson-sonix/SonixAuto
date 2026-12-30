@@ -122,7 +122,7 @@ CSS = """<style>
 .ht-t{border-radius:18px;padding:14px 18px;color:#fff;display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,var(--a),var(--b));
   box-shadow:0 8px 20px color-mix(in srgb,var(--a) 32%,transparent)}
 .ht-t .i{font-size:30px;line-height:1}.ht-t .n{font:800 30px/1 Montserrat,sans-serif}.ht-t .l{font-weight:700;font-size:14px}
-.ht-c{display:flex;gap:12px;align-items:flex-start}
+.ht-c{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}
 .ht-av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 17px Montserrat,sans-serif;background:var(--m)}
 .ht-n{font-weight:700;font-size:15px}.ht-w{opacity:.65;font-size:12.5px;margin-left:6px}
 .ht-x{display:inline-block;margin-top:5px;padding:8px 13px;border-radius:4px 16px 16px 16px;background:rgba(127,140,170,.17);font-size:15px;overflow-wrap:anywhere}
@@ -300,6 +300,7 @@ def _ds_tb(k, nick, ds, spawn, hien_trang=True):
                         help="Mở đúng bài" if n.get("url") else "Mở trang Thông báo"):
                 fb_nick.mark_notifs(nick, [kk_])
                 _mo(nick, n.get("url") or "https://www.facebook.com/notifications", spawn)
+                st.rerun()
 
 
 def render_tb(k, nick, ds, spawn, viec=(), het_them=None, so_them=0, trang=False):
@@ -399,6 +400,7 @@ def _chat_nick(S, k, nm, ov, chats, spawn, wait):
                         help="Mở cuộc trò chuyện trong Chrome của nick" if c.get("url") else "Lần đọc trước chưa lấy được đường dẫn đoạn chat này"):
                 fb_nick.mark_chat(nm, [c])
                 _mo(nm, c["url"], spawn)
+                st.rerun()
             r = a.columns([1, 1, 1])
             if r[0].button("Đọc nội dung", icon=":material/visibility:", key=kk + "_rd", width="stretch", disabled=not c.get("url"),
                            help="Đọc ngầm, chỉ đọc chữ, không gõ không gửi. Khoảng 20-40 giây."):
