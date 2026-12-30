@@ -136,9 +136,10 @@ def remove_acc(S, pf, name, delete_profile=False):
 
 
 def goc(S, a) -> Path:
-    """Thư mục mặc định của tài khoản, giống TikTok: <thư mục gốc>/SHOPEE|YOUTUBE/<tên tài khoản>."""
+    """Thư mục mặc định của tài khoản, giống TikTok: <thư mục gốc>/SHOPEE|YOUTUBE/<TÊN TÀI KHOẢN> (in hoa)."""
     nhom = "FACEBOOK" if a["pf"] in ("fbpage", "fbnick") else PF[a["pf"]]["ten"].upper()
-    return Path(S.get("root_folder") or DATA_DIR) / nhom / a["name"]
+    from .channels import ten_thu_muc
+    return Path(S.get("root_folder") or DATA_DIR) / nhom / ten_thu_muc(a["name"])
 
 
 def la_ngoai(a) -> bool:
@@ -223,7 +224,7 @@ def folder(S, a, sub=FOLDER_TODO) -> Path:
         if base.name.upper() in ("CHƯA UP", "ĐÃ UP", "VIDEO LỖI"):  # bác trỏ thẳng vào thư mục CHƯA UP -> dùng thư mục cha
             base = base.parent
         elif base.name.upper() in (PF[a["pf"]]["ten"].upper(), "FACEBOOK"):  # trỏ vào thư mục SHOPEE/YOUTUBE/FACEBOOK -> thêm tên tài khoản
-            base = base / a["name"]
+            base = goc(S, a)
     else:
         base = goc(S, a)
     return base / sub
@@ -350,7 +351,7 @@ def them_vao(S, a, paths, model="") -> int:
 
 
 # ---------------- danh sách phát (YouTube) ----------------
-_NHOM_CHUA = ("YOUTUBE", "SHOPEE", "FACEBOOK", "KHO VIDEO")  # thư mục chứa thư mục con (chọn tới cấp 2)
+_NHOM_CHUA = ("TIKTOK", "YOUTUBE", "SHOPEE", "FACEBOOK", "KHO VIDEO")  # thư mục chứa thư mục con (chọn tới cấp 2)
 
 
 def ds_phat(a) -> list:

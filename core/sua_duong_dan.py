@@ -51,7 +51,7 @@ def thay(old: str, new: str, log=None) -> int:
         finally:
             con.close()
     files = list(DATA_DIR.glob("*.json"))
-    for sub in ("sounds", "showcase", "edit", "ref"):
+    for sub in ("sounds", "showcase", "edit", "ref", "reup"):
         files += list((DATA_DIR / sub).rglob("*.json"))
     for f in files:
         try:

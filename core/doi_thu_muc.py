@@ -139,4 +139,9 @@ def chay():
         sua_duong_dan.sua_thu_muc_video(S, _log)
     except Exception as e:
         _log(f"Sửa đường dẫn hàng chờ lỗi: {e}")
+    try:  # gom thư mục kênh TikTok vào TIKTOK/
+        from . import gom_kenh
+        gom_kenh.chay(_log)
+    except Exception as e:
+        _log(f"Gom thư mục kênh TikTok lỗi: {e}")
     return doi

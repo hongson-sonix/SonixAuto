@@ -1,4 +1,4 @@
-"""Thư mục theo kênh:  <gốc>\\<Kênh>\\CHƯA UP | ĐÃ UP | VIDEO LỖI   và   <gốc>\\NHẠC NỀN"""
+"""Thư mục theo kênh:  <gốc>\\TIKTOK\\<Kênh>\\CHƯA UP | ĐÃ UP | VIDEO LỖI   và   <gốc>\\NHẠC NỀN"""
 import shutil
 import time
 from datetime import datetime
@@ -16,8 +16,23 @@ def _vu():
     return vu
 
 
+TIKTOK = "TIKTOK"
+
+
+def ten_thu_muc(name) -> str:
+    """Tên thư mục của kênh / nick / Trang: in hoa hết. Tên hiện trong app giữ nguyên."""
+    return str(name).strip().upper()
+
+
+def ten_dung_rieng(name) -> bool:
+    """Tên trùng thư mục lớn của app: không coi <gốc>/<tên> là thư mục kênh cũ."""
+    return str(name).strip().upper() in (TIKTOK, "FACEBOOK", "SHOPEE", "YOUTUBE", "KHO VIDEO", "REUP DOUYIN", FOLDER_MUSIC.upper(), FOLDER_COVER.upper())
+
+
 def channel_dir(root, name) -> Path:
-    return Path(root) / name
+    """<gốc>/TIKTOK/<TÊN KÊNH>. Kênh chưa gom được (thư mục cũ <gốc>/<kênh> đang bận) thì vẫn dùng chỗ cũ, lần mở app sau gom (core/gom_kenh.py)."""
+    moi, cu = Path(root) / TIKTOK / ten_thu_muc(name), Path(root) / name
+    return cu if not ten_dung_rieng(name) and not moi.is_dir() and cu.is_dir() else moi
 
 
 def ensure_structure(root, channels) -> list:

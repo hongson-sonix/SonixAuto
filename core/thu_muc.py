@@ -1,7 +1,7 @@
 """Tự tạo thư mục video cho mọi nền tảng khi mở app (máy mới cập nhật lên cũng có đủ).
 
 <thư mục gốc>/
-  <kênh TikTok>/            CHƯA UP · ĐÃ UP · VIDEO LỖI · ...
+  TIKTOK/<kênh>/            CHƯA UP · ĐÃ UP · VIDEO LỖI
   SHOPEE/<tài khoản>/       CHƯA UP · ĐÃ UP · VIDEO LỖI
   YOUTUBE/<tài khoản>/      CHƯA UP · ĐÃ UP · VIDEO LỖI
   FACEBOOK/<nick hoặc Trang>/ CHƯA UP · ĐÃ UP · VIDEO LỖI · ẢNH BÀI ĐĂNG
@@ -64,6 +64,12 @@ def tao_tat_ca(S) -> list:
     made = []
     if not root:
         return made
+    try:  # thư mục gốc của mọi kênh cố định theo tên (thư mục riêng cũ thành «Nguồn khác»)
+        from . import fbq, vq
+        vq.ghim_goc(S)
+        fbq.ghim_goc(S)
+    except Exception:
+        pass
     try:
         from . import channels as chs
         made += chs.ensure_structure(root, S.get("channels") or []) or []

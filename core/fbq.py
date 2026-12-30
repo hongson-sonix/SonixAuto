@@ -64,13 +64,14 @@ SUBS = ("CHƯA UP", "ĐÃ UP", "VIDEO LỖI")
 
 
 def goc_mac_dinh(name, root=None):
-    """Thư mục mặc định của 1 nick/Trang Facebook: <thư mục gốc>/FACEBOOK/<tên>. None nếu chưa có thư mục gốc."""
+    """Thư mục mặc định của 1 nick/Trang Facebook: <thư mục gốc>/FACEBOOK/<TÊN> (in hoa). None nếu chưa có thư mục gốc."""
     if root is None:
         from .config import load_settings
         root = load_settings().get("root_folder") or ""
     if not str(root).strip() or not (name or "").strip():
         return None
-    return Path(str(root).strip()) / "FACEBOOK" / name.strip()
+    from .channels import ten_thu_muc
+    return Path(str(root).strip()) / "FACEBOOK" / ten_thu_muc(name)
 
 
 def base(pg):

@@ -994,9 +994,10 @@ for _ in _show(tabs[0]):
 ```
 D:\\SONIX_UP_VIDEO\\
  ├─ NHẠC NỀN\\
- └─ Tên kênh\\  ├─ CHƯA UP\\   ← bỏ video chờ đăng vào đây
-               ├─ ĐÃ UP\\     ← đăng xong tool tự chuyển vào
-               └─ VIDEO LỖI\\ ← đăng lỗi tool chuyển vào (kèm file .LOI.txt ghi lý do)
+ └─ TIKTOK\\
+     └─ Tên kênh\\  ├─ CHƯA UP\\   ← bỏ video chờ đăng vào đây
+                   ├─ ĐÃ UP\\     ← đăng xong tool tự chuyển vào
+                   └─ VIDEO LỖI\\ ← đăng lỗi tool chuyển vào (kèm file .LOI.txt ghi lý do)
 ```
 3. Qua tab **Kênh & sản phẩm**: đăng nhập TikTok cho từng kênh, đồng bộ Trưng bày sản phẩm.
 4. (Nên có) Dán **Gemini API key** (miễn phí) ở tab Cài đặt để AI viết caption hay, mỗi video một kiểu.""", "Hướng dẫn cài đặt ban đầu")
