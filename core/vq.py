@@ -878,8 +878,8 @@ def _yt_ds_phat(page, a, muon, res, doc_het=True):
             lab = labs.nth(ten_lab.index(chuan(ten)))
             cb = lab.locator("[role=checkbox]").first  # trạng thái nằm ở ô #checkbox bên trong (ytcp-checkbox-lit không có aria-checked)
             if (cb.get_attribute("aria-checked") or "") != "true":
-                cb.click(timeout=5000)
-                _pause(0.6, 1.2)
+                lab.locator("ytcp-checkbox-lit").first.click(timeout=5000)  # bấm ô bên trong bị lớp ngoài chặn
+                _pause(0.8, 1.5)
             if (cb.get_attribute("aria-checked") or "") == "true":
                 da.append(ten)
             else:
