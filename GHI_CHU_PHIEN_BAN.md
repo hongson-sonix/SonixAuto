@@ -1,5 +1,18 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.17.0
+- **Sửa hẹn giờ TikTok sang tháng 1 đến tháng 9** (xem 2.16.5). Video đã vào VIDEO LỖI vì lỗi này: cập nhật xong đăng lại.
+- **Thư mục video được sắp xếp lại**: lúc mở app, thư mục kênh TikTok tự chuyển từ `<thư mục gốc>/<Tên kênh>` vào `<thư mục gốc>/TIKTOK/<TÊN KÊNH>`; `REUP DOUYIN` vào `KHO VIDEO/REUP DOUYIN`. Không xoá, không chép đè, hàng chờ tự sửa đường dẫn. Máy nào có phần mềm khác lưu video thẳng vào thư mục cũ thì trỏ lại sang thư mục mới.
+- **Shopee, YouTube, Facebook**: gom video của nhiều kênh TikTok vào 1 tài khoản, chọn số lượng riêng từng kênh; thêm «Nguồn khác» (trỏ thư mục bất kỳ, không chuyển file, nhớ đã đăng tới đâu); chọn thư mục bằng cửa sổ Windows.
+- **TikTok**: thêm «Nguồn khác»; nhớ số video cần phân tích riêng từng kênh.
+- **YouTube**: danh sách phát, đăng video ngang / dài kèm ảnh thu nhỏ.
+- **Shopee**: chọn cho phép người khác dùng lại nội dung video.
+- **Facebook**: tab Thông báo gộp bình luận, tin nhắn, việc cần chú ý; trả lời bình luận tại chỗ; Trang đổi tên thì app tự nhận theo mã Trang; ảnh đại diện thật của nick, Trang và kênh.
+- **Xưởng Reup**: đổi thư mục xuất ngay ở mục Video xong, video đã xuất tự ẩn.
+
+## 2.16.5
+- **Sửa lỗi hẹn giờ TikTok sang tháng 1 đến tháng 9** («đặt giờ chưa khớp: đang là 30 tháng 12, 2026, cần 1 tháng 1, 2027»): lịch TikTok ghi "tháng 01", app tìm "tháng 1" nên không chọn được ngày. Video đã vào VIDEO LỖI vì lỗi này thì cập nhật xong đăng lại là được.
+
 ## 2.16.4
 - **Dựng tự động không còn ra 0 video vì ElevenLabs**: chọn ElevenLabs mà chưa chọn giọng (hoặc ElevenLabs lỗi, hết lượt) thì app tự đọc bằng Vbee, video vẫn ra đủ.
 - 2 video liền lỗi y hệt nhau thì bộ dựng dừng cả lượt, không dựng bù vô ích và không tốn thêm tiền AI viết lời.

@@ -1411,14 +1411,17 @@ def _schedule_combo(page, dt, tcb, dcb):
     """Giao diện kiểu combobox (Select date / Select time) — kênh Kỹ Thuật Nông Nghiệp."""
     want_d = f"{dt.day} tháng {dt.month}, {dt.year}"
     want_t = f"{dt.hour:02d}:{dt.minute:02d}"
-    # Ngày
-    if want_d not in dcb.inner_text():
+    # Ngày. TikTok ghi tháng 1-9 trên lịch có số 0 ("ngày 1 tháng 01 năm 2027") -> nhận cả 2 kiểu
+    ngay_rx = re.compile(rf"ngày 0?{dt.day} tháng 0?{dt.month} năm {dt.year}$")
+    if not _date_ok(dcb.inner_text(), dt):
         dcb.click()
         _sleep()
+        thay = False
         for _ in range(3):
-            day = page.locator(f'button.DatePicker__day[data-outside="false"]'
-                               f'[aria-label$="ngày {dt.day} tháng {dt.month} năm {dt.year}"]')
+            day = page.locator('button.DatePicker__day[data-outside="false"]').and_(
+                page.get_by_role("button", name=ngay_rx, include_hidden=True))
             if day.count():
+                thay = True
                 if day.first.get_attribute("data-disabled") == "true":
                     raise TikTokError(f"TikTok không cho chọn ngày {dt:%d/%m/%Y} (đã qua hoặc quá xa)")
                 day.first.click()
@@ -1428,6 +1431,8 @@ def _schedule_combo(page, dt, tcb, dcb):
                 break
             nxt.click()
             _sleep(0.5, 0.9)
+        if not thay:
+            raise TikTokError(f"không thấy ngày {dt:%d/%m/%Y} trên lịch TikTok")
         _sleep()
         if page.locator(".DatePicker__panel").first.is_visible():
             page.keyboard.press("Escape")
@@ -1445,7 +1450,7 @@ def _schedule_combo(page, dt, tcb, dcb):
             page.keyboard.press("Escape")
     _sleep()
     got_d, got_t = dcb.inner_text().strip(), tcb.inner_text().strip()
-    if want_d not in got_d or got_t != want_t:
+    if not _date_ok(got_d, dt) or got_t != want_t:
         raise TikTokError(f"đặt giờ chưa khớp: đang là «{got_d} {got_t}», cần «{want_d} {want_t}»")
     return True
 

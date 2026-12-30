@@ -1,7 +1,7 @@
 {
- "version": "2.16.4",
- "built_at": "2026-12-29T06:55:19Z",
- "notes": "- **Dựng tự động không còn ra 0 video vì ElevenLabs**: chọn ElevenLabs mà chưa chọn giọng (hoặc ElevenLabs lỗi, hết lượt) thì app tự đọc bằng Vbee, video vẫn ra đủ.\n- 2 video liền lỗi y hệt nhau thì bộ dựng dừng cả lượt, không dựng bù vô ích và không tốn thêm tiền AI viết lời.",
+ "version": "2.17.0",
+ "built_at": "2026-12-30T09:01:26Z",
+ "notes": "- **Sửa hẹn giờ TikTok sang tháng 1 đến tháng 9** (xem 2.16.5). Video đã vào VIDEO LỖI vì lỗi này: cập nhật xong đăng lại.\n- **Thư mục video được sắp xếp lại**: lúc mở app, thư mục kênh TikTok tự chuyển từ `<thư mục gốc>/<Tên kênh>` vào `<thư mục gốc>/TIKTOK/<TÊN KÊNH>`; `REUP DOUYIN` vào `KHO VIDEO/REUP DOUYIN`. Không xoá, không chép đè, hàng chờ tự sửa đường dẫn. Máy nào có phần mềm khác lưu video thẳng vào thư mục cũ thì trỏ lại sang thư mục mới.\n- **Shopee, YouTube, Facebook**: gom video của nhiều kênh TikTok vào 1 tài khoản, chọn số lượng riêng từng kênh; thêm «Nguồn khác» (trỏ thư mục bất kỳ, không chuyển file, nhớ đã đăng tới đâu); chọn thư mục bằng cửa sổ Windows.\n- **TikTok**: thêm «Nguồn khác»; nhớ số video cần phân tích riêng từng kênh.\n- **YouTube**: danh sách phát, đăng video ngang / dài kèm ảnh thu nhỏ.\n- **Shopee**: chọn cho phép người khác dùng lại nội dung video.\n- **Facebook**: tab Thông báo gộp bình luận, tin nhắn, việc cần chú ý; trả lời bình luận tại chỗ; Trang đổi tên thì app tự nhận theo mã Trang; ảnh đại diện thật của nick, Trang và kênh.\n- **Xưởng Reup**: đổi thư mục xuất ngay ở mục Video xong, video đã xuất tự ẩn.",
  "files": [
   {
    "path": ".gitattributes",
@@ -40,13 +40,13 @@
   },
   {
    "path": "CLAUDE.md",
-   "sha256": "e02f3652a8dfb1c4d9f0ec23a53c76eaca4225de69a8e34f9ceedbed3723dc4c",
-   "size": 1305
+   "sha256": "dcb8f4f8db16b85e5ad118da21a0bdd11aee7d5bbdc85c34a0d9a65835a33965",
+   "size": 3140
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "b600fd6bf473a1c0fb38e9f0696d1449045a6dd7c5ac40dc305d9a55da9ac3ef",
-   "size": 77808
+   "sha256": "e64942e39ea62b06b4848fbf58e8822c933bccd4ff2118331e233f701ac063f6",
+   "size": 79607
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,18 +75,18 @@
   },
   {
    "path": "VERSION",
-   "sha256": "85f500e9baf6a34ad4de3d94806374e61d27c76e285829236fbdde1948442d52",
+   "sha256": "b7c9900f90f674500897abbc5467c0478cd7a7a7dc2e4e7797a85ae1cebe4ae6",
    "size": 7
   },
   {
    "path": "XUONG_REUP.md",
-   "sha256": "0e86a5bc9e540f57edc4304a2c3d42c0a2a4b5b57915890cb49c0cc2dadb44de",
-   "size": 15421
+   "sha256": "46bb0b57485c09c0db5615f4c767d000674743464eda33dd12d6fbf7aca73a31",
+   "size": 15451
   },
   {
    "path": "app.py",
-   "sha256": "dba9b5aa15b59d66eb353c6c8a6374aae878625d413d4f8418ec2e2725ea99af",
-   "size": 156074
+   "sha256": "8773cd81a24cc26055c686add9d6679eb003cfe9c173d8b622492e0d510dbf1a",
+   "size": 158160
   },
   {
    "path": "assets/icons/capcut.png",
@@ -144,6 +144,11 @@
    "size": 33891
   },
   {
+   "path": "core/anh_dai_dien.py",
+   "sha256": "f27564de09b4d82ffdceca7111a9601d949f48c6012b776c769aa471f4f5df9d",
+   "size": 9423
+  },
+  {
    "path": "core/canh.py",
    "sha256": "e5264f74015c5736f90e5634f45700f013b463c517394841f155354ed284a994",
    "size": 37342
@@ -165,8 +170,8 @@
   },
   {
    "path": "core/channels.py",
-   "sha256": "314f8aaadc5926443a216ecdd134de8574c585a3b895d39f803074edddc0b59f",
-   "size": 5929
+   "sha256": "22b5eee3aca4e08277544eaaf985dd3f564bbfa0abb054cb0f18d88854089c3e",
+   "size": 7998
   },
   {
    "path": "core/chon_kenh.py",
@@ -175,8 +180,8 @@
   },
   {
    "path": "core/chrome_kenh.py",
-   "sha256": "1a92b50f9751d7d32183463756dd3e41bdbeef0e30a80155bd756f62838703e9",
-   "size": 6708
+   "sha256": "641343d412fd5c195423a84da245146bde7d16147823a9f272333924a2b16160",
+   "size": 8382
   },
   {
    "path": "core/config.py",
@@ -195,8 +200,8 @@
   },
   {
    "path": "core/db.py",
-   "sha256": "93feec051fc6a8ac974ce6b31de5445fe6d5b293a6f42f52e8adeb0f434091a3",
-   "size": 7734
+   "sha256": "1c2aa62c9065ab66efb006acf11fca71bd9578dc4a933dfb3b054c02e99d50f3",
+   "size": 8332
   },
   {
    "path": "core/desktop.py",
@@ -205,8 +210,8 @@
   },
   {
    "path": "core/doi_thu_muc.py",
-   "sha256": "8e74adb80995785e2f61d43db458631b1cf42d0ea5d8d44377bd82342686800d",
-   "size": 6314
+   "sha256": "fc5632cbf094ec3d4d6ac10dd32cada7073e6b9431ab2d70218f764a862fd5be",
+   "size": 6509
   },
   {
    "path": "core/dong_bo.py",
@@ -244,6 +249,16 @@
    "size": 12690
   },
   {
+   "path": "core/fb_doi_ten.py",
+   "sha256": "d950739caed0fd2cb9efe71e97d9e720ccfc6cb25a709e3869949e5ee92dca74",
+   "size": 4659
+  },
+  {
+   "path": "core/fb_hop_thu.py",
+   "sha256": "fad9ecbce6abe9324940102e57116b23083dfc8a2568f4fb6d7d9f56a2543a7f",
+   "size": 24596
+  },
+  {
    "path": "core/fb_inbox_ai.py",
    "sha256": "d6972fddd84b1f1f9efb7f7b5e5edbf4d59fa024bf69627673549e1fe3433834",
    "size": 2318
@@ -260,13 +275,13 @@
   },
   {
    "path": "core/fb_nick.py",
-   "sha256": "244b3fafa3e6c5961e177f4190b7493692ddc6f6f57563e9574a35cd7021480a",
-   "size": 30159
+   "sha256": "d86c6130f43ad4a4bfeb261951538902c1a71bb753ba72e45a07106a8b7d728a",
+   "size": 33912
   },
   {
    "path": "core/fb_parse.py",
-   "sha256": "bc2287ba341a0efb6f5a200bca921a617e48bbc88032d6c970b7f0323428fb91",
-   "size": 9672
+   "sha256": "f288b1b203db984ee6322d043146b23abaa921dfa5692fa3bb8445d3a0ab1afc",
+   "size": 12214
   },
   {
    "path": "core/fb_post.py",
@@ -280,13 +295,13 @@
   },
   {
    "path": "core/fb_ui.py",
-   "sha256": "fbd2fbd9706d972db2d8eb361d725cd7b688615fc26c138f8b092f4ceb59490c",
-   "size": 116105
+   "sha256": "21df50df871147ba6f3f27d4c243eaa42ca6d5455dd1be7d8b83e92328094a50",
+   "size": 111344
   },
   {
    "path": "core/fbq.py",
-   "sha256": "69439e647ca9043f42435f4e72e18280d3c0c3472dfc41a8e22d8ebbff8b7e20",
-   "size": 10169
+   "sha256": "e85c773a3bfc35f18dae92acda3ada1464e72b254751f23190c08a33385d1e6c",
+   "size": 11786
   },
   {
    "path": "core/giong.py",
@@ -304,24 +319,29 @@
    "size": 9884
   },
   {
+   "path": "core/gom_kenh.py",
+   "sha256": "0806024677033b1e0bbdfe3781eadb84249f1831eea54800ca1ee4dc9593ba44",
+   "size": 6101
+  },
+  {
    "path": "core/home_ui.py",
    "sha256": "6278c478df9d4c6df7adad8fe0a473e9464d8c20c6a3eadf89b0b0e91174680e",
    "size": 29725
   },
   {
    "path": "core/huong_dan.py",
-   "sha256": "804fa56a1ef77dfd3fd05f56b5437f02fe2441decf4ca6c05187400eaf61c0bc",
-   "size": 15789
+   "sha256": "110e2f676558c301c22431fc14b12edbdc76b86523acb4a74dfa7b6a1e1934df",
+   "size": 15874
   },
   {
    "path": "core/kho.py",
-   "sha256": "af1acf4124709847ec8672150fc0092ad2cba004b9ad8f7b91390c553f1c1aef",
-   "size": 10346
+   "sha256": "953fb8d72e986c44ec9cb4afae03614100ef6530ceb5e5550e47662cd028064c",
+   "size": 11280
   },
   {
    "path": "core/kho_ui.py",
-   "sha256": "62dd5d5360ffeea120721bb0ac3b662588f2fe22d0149b5d0d9d46465ac18afa",
-   "size": 9326
+   "sha256": "b6e8217193e363b067071b74d36f5108fa918a8ba6ae2133da1c5b9222c481ef",
+   "size": 9317
   },
   {
    "path": "core/khuon.py",
@@ -352,6 +372,16 @@
    "path": "core/mau.py",
    "sha256": "20730f016725e8b2defcd0ebc77ac69534dd08c6599061041022fca7bf5ebbf8",
    "size": 6732
+  },
+  {
+   "path": "core/nguon_khac.py",
+   "sha256": "1818bd99ec12200e4b73d5a338138e607748ab0c14dc9a1686255349ddf7cbe4",
+   "size": 5187
+  },
+  {
+   "path": "core/nguon_khac_ui.py",
+   "sha256": "1c955fba93dd769befb2bbeef19f3f5c3b0fe96f3b023b7f834c4b4b7cd3ab69",
+   "size": 5798
   },
   {
    "path": "core/nhan_dien.py",
@@ -395,13 +425,13 @@
   },
   {
    "path": "core/queue_ui.py",
-   "sha256": "290d322be40b12e0ca1379801799605a325d9aa102d2bb0b5ff3dae74c690ad5",
-   "size": 16086
+   "sha256": "b853715f42538c34e7cd429a26f5d21e5dfb11efc66654d57d67efeea59ae96a",
+   "size": 16309
   },
   {
    "path": "core/reup.py",
-   "sha256": "f19a72e1c729a6d19c556c7d3b2c6ba25c97ca09adec8dd0352c23a3db053458",
-   "size": 43591
+   "sha256": "136a05eb25850377cae7c4747119453a4d74ecbd234138df078188d89b08235b",
+   "size": 43892
   },
   {
    "path": "core/reup_edit.py",
@@ -410,8 +440,8 @@
   },
   {
    "path": "core/reup_edit_ui.py",
-   "sha256": "61235161efbff3328a1072c01ef69ce42c4dc68a2d9e646555e36ebdc1c9d2a0",
-   "size": 10233
+   "sha256": "34aa834373257e127fe715eab789f94dbf1460abcaf6836dc31ce4cbdc461735",
+   "size": 10180
   },
   {
    "path": "core/reup_edit_web/edit.css",
@@ -490,8 +520,8 @@
   },
   {
    "path": "core/reup_ui.py",
-   "sha256": "66237c2b913b9b3695d556bc8da1fb56fbbcef687605131c4b4267b73e08faed",
-   "size": 39299
+   "sha256": "9c6d5622d583e023949ecfbf8a4e2dfdb8728e265faad2a6ab7025d4fe81deaa",
+   "size": 40085
   },
   {
    "path": "core/reup_viec.py",
@@ -520,8 +550,8 @@
   },
   {
    "path": "core/sua_duong_dan.py",
-   "sha256": "87ab03393404e6a29ebeb6cd6f23995aed0e7c9620f674e0ff362554238c737c",
-   "size": 3292
+   "sha256": "2de3cca72da61703696d8e19808107c842fd05aa199b010f73a053938b37f9d4",
+   "size": 3300
   },
   {
    "path": "core/tach_nguoi.py",
@@ -550,13 +580,13 @@
   },
   {
    "path": "core/thu_muc.py",
-   "sha256": "f4474490e86ecd5cfbe86cc760caca7fdb5916576ce678f0be17823c8e0caf44",
-   "size": 3065
+   "sha256": "0459b835b9e33232b7b6649af02aef80a8e088d5d0b61cf044b0e79f2c7bbd81",
+   "size": 3230
   },
   {
    "path": "core/tiktok.py",
-   "sha256": "d73415f0c7f624e8e89e7ef81bf811fe0cd0c11479e80de2e459825763431973",
-   "size": 91175
+   "sha256": "f263d933652ff2f40a0e2fbb057a7cf7125f05b71b89ef458957ed286d1effad",
+   "size": 92191
   },
   {
    "path": "core/tong_quan.py",
@@ -570,8 +600,8 @@
   },
   {
    "path": "core/tu_dong_ui.py",
-   "sha256": "30017fad3712bc791195f859f3f7b0f27cdbe2821bfcae0cad581ec96ba91d28",
-   "size": 47727
+   "sha256": "ce7d94a8633b5d5808fbaa5270599613f4302e8751e5093b7bbe675b9982f252",
+   "size": 47740
   },
   {
    "path": "core/ui.py",
@@ -595,18 +625,18 @@
   },
   {
    "path": "core/video_utils.py",
-   "sha256": "6a5b02da9ce6248a9d7f3c734a4b97b87b63d382d5d7a3609cd7799576bf5d44",
-   "size": 8032
+   "sha256": "d1f597f8f1bbeb7cf927d396c9f74428db413d8dc2021b17c373d65e331a9f0f",
+   "size": 10496
   },
   {
    "path": "core/vq.py",
-   "sha256": "54d1775a14bb1a7746c398994bcb67665bbe860e3f8cb45c03f52e06c8636fb3",
-   "size": 68667
+   "sha256": "2a9e79812811bd8bf1c60ef431ebcde6c96e7d171098f5afac75859253d4db20",
+   "size": 88812
   },
   {
    "path": "core/vq_ui.py",
-   "sha256": "9242de81f4d4a71983de80958683addc34a6858b047159400186fd176a6f9fca",
-   "size": 43643
+   "sha256": "b34220310e99b0332670161e6b6623dd63989dd354cfd50d07790dc0c20f1a14",
+   "size": 67817
   },
   {
    "path": "core/worker.py",
@@ -640,8 +670,8 @@
   },
   {
    "path": "runner.py",
-   "sha256": "901b71a50d606b0a5ff259e4201d6b6d83f5413f0f16d227bba84fa35c729ada",
-   "size": 47259
+   "sha256": "8838091077952948040d54c44d658e2fd96c57f83cd0fe0db769e1e5046bcf9b",
+   "size": 47278
   },
   {
    "path": "tao_manifest.py",
