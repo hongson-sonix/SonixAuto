@@ -965,6 +965,9 @@ def _settings(S, pf, a):
     name, k = a["name"], _ak(pf, a["name"])
     _NG = {"rieng": "Thư mục mặc định của app (CHƯA UP → ĐÃ UP)", "ngoai": "Thư mục tự chọn (không chuyển file, tool tự nhớ đã đăng tới đâu)",
            "chung": "Dùng chung video với 1 kênh TikTok (tool chép sang, không đụng file gốc)"}
+    if k + "_ng_moi" in st.session_state:  # vừa dán đường dẫn CHƯA UP của chính kênh này: về kiểu mặc định
+        st.session_state[k + "_ng"] = st.session_state.pop(k + "_ng_moi")
+        st.session_state.pop(k + "_tn", None)
     if k + "_ng" not in st.session_state:
         st.session_state[k + "_ng"] = a.get("nguon") if a.get("nguon") in _NG else "rieng"
     c0 = st.columns([4, 1.3], vertical_alignment="center")
@@ -1012,7 +1015,14 @@ def _settings(S, pf, a):
     # đổi nơi lấy video thì lưu luôn, khỏi quên bấm Lưu
     if (nguon == "rieng" and a.get("nguon") != "rieng") or (nguon == "ngoai" and tn and Path(tn).is_dir() and (
             a.get("nguon") != "ngoai" or tn != a.get("thu_muc_ngoai", "") or (tu and tu != a.get("tu_video", "")))):
-        vq.set_acc(S, pf, name, nguon=nguon, **({"thu_muc_ngoai": tn, "tu_video": tu} if nguon == "ngoai" else {}))
+        if nguon == "rieng":
+            vq.tro_thu_muc(S, a, vq.goc(S, a))
+        else:
+            vq.tro_thu_muc(S, a, tn)
+            if a.get("nguon") == "rieng":
+                st.session_state[k + "_ng_moi"] = "rieng"
+            elif tu:
+                vq.set_acc(S, pf, name, tu_video=tu)
         st.rerun()
     chung = vq._chung_thu_muc(S, a)
     if chung:

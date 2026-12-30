@@ -545,11 +545,23 @@ def _chung_thu_muc(S, a) -> list:
             and folder(S, o).resolve() == mine]
 
 
+def _duoc_chuyen(S, a, src) -> bool:
+    """Chỉ chuyển file nằm trong thư mục app tạo cho tài khoản (CHƯA UP, VIDEO LỖI). File ở nơi khác trên máy là video gốc của bác: không đụng.
+    Xét theo chỗ file đang nằm, không theo cài đặt hiện tại (bác có thể đổi thư mục sau khi đã duyệt)."""
+    try:
+        cha = Path(src).resolve().parent
+        return any(cha == (b / s).resolve() for b in (goc(S, a), folder(S, a, FOLDER_DONE).parent) for s in (FOLDER_TODO, FOLDER_ERR, FOLDER_DONE))
+    except OSError:
+        return False
+
+
 def move(S, a, video_path, sub) -> str:
+    """Đăng xong / lỗi / bỏ: video trong CHƯA UP của tài khoản thì chuyển thư mục; video ở nơi khác thì để nguyên và nhớ là đã đăng."""
     src = Path(video_path)
     if not src.exists():
         return video_path
-    if la_ngoai(a) and src.parent == thu_muc_ngoai(a):  # thư mục ngoài: không chuyển file, chỉ nhớ đã đăng / đã bỏ
+    ngoai_da_up = la_ngoai(a) and src.parent == thu_muc_ngoai(a) and src.parent.name.upper() != FOLDER_TODO
+    if ngoai_da_up or not _duoc_chuyen(S, a, src):
         try:
             nhom = "da_dang" if sub == FOLDER_DONE else "bo_qua"
             cu = list(a.get(nhom) or [])
