@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 # Máy chủ giao diện chạy lâu nên giữ bản cũ của các file giao diện trong bộ nhớ: file nào vừa đổi trên đĩa thì nạp lại
 # (để cập nhật xong không phải tắt hẳn tool mới thấy giao diện mới).
 import importlib  # noqa: E402
-_UI_MODS = ("ui", "home_ui", "tong_quan", "tg_ui", "fb_parse", "fb_nick", "fb_inbox_ai", "fb_post", "fb_nhom", "fb_ui", "vq", "vq_ui", "edit_ui", "lich")  # file nào dùng file nào thì đứng sau
+_UI_MODS = ("schedule", "ui", "home_ui", "tong_quan", "tg_ui", "fb_parse", "fb_nick", "fb_inbox_ai", "fb_post", "fb_nhom", "fb_ui", "vq", "vq_ui", "edit_ui", "lich")  # file nào dùng file nào thì đứng sau
 _mt = sys.modules.setdefault("_sx_mtimes", type(sys)("_sx_mtimes"))
 for _m in _UI_MODS:
     _name = "core." + _m
@@ -535,7 +535,7 @@ def plan_channel(channel, jobs, p):
     others = {j["scheduled_at"] for j in db.list_jobs(["draft"], "tiktok", channel)
               if j["id"] not in {x["id"] for x in jobs}}
     times = sch.plan(len(jobs), p["start_dt"], S["golden_hours"], p["per_day"], p["gap_min"], p["start"], p["end"],
-                     p["golden_first"], p["golden_per_slot"], taken=db.taken_times(channel) | others)
+                     p["golden_first"], p["golden_per_slot"], taken=db.taken_times(channel) | others, dung_gio=True)
     for j, t in zip(jobs, times):
         db.update_job(j["id"], scheduled_at=t.strftime(FMT))
         forget(j["id"], ("d", "t"))

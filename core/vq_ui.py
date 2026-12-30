@@ -588,9 +588,10 @@ def _xep(S, a, target, start_dt, p):
     """Xếp giờ như TikTok: ưu tiên giờ vàng, mỗi ngày tối đa N video, cách nhau ít nhất X phút."""
     from . import schedule as sch
     ids = {j["id"] for j in target}
-    target = sorted(target, key=lambda j: vq._natural(Path(j["video_path"])))
+    target = sorted(target, key=(lambda j: j["id"]) if vq.kenh_gom(S, a) else (lambda j: vq._natural(Path(j["video_path"]))))
+    start_dt = max(start_dt, datetime.now() + timedelta(minutes=5))  # giờ đặt vừa trôi qua: lấy sớm nhất có thể
     times = sch.plan(len(target), start_dt, S.get("golden_hours") or [], p["per_day"], p["gap_min"], p["start"], p["end"],
-                     p["golden_first"], p["golden_per_slot"], taken=vq.taken(a["pf"], a["name"], exclude=ids))
+                     p["golden_first"], p["golden_per_slot"], taken=vq.taken(a["pf"], a["name"], exclude=ids), dung_gio=True)
     for j, t in zip(target, times):
         db.update_job(j["id"], scheduled_at=t.strftime(FMT), time_by_user=0)
         _forget(j["id"])
@@ -739,6 +740,10 @@ def _duyet_acc(S, pf, a, jobs):
             target = jobs if scope == "all" else [j for j in jobs if j["id"] in sel_ids]
             n = _xep(S, a, target, datetime.combine(sd, stt), np_)
             st.session_state[ck + "_plmsg"] = f"Đã xếp {n} video."
+            ngay = sd.strftime("%Y-%m-%d")
+            if n and not any((db.get_job(j["id"]) or {}).get("scheduled_at", "").startswith(ngay) for j in target):
+                st.session_state[ck + "_plmsg"] += (f" Ngày {sd:%d/%m} không xếp được vì đã đủ {int(per_day)} video/ngày, hoặc đã qua giờ cuối "
+                                                    f"{w1.strip()}. Muốn đăng ngày này thì tăng «Số video/ngày» hoặc «Mỗi ngày đăng đến».")
             st.rerun()
         rows = {}
         for j in jobs:

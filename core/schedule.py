@@ -26,8 +26,9 @@ def is_golden(dt: datetime, golden, window_min=30) -> bool:
 
 
 def plan(n, start: datetime, golden, per_day=4, gap_min=90, day_start="05:00", day_end="22:30",
-         golden_first=True, golden_per_slot=1, taken=()) -> list:
-    """Trả về n mốc giờ (datetime) theo thứ tự."""
+         golden_first=True, golden_per_slot=1, taken=(), dung_gio=False) -> list:
+    """Trả về n mốc giờ (datetime) theo thứ tự.
+    dung_gio: ngày đầu bắt đầu đúng giờ `start` bác đặt. Không thì ngày đầu ưu tiên các mốc quen (day_start + n x gap), hết mốc mới tính từ `start`."""
     gap = timedelta(minutes=max(5, int(gap_min)))
     taken_dt = [datetime.strptime(t, FMT) for t in taken if t]
     earliest = round5(start)
@@ -46,10 +47,13 @@ def plan(n, start: datetime, golden, per_day=4, gap_min=90, day_start="05:00", d
                 h, m = _hm(g)
                 for i in range(max(1, int(golden_per_slot))):
                     cands.append(base.replace(hour=h, minute=m) + gap * i)
-        t = w0
-        while t <= w1:
-            cands.append(t)
-            t += gap
+        moc = [w0]
+        if day == earliest.date() and w0 < earliest <= w1:  # ngày đầu vào giữa buổi: còn giờ là còn xếp, không bỏ cả ngày
+            moc = [earliest, w0] if dung_gio else [w0, earliest]
+        for t in moc:
+            while t <= w1:
+                cands.append(t)
+                t += gap
         used_today = [x for x in taken_dt + out if x.date() == day]
         quota = max(0, int(per_day) - len(used_today))
         chosen = []
