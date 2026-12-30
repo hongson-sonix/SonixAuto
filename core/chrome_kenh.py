@@ -100,6 +100,45 @@ def close_chrome(channel, wait=10) -> bool:
     return not is_open(channel)
 
 
+def _an_thanh_tac_vu(pid, cho=6) -> int:
+    """Cửa sổ chạy ngầm (đặt ngoài màn hình): bỏ biểu tượng khỏi thanh tác vụ Windows. Trả về số cửa sổ đã giấu."""
+    if sys.platform != "win32":
+        return 0
+    n = 0
+    try:
+        import ctypes
+        from ctypes import wintypes
+        u = ctypes.WinDLL("user32")
+        u.GetWindowLongPtrW.restype = ctypes.c_ssize_t
+        u.GetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int]
+        u.SetWindowLongPtrW.restype = ctypes.c_ssize_t
+        u.SetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_ssize_t]
+        u.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+        kieu = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        end = time.time() + cho
+        while time.time() < end and not n:
+            ds = []
+
+            def _cb(h, _):
+                q = wintypes.DWORD()
+                u.GetWindowThreadProcessId(h, ctypes.byref(q))
+                if q.value == pid and u.IsWindowVisible(h):
+                    ds.append(h)
+                return True
+            u.EnumWindows(kieu(_cb), 0)
+            for h in ds:
+                ex = u.GetWindowLongPtrW(h, -20)
+                u.ShowWindow(h, 0)
+                u.SetWindowLongPtrW(h, -20, (ex | 0x80) & ~0x40000)  # TOOLWINDOW, bỏ APPWINDOW
+                u.ShowWindow(h, 4)  # hiện lại nhưng không giành con trỏ
+                n += 1
+            if not n:
+                time.sleep(0.3)
+    except Exception:
+        pass
+    return n
+
+
 def open_chrome(settings, channel, chrome, url=URL_START, wait=20, hidden=False) -> bool:
     """Mở Chrome của kênh (nếu chưa mở). hidden: chạy ẩn, không hiện cửa sổ. True khi đã sẵn sàng.
     Đang chạy ẩn mà cần cửa sổ (đăng nhập, bác bấm Mở) -> tắt bản ẩn rồi mở lại có cửa sổ."""
@@ -121,11 +160,13 @@ def open_chrome(settings, channel, chrome, url=URL_START, wait=20, hidden=False)
             _an_flag(channel).unlink(missing_ok=True)
     except Exception:
         pass
-    subprocess.Popen([chrome] + extra + args(settings, channel, url), creationflags=flags,
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
+    pr = subprocess.Popen([chrome] + extra + args(settings, channel, url), creationflags=flags,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
     end = time.time() + wait
     while time.time() < end:
         if is_open(channel):
+            if hidden and _an_ngoai_man_hinh(channel):
+                _an_thanh_tac_vu(pr.pid)
             return True
         time.sleep(0.5)
     return False

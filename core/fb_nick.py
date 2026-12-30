@@ -316,6 +316,13 @@ def _discover_pages(page, log, skip_ids=()):
             pid = ""
         if not pid and f["ref"].isdigit() and not _ma_ca_nhan(f["ref"]):
             pid = f["ref"]
+        if not pid:  # Trang đã có mã kết nối trong app: dùng mã đó
+            try:
+                from . import fbq
+                from .config import load_settings
+                pid = str(fbq.page(load_settings(), " ".join(f["name"].split())).get("page_id") or "")
+            except Exception:
+                pid = ""
         if not pid:
             log(f"  ! Không lấy được mã Trang «{f['name']}»")
         f["id"] = pid

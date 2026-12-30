@@ -1422,6 +1422,12 @@ def _picker(S):
                 st.session_state["_fbn_clear"] = True
                 st.rerun()
     _head("Fanpage", 0, "#10b981", "#06b6d4")
+    try:
+        from . import fb_doi_ten
+        for cu, moi in fb_doi_ten.dong_bo(S):
+            st.success(f"Trang «{cu}» đã đổi tên trên Facebook thành «{moi}», app đã đổi theo.")
+    except Exception as e:
+        st.caption(f"Chưa đồng bộ được tên Trang: {e}")
     found = _found_pages(S)
     ten_found = {f[0] for f in found}
     reels = {p["name"]: p for p in fbq.pages(S) if p.get("token") and str(p.get("page_id", "")).isdigit()}
@@ -1701,7 +1707,7 @@ def _trang_info(S, name):
             return n["name"], str(ov.get("trang_id") or ""), ov
         for x in ov.get("trang_khac", []) or []:
             if x.get("name") == name:
-                return n["name"], str(x.get("id") or ""), x
+                return n["name"], str(x.get("id") or fbq.page(S, name).get("page_id") or ""), x
     return None, "", {}
 
 
@@ -1771,7 +1777,7 @@ def _page_view(S, name):
     if nick:
         cach.append(f"đọc và đăng qua nick «{nick}» (Meta Business Suite)")
     if tok:
-        cach.append("Reels đăng qua mã kết nối")
+        cach.append("Reels đăng qua mã kết nối" if S.get("fb_reels_api") else "có mã kết nối (bài viết, bình luận)")
     st.caption(("Trang này: " + " · ".join(cach) + ".") if cach else "Chưa có nick quản lý Trang và chưa có mã kết nối.")
     cho, hen, loi = _dem_trang(name)
     n_tb = int(pf.get("binh_luan_moi") or 0) + int(pf.get("tin_nhan_moi") or 0) + loi
