@@ -311,14 +311,78 @@ def chep_chung(S, a) -> int:
     return n
 
 
+# ---------------- gom nhiều kênh TikTok vào 1 tài khoản ----------------
+def kenh_gom(S, a) -> list:
+    """Các kênh TikTok bác chọn đổ chung vào tài khoản này (chỉ kênh còn trong app)."""
+    co = {c.get("name") for c in S.get("channels") or []}
+    return [k for k in a.get("kenh_gom") or [] if k in co]
+
+
+def ds_kenh(S, k) -> list:
+    """Video của 1 kênh TikTok: nằm ngoài, CHƯA UP, ĐÃ UP (không lấy VIDEO LỖI), xếp theo số trong tên."""
+    from . import channels
+    g = channels.channel_dir(S.get("root_folder") or "", k)
+    return sorted([p for d in (g, g / FOLDER_TODO, g / FOLDER_DONE) for p in ds_ngoai(d)], key=_natural)
+
+
+def tim_theo_kenh(S, a):
+    """Video gom từ kênh TikTok bị bác tự kéo sang thư mục khác của kênh (CHƯA UP -> ĐÃ UP): sửa đường dẫn trong hàng chờ,
+    khỏi báo mất file và khỏi lấy lại video đã đăng."""
+    from . import channels
+    ks = [(k, str(channels.channel_dir(S.get("root_folder") or "", k)).lower()) for k in kenh_gom(S, a)]
+    if not ks:
+        return
+    co = _known(a["pf"], a["name"])
+    for j in jobs(a["pf"], a["name"]):
+        p = Path(j["video_path"])
+        for k, g in ks:
+            if str(p).lower().startswith((g + "\\", g + "/")) and not p.exists():
+                moi = next((x for x in ds_kenh(S, k) if x.name.lower() == p.name.lower() and str(x) not in co), None)
+                if moi:
+                    db.rename_video_path(str(p), str(moi))
+
+
+def moi_theo_kenh(S, a) -> dict:
+    """{kênh TikTok: [video chưa đưa vào hàng chờ của tài khoản này]}. Không chép, không chuyển file: kênh TikTok vẫn dùng bình thường."""
+    ks = kenh_gom(S, a)
+    if not ks:
+        return {}
+    tim_theo_kenh(S, a)
+    busy, now = _known(a["pf"], a["name"]), time.time()
+    bo = set(a.get("da_dang") or []) | set(a.get("bo_qua") or [])
+    out = {}
+    for k in ks:
+        out[k] = []
+        for p in ds_kenh(S, k):
+            try:
+                if str(p) not in busy and now - p.stat().st_mtime >= 20 and ma_video(p) not in bo:
+                    out[k].append(p)
+            except OSError:
+                continue
+    return out
+
+
+def _xen_ke(ds) -> list:
+    """Xếp xen kẽ: mỗi kênh 1 video rồi quay vòng, để kênh nào cũng lên đều."""
+    return [x[i] for i in range(max([len(x) for x in ds] or [0])) for x in ds if i < len(x)]
+
+
 def video_moi(S, a) -> list:
+    """Video mới của tài khoản: trong CHƯA UP (hoặc Nguồn khác) + các kênh TikTok gom vào, xếp xen kẽ."""
+    out = _xen_ke([_moi_thu_muc(S, a), *moi_theo_kenh(S, a).values()])
+    if a["pf"] != "youtube":  # video ngang chỉ đăng YouTube
+        _vu().doc_truoc(out)
+        out = [p for p in out if not _vu().la_ngang(p)]
+    return out
+
+
+def _moi_thu_muc(S, a) -> list:
     """Video trong CHƯA UP chưa đưa vào hàng chờ của tài khoản này (xếp theo tên file)."""
     d = folder(S, a)
     if not d.is_dir():
         return []
     busy, now = _known(a["pf"], a["name"]), time.time()
     out = []
-    la_ngang = _vu().la_ngang
     ds = sorted([p for p in d.iterdir() if p.is_file() and p.suffix.lower() in VIDEO_EXTS], key=_natural)
     bo = set()
     if la_ngoai(a):  # thư mục ngoài: bỏ video trước «Đăng từ video», video đã đăng / đã bỏ (tool nhớ, không chuyển file)
@@ -334,9 +398,6 @@ def video_moi(S, a) -> list:
         except OSError:
             continue
         out.append(p)
-    if a["pf"] != "youtube":  # video ngang chỉ đăng YouTube
-        _vu().doc_truoc(out)
-        out = [p for p in out if not la_ngang(p)]
     return out
 
 
@@ -543,7 +604,7 @@ def xep_lai(S, a, tu_ngay=None) -> int:
 def xep_gio(S, a, start=None) -> int:
     """Xếp giờ cho video chờ duyệt chưa có giờ (nối tiếp sau video có lịch muộn nhất, hoặc từ ngày `start`)."""
     todo = [j for j in jobs(a["pf"], a["name"], ["vq_nhap"]) if not j.get("scheduled_at")]
-    todo.sort(key=lambda j: _natural(Path(j["video_path"])))
+    todo.sort(key=(lambda j: j["id"]) if kenh_gom(S, a) else (lambda j: _natural(Path(j["video_path"]))))  # gom nhiều kênh: giữ thứ tự xen kẽ
     if start is None:
         last = max(taken(a["pf"], a["name"]) or [""])
         start = datetime.strptime(last, FMT) + timedelta(minutes=1) if last else None
@@ -1514,6 +1575,9 @@ def dang(S, job, che_do="dang", log=print, hen=None) -> dict:
     try:
         if not a:
             raise VqError(f"Không thấy tài khoản «{name}» trong tool.")
+        if not Path(job["video_path"]).exists() and kenh_gom(S, a):
+            tim_theo_kenh(S, a)
+            job = dict(job, video_path=(db.get_job(job["id"]) or job)["video_path"])
         if not Path(job["video_path"]).exists():
             from . import kho
             moi = kho.tim_lai(S, job["video_path"])  # video kho bị chuyển chỗ (kênh TikTok sang ĐÃ UP...)

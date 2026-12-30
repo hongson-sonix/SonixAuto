@@ -140,6 +140,8 @@ def move_to(video_path, root, channel, folder) -> str:
     dst_dir.mkdir(parents=True, exist_ok=True)
     dst = _unique(dst_dir / src.name)
     shutil.move(str(src), str(dst))
+    from . import db
+    db.rename_video_path(str(src), str(dst))  # nơi khác (YouTube, Shopee gom từ kênh này) cũng đang chờ đăng file này: đi theo chỗ mới
     return str(dst)
 
 

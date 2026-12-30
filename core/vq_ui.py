@@ -259,6 +259,58 @@ def _nguon_video(S, pf, a):
                    "tiếp theo, không lấy lại video cũ. Xoá đường dẫn thì quay về CHƯA UP.")
 
 
+def _luu_gom(S, pf, name, wk):
+    vq.set_acc(S, pf, name, kenh_gom=list(st.session_state.get(wk) or []))
+
+
+def _luu_bo_gom(S, pf, name, kenh, wk):
+    """Bác đánh dấu video của kênh đã đăng ở đây rồi (hoặc không muốn đăng): nhớ để bỏ qua, không đụng file."""
+    chon = set(st.session_state.get(wk) or [])
+    a = vq.acc(S, pf, name)
+    cua_kenh = {vq.ma_video(p): p.name for p in vq.ds_kenh(S, kenh)}
+    vq.set_acc(S, pf, name, bo_qua=[x for x in a.get("bo_qua") or [] if x not in cua_kenh] + [m for m, t in cua_kenh.items() if t in chon])
+
+
+def _bo_het_da_up(S, pf, name, kenh, wk):
+    st.session_state[wk] = list(dict.fromkeys(list(st.session_state.get(wk) or [])
+                                              + [p.name for p in vq.ds_kenh(S, kenh) if p.parent.name == FOLDER_DONE and p.name in st.session_state.get(wk + "_ds", [])]))
+    _luu_bo_gom(S, pf, name, kenh, wk)
+
+
+def _gom_kenh(S, pf, a, k):
+    """Chọn nhiều kênh TikTok đổ chung vào tài khoản này: chọn 1 lần, app nhớ."""
+    name, ten = a["name"], vq.PF[pf]["ten"]
+    kenhs = [c["name"] for c in S.get("channels") or []]
+    if not kenhs:
+        st.caption("App chưa có kênh TikTok nào.")
+        return
+    wk = k + "_gom"
+    st.session_state[wk] = vq.kenh_gom(S, a)
+    st.multiselect(f"Kênh TikTok đổ chung vào {ten} «{name}»", kenhs, key=wk, on_change=_luu_gom, args=(S, pf, name, wk),
+                   placeholder="Chọn 1 hoặc nhiều kênh",
+                   help="Chọn 1 lần, app nhớ. Mỗi lần duyệt app tự gom video mới của mọi kênh đã chọn (CHƯA UP và ĐÃ UP), xếp xen kẽ. "
+                        "Không chép, không chuyển file: TikTok vẫn đăng bình thường.")
+    moi = vq.moi_theo_kenh(S, a)
+    da = vq._known(pf, name)
+    for x in vq.kenh_gom(S, a):
+        ds = [p for p in vq.ds_kenh(S, x) if str(p) not in da]
+        bo = set(a.get("bo_qua") or [])
+        pl = [q for q, tm in (a.get("pl_thu_muc") or {}).items()
+              if f"TIKTOK/{x}".upper() in [str(t).upper() for t in tm]] if pf == "youtube" else []
+        st.markdown(f"**{html.escape(x)}** · {len(moi.get(x, []))} video mới" + (f" · 📃 {html.escape(', '.join(pl))}" if pl else ""))
+        if not ds:
+            continue
+        w = f"{wk}_bo_{x}"
+        st.session_state[w + "_ds"] = [p.name for p in ds]
+        st.session_state[w] = [p.name for p in ds if vq.ma_video(p) in bo]
+        c = st.columns([2.6, 1.5], vertical_alignment="bottom")
+        c[0].multiselect(f"Bỏ qua (đã đăng {ten} rồi / không đăng)", [p.name for p in ds], key=w, on_change=_luu_bo_gom, args=(S, pf, name, x, w),
+                         placeholder="Chọn video không cần đăng nữa")
+        c[1].button("Bỏ qua hết ĐÃ UP", key=w + "_het", on_click=_bo_het_da_up, args=(S, pf, name, x, w), width="stretch",
+                    disabled=not any(p.parent.name == FOLDER_DONE for p in ds),
+                    help=f"Dùng khi video cũ của kênh đã có trên {ten}. Chỉ lấy video mới từ giờ.")
+
+
 def _goi_y_con(S, pf, name, d, k):
     """Thư mục không có video nhưng thư mục con có: đưa nút bấm chọn luôn."""
     con = vq.thu_muc_con(d)[:6]
@@ -327,7 +379,15 @@ def _tab_dang(S, pf, accs):
             r[2].button("Nguồn khác", key=k + "_doi", on_click=_chon_tm, args=(S, pf, n),
                         help="Lấy video từ 1 thư mục khác trên máy: giữ nguyên file, tool tự nhớ đã đăng tới đâu.")
         _loi_hop()
-        if not moi[n]:
+        gom = vq.kenh_gom(S, a)
+        if S.get("channels"):
+            with r[3].popover(f"Gom kênh TikTok ({len(gom)})" if gom else "Gom nhiều kênh TikTok", icon=":material/merge:", width="stretch"):
+                _gom_kenh(S, pf, a, k + "_b1")
+        if gom:
+            tk = vq.moi_theo_kenh(S, a)
+            st.caption("🎵 Gom từ TikTok: " + " · ".join(f"**{x}** {len(tk.get(x, []))} mới" for x in gom)
+                       + (" · xếp xen kẽ, bấm Phân tích 1 lần là xong hết" if moi[n] else " · đã lấy hết"))
+        elif not moi[n]:
             d = vq.folder(S, a)
             co = len(vq.ds_ngoai(d))
             if co:
@@ -339,7 +399,7 @@ def _tab_dang(S, pf, accs):
                 if vq.la_ngoai(a):
                     _goi_y_con(S, pf, n, d, k + "_b1")
         if not a.get("logged_in"):
-            r[3].caption("⚠️ Chưa đăng nhập (tab Tài khoản & cài đặt)")
+            st.caption(f"⚠️ «{n}» chưa đăng nhập (tab Tài khoản & cài đặt)")
         vids = moi[n]
         if len(vids) > 1:
             q = st.columns([1.3, 1.2, 3])
@@ -781,7 +841,8 @@ def _card_duyet(S, pf, a, j, themes):
                 wk = f"vqthup_{jid}_{st.session_state.get(nk, 0)}"
                 st.file_uploader("Tải ảnh lên, dùng luôn cho video này", type=["jpg", "jpeg", "png", "webp"],
                                  key=wk, on_change=_upload, args=(S, wk, nk, [jid], mk))
-            st.caption(Path(j["video_path"]).name)
+            tm = vq.thu_muc_nguon(S, j["video_path"])
+            st.caption(Path(j["video_path"]).name + (f" · 🎵 {tm.split('/', 1)[1]}" if tm.upper().startswith("TIKTOK/") else ""))
             with st.popover("Xem video"):
                 if st.session_state.get(_k("play", jid)):
                     try:
@@ -793,7 +854,7 @@ def _card_duyet(S, pf, a, j, themes):
                 else:
                     st.button("Phát", key=f"vqpl_{jid}", on_click=lambda i=jid: st.session_state.__setitem__(_k("play", i), True))
             with st.popover("Bỏ video"):
-                st.write("Bỏ video này khỏi danh sách duyệt? (file giữ nguyên, tool nhớ để không hiện lại)" if vq.la_ngoai(a)
+                st.write("Bỏ video này khỏi danh sách duyệt? (file giữ nguyên, tool nhớ để không hiện lại)" if vq.la_ngoai(a) or not vq._duoc_chuyen(S, a, j["video_path"])
                          else "Chuyển video này vào thư mục **VIDEO LỖI** và bỏ khỏi danh sách duyệt?")
                 if st.button("Xác nhận chuyển", key=f"vqdx_{jid}", type="primary"):
                     vq.move(S, a, j["video_path"], FOLDER_ERR)
@@ -1045,7 +1106,11 @@ def _settings(S, pf, a):
     _nguon_video(S, pf, a)
     nguon, kenh, gd = a.get("nguon") or "rieng", a.get("kenh", ""), a.get("giai_doan") or [FOLDER_DONE]
     kenhs = [c["name"] for c in S.get("channels", []) if c.get("enabled", True)]
-    if kenhs and nguon != "ngoai":
+    if kenhs:
+        with st.container(border=True):
+            st.markdown("🎵 **Gom nhiều kênh TikTok** (không bắt buộc)")
+            _gom_kenh(S, pf, a, k)
+    if kenhs and nguon == "chung":  # cách cũ (chép file), chỉ còn hiện cho máy đang dùng
         with st.expander("Tự chép video từ 1 kênh TikTok vào CHƯA UP (không bắt buộc)", expanded=nguon == "chung"):
             bat = st.toggle("Bật", value=nguon == "chung", key=k + "_chg")
             kenh = st.selectbox("Lấy video của kênh TikTok", kenhs, index=kenhs.index(kenh) if kenh in kenhs else 0, key=k + "_kenh")
