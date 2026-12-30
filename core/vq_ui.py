@@ -438,14 +438,17 @@ def _tab_dang(S, pf, accs):
         vids = moi[n]
         if len(vids) > 1:
             q = st.columns([1.3, 1.2, 3])
-            mode = q[0].segmented_control("Phân tích", ["all", "n", "pick"], default="n" if len(vids) > 20 else "all", key=k + "_md",
+            mode = q[0].segmented_control("Phân tích", ["all", "n", "pick"], default=a.get("cach_lay") or ("n" if len(vids) > 20 else "all"), key=k + "_md",
                                           label_visibility="collapsed",
                                           format_func={"all": "Tất cả", "n": "Số lượng", "pick": "Chọn video"}.get)
+            if mode in ("all", "n") and mode != a.get("cach_lay") and (a.get("cach_lay") or mode != ("n" if len(vids) > 20 else "all")):
+                vq.set_acc(S, pf, n, cach_lay=mode)  # nhớ cách chọn cho lần sau
             if mode == "n" and gom:
                 vids = _so_theo_kenh(S, pf, a, vids, k)
             elif mode == "n":
-                kk = q[1].number_input("Bao nhiêu video", 1, len(vids), min(10, len(vids)), key=k + "_nn",
-                                       label_visibility="collapsed")
+                st.session_state[k + "_nn"] = max(1, min(int((a.get("gom_so") or {}).get("", 10)), len(vids)))
+                kk = q[1].number_input("Bao nhiêu video", 1, len(vids), key=k + "_nn", label_visibility="collapsed",
+                                       on_change=_luu_so, args=(S, pf, n, "", k + "_nn"), help="App nhớ số này cho lần sau.")
                 q[2].caption(f"Phân tích **{kk}** video đầu (theo tên file), {len(vids) - kk} video còn lại để lần sau.")
                 vids = vids[:int(kk)]
             elif mode == "pick":

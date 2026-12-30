@@ -1074,15 +1074,26 @@ D:\\SONIX_UP_VIDEO\\
                 r[3].caption("Chưa đồng bộ Trưng bày sản phẩm → chưa tự gắn giỏ được (tab Kênh & sản phẩm).")
             if len(counts[n]) > 1:  # không phân tích hết: chọn số lượng hoặc chọn từng video
                 q = st.columns([1.3, 1.2, 3])
-                _mode = q[0].segmented_control("Phân tích", ["all", "n", "pick"], default="all",
+                _nho = (S.get("tt_so_luong") or {}).get(n) or {}
+                _mode = q[0].segmented_control("Phân tích", ["all", "n", "pick"], default=_nho.get("cach") or "all",
                                                key=f"anmode_{slug(n)}", label_visibility="collapsed",
                                                format_func={"all": "Tất cả", "n": "Số lượng", "pick": "Chọn video"}.get)
+                if _mode in ("all", "n") and _mode != (_nho.get("cach") or "all"):  # nhớ cách chọn của từng kênh
+                    S["tt_so_luong"] = {**(S.get("tt_so_luong") or {}), n: {**_nho, "cach": _mode}}
+                    save_settings(S)
                 if _mode == "n":
-                    _k = q[1].number_input("Phân tích bao nhiêu video", 1, len(counts[n]), min(10, len(counts[n])),
-                                           key=f"ann_{slug(n)}", label_visibility="collapsed",
-                                           help="Lấy các video đầu tiên theo thứ tự tên file")
-                    q[2].caption(f"Phân tích **{_k}** video đầu (theo tên file), {len(counts[n]) - _k} video còn lại "
-                                 f"để lại cho lần sau.")
+                    _wk = f"ann_{slug(n)}"
+
+                    def _nho_so(kenh=n, wk=_wk):
+                        d = S.get("tt_so_luong") or {}
+                        S["tt_so_luong"] = {**d, kenh: {**(d.get(kenh) or {}), "so": int(st.session_state[wk])}}
+                        save_settings(S)
+
+                    st.session_state[_wk] = max(1, min(int(_nho.get("so") or 10), len(counts[n])))
+                    _k = q[1].number_input("Phân tích bao nhiêu video", 1, len(counts[n]), key=_wk, label_visibility="collapsed",
+                                           on_change=_nho_so, help="Lấy các video đầu tiên theo thứ tự tên file. App nhớ số riêng cho từng kênh.")
+                    q[2].caption(f"Phân tích **{_k}** video đầu: {counts[n][0].name}" + (f" → {counts[n][_k - 1].name}" if _k > 1 else "")
+                                 + f" · còn {len(counts[n]) - _k} video để lần sau.")
                     counts[n] = counts[n][:int(_k)]
                 elif _mode == "pick":
                     _names = [v.name for v in counts[n]]
