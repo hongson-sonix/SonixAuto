@@ -1,7 +1,7 @@
 {
- "version": "2.17.0",
- "built_at": "2026-12-30T09:01:26Z",
- "notes": "- **Sửa hẹn giờ TikTok sang tháng 1 đến tháng 9** (xem 2.16.5). Video đã vào VIDEO LỖI vì lỗi này: cập nhật xong đăng lại.\n- **Thư mục video được sắp xếp lại**: lúc mở app, thư mục kênh TikTok tự chuyển từ `<thư mục gốc>/<Tên kênh>` vào `<thư mục gốc>/TIKTOK/<TÊN KÊNH>`; `REUP DOUYIN` vào `KHO VIDEO/REUP DOUYIN`. Không xoá, không chép đè, hàng chờ tự sửa đường dẫn. Máy nào có phần mềm khác lưu video thẳng vào thư mục cũ thì trỏ lại sang thư mục mới.\n- **Shopee, YouTube, Facebook**: gom video của nhiều kênh TikTok vào 1 tài khoản, chọn số lượng riêng từng kênh; thêm «Nguồn khác» (trỏ thư mục bất kỳ, không chuyển file, nhớ đã đăng tới đâu); chọn thư mục bằng cửa sổ Windows.\n- **TikTok**: thêm «Nguồn khác»; nhớ số video cần phân tích riêng từng kênh.\n- **YouTube**: danh sách phát, đăng video ngang / dài kèm ảnh thu nhỏ.\n- **Shopee**: chọn cho phép người khác dùng lại nội dung video.\n- **Facebook**: tab Thông báo gộp bình luận, tin nhắn, việc cần chú ý; trả lời bình luận tại chỗ; Trang đổi tên thì app tự nhận theo mã Trang; ảnh đại diện thật của nick, Trang và kênh.\n- **Xưởng Reup**: đổi thư mục xuất ngay ở mục Video xong, video đã xuất tự ẩn.",
+ "version": "2.17.1",
+ "built_at": "2026-12-30T13:12:10Z",
+ "notes": "- Sửa lỗi cập nhật «File app.py tải về bị sai mã kiểm tra».\n- **YouTube**: AI viết tiêu đề gây tò mò, không lặp kiểu câu, hashtag nằm sau tiêu đề, có nút viết tiêu đề khác.\n- **Shopee**: tài khoản mới phải chấp nhận điều khoản Shopee Video thì app hỏi bác 1 lần rồi tự đăng tiếp.\n- **Xếp lịch TikTok**: ngày đầu bắt đầu đúng giờ đã đặt, còn giờ trong hôm nay thì không bỏ hôm nay.",
  "files": [
   {
    "path": ".gitattributes",
@@ -40,13 +40,13 @@
   },
   {
    "path": "CLAUDE.md",
-   "sha256": "dcb8f4f8db16b85e5ad118da21a0bdd11aee7d5bbdc85c34a0d9a65835a33965",
-   "size": 3140
+   "sha256": "4e23a2dd361c25569dc391972df72f08cc6899c62673060ab5a9b8b34937a53f",
+   "size": 3503
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "e64942e39ea62b06b4848fbf58e8822c933bccd4ff2118331e233f701ac063f6",
-   "size": 79607
+   "sha256": "009bfcbd145beec95dddc260d4e7f531c36cf0ceb538d401d3670a1fdd5b90d6",
+   "size": 80109
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "b7c9900f90f674500897abbc5467c0478cd7a7a7dc2e4e7797a85ae1cebe4ae6",
+   "sha256": "8eec80aaadd8d27ed7c2c7ec6874fb199df44092a8924a28254cb3acf177f610",
    "size": 7
   },
   {
@@ -85,8 +85,8 @@
   },
   {
    "path": "app.py",
-   "sha256": "8773cd81a24cc26055c686add9d6679eb003cfe9c173d8b622492e0d510dbf1a",
-   "size": 158160
+   "sha256": "b687eeb2179f2c3c1500407a22a93cadf61f11cbc8c467f600d011794d57dad9",
+   "size": 158187
   },
   {
    "path": "assets/icons/capcut.png",
@@ -140,8 +140,8 @@
   },
   {
    "path": "core/analyze.py",
-   "sha256": "797d91cf449cc9acdcfc1d08210e3a086496ce34cdbf88899f0b308305e625f1",
-   "size": 33891
+   "sha256": "821cb0c07d3b4842b7b8f372c02d636e8a6e6fcda825523f9dd6192873dd0d25",
+   "size": 34413
   },
   {
    "path": "core/anh_dai_dien.py",
@@ -535,8 +535,8 @@
   },
   {
    "path": "core/schedule.py",
-   "sha256": "3c35257d71a0dae4aa0c4c7e6d23ce340e4e74ff517a0b3397c6f727fd575496",
-   "size": 4458
+   "sha256": "3099555ba2caa3e0074acc161e54d5ac24fcf62d74ccd9765efb74e259353509",
+   "size": 4908
   },
   {
    "path": "core/sounds.py",
@@ -630,13 +630,13 @@
   },
   {
    "path": "core/vq.py",
-   "sha256": "2a9e79812811bd8bf1c60ef431ebcde6c96e7d171098f5afac75859253d4db20",
-   "size": 88812
+   "sha256": "7cf4e24b1125ad81046d04a653a697a470f6891febe0b501dfaccdf4cc33fb2f",
+   "size": 95998
   },
   {
    "path": "core/vq_ui.py",
-   "sha256": "b34220310e99b0332670161e6b6623dd63989dd354cfd50d07790dc0c20f1a14",
-   "size": 67817
+   "sha256": "346f72fcd4dc10f141617b5ef49b2a22cfd66282e04f8ff5cc7549d6fccfe93a",
+   "size": 70649
   },
   {
    "path": "core/worker.py",

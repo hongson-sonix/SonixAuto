@@ -1,5 +1,11 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.17.1
+- Sửa lỗi cập nhật «File app.py tải về bị sai mã kiểm tra».
+- **YouTube**: AI viết tiêu đề gây tò mò, không lặp kiểu câu, hashtag nằm sau tiêu đề, có nút viết tiêu đề khác.
+- **Shopee**: tài khoản mới phải chấp nhận điều khoản Shopee Video thì app hỏi bác 1 lần rồi tự đăng tiếp.
+- **Xếp lịch TikTok**: ngày đầu bắt đầu đúng giờ đã đặt, còn giờ trong hôm nay thì không bỏ hôm nay.
+
 ## 2.17.0
 - **Sửa hẹn giờ TikTok sang tháng 1 đến tháng 9** (xem 2.16.5). Video đã vào VIDEO LỖI vì lỗi này: cập nhật xong đăng lại.
 - **Thư mục video được sắp xếp lại**: lúc mở app, thư mục kênh TikTok tự chuyển từ `<thư mục gốc>/<Tên kênh>` vào `<thư mục gốc>/TIKTOK/<TÊN KÊNH>`; `REUP DOUYIN` vào `KHO VIDEO/REUP DOUYIN`. Không xoá, không chép đè, hàng chờ tự sửa đường dẫn. Máy nào có phần mềm khác lưu video thẳng vào thư mục cũ thì trỏ lại sang thư mục mới.
