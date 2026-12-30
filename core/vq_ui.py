@@ -193,6 +193,25 @@ def _goi_y_con(S, pf, name, d, k):
             c.button(f"{x.name} · {n} video", key=f"{k}_con_{x.name}", on_click=_tro, args=(S, pf, name, str(x)), width="stretch")
 
 
+def _vi_sao_het(S, a, d, co) -> str:
+    """Thư mục còn video mà báo 0 mới: ghi rõ từng video đang nằm ở đâu, giờ nào."""
+    js = {Path(j["video_path"]).name: j for j in vq.jobs(a["pf"], a["name"]) if Path(j["video_path"]).parent == Path(d)}
+    ds = [p.name for p in vq.ds_ngoai(d)]
+    dong = []
+    for x in ds:
+        j = js.get(x)
+        if j:
+            t = _when(j)
+            dong.append(f"- **{x}** · {BADGE.get(j['status'], (j['status'],))[0]}" + (f" · {t:%H:%M ngày %d/%m}" if t else ""))
+    khac = co - len(dong)
+    ra = f"Còn {co} video trong thư mục nhưng **không còn video mới để phân tích**:  \n" + "\n".join([""] + dong[:12])
+    if len(dong) > 12:
+        ra += f"\n- ... và {len(dong) - 12} video nữa"
+    if khac:
+        ra += f"\n- {khac} video khác: đã đăng, đã bỏ, vừa chép vào (chờ 20 giây)" + ("" if a["pf"] == "youtube" else " hoặc là video ngang (chỉ đăng YouTube)")
+    return ra + "\n\nXem và đổi giờ ở tab **Hàng chờ**. Đăng xong tool mới chuyển video đi." if not vq.la_ngoai(a) else ra + "\n\nXem và đổi giờ ở tab **Hàng chờ**."
+
+
 # ---------------- tab 1: Đăng video ----------------
 def _tab_dang(S, pf, accs):
     from .config import MODELS, ai_key
@@ -233,7 +252,7 @@ def _tab_dang(S, pf, accs):
             d = vq.folder(S, a)
             co = len(vq.ds_ngoai(d))
             if co:
-                st.caption(f"Thư mục có {co} video nhưng đều đã vào hàng chờ, đã đăng hoặc chưa hợp để đăng ở đây (video ngang).")
+                st.info(_vi_sao_het(S, a, d, co))
             elif not d.is_dir():
                 st.warning(f"Không thấy thư mục {d}. Bác kiểm tra ổ đĩa có đang cắm không, hoặc bấm «Đổi thư mục».")
             else:
