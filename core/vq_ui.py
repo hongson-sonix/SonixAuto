@@ -851,7 +851,7 @@ def _settings(S, pf, a):
                                   help="Video đứng trước video này sẽ bỏ qua (ví dụ đã đăng tay rồi).")
                 con = len(vq.video_moi(S, {**a, "nguon": "ngoai", "thu_muc_ngoai": tn, "tu_video": tu}))
                 st.caption(f"📂 {len(ds)} video trong thư mục · đăng từ video số **{ds.index(tu) + 1}** · "
-                           f"đã đăng / đã đưa vào hàng chờ: {len(a.get('da_dang') or [])} · **còn {con} video** chưa đăng. "
+                           f"đã đăng: {len(a.get('da_dang') or [])} · **còn {con} video** chưa đưa vào hàng chờ. "
                            "Đăng xong video vẫn nằm nguyên chỗ cũ, tool tự nhớ để không đăng lại.")
             else:
                 st.warning("Thư mục này chưa có video nào.")
