@@ -66,7 +66,7 @@ STEPS = [
          c="Cần CapCut trên máy và khóa AI (Gemini/Claude) trong Cài đặt."),
     dict(go="reup", sel=TABS, t="Xưởng Reup",
          b="Tìm video Douyin dễ lên xu hướng → dịch, lồng tiếng Việt, che phụ đề gốc. Video xong tải về thư mục "
-           "<b>REUP DOUYIN</b>.",
+           "<b>KHO VIDEO → REUP DOUYIN</b>.",
          c="Chọn đặt tên file theo tên app tự đặt hoặc số thứ tự 1, 2, 3. Xem lại bản dịch trước khi đăng."),
     dict(go="kho", sel=TABS, t="Kho video",
          b="Một video đăng nhiều nơi: tích video → chọn Shopee, YouTube, Trang, nick → <b>Đưa vào hàng chờ</b>. "

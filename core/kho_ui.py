@@ -55,7 +55,7 @@ def render(S):
         _tab_nguon(S, items, _open_folder)
     with t3:
         st.markdown(f"""
-- **1 file video, đăng nhiều nơi, không chép ra.** Video Xưởng Reup (thư mục REUP DOUYIN) tự có trong kho.
+- **1 file video, đăng nhiều nơi, không chép ra.** Video Xưởng Reup tự vào `KHO VIDEO\\REUP DOUYIN`.
   Video khác bỏ vào `{kho.goc(S)}` (XƯỞNG DỰNG VIDEO, NGUỒN KHÁC) hoặc chọn kênh TikTok làm nguồn ở tab **Nguồn video**.
 - Tích video → chọn nơi đăng → **Đưa vào hàng chờ**. Mỗi nơi có việc riêng trong tab của nó (Vườn Shopee, Vườn YouTube,
   Trang, Facebook cá nhân): AI viết nội dung hợp nền tảng, bác duyệt và hẹn giờ như thường.

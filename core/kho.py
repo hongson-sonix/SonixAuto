@@ -2,10 +2,10 @@
 
 - Thư mục kho (tự tạo): <thư mục gốc>/KHO VIDEO/
     XƯỞNG DỰNG VIDEO/   video dựng xong
+    REUP DOUYIN/        video Xưởng Reup xuất ra (bản cũ nằm ngoài thư mục gốc, core/gom_kenh.py tự chuyển vào)
     NGUỒN KHÁC/         video tự bỏ vào
     ĐÃ ĐĂNG HẾT/        mọi nơi đã chọn đều đăng xong (tool tự chuyển vào)
-- Nguồn thêm (không chuyển file): <thư mục gốc>/REUP DOUYIN (Xưởng Reup tự lưu và tự theo dõi file ở đây),
-  các kênh TikTok bác chọn (CHƯA UP + ĐÃ UP).
+- Nguồn thêm (không chuyển file): các kênh TikTok bác chọn (CHƯA UP + ĐÃ UP).
 - Mỗi nơi đăng là 1 việc trong hàng chờ của tab đó, cùng trỏ vào 1 file. Bảng kho_dich nhớ video nào đã gửi đi đâu.
 - Video nhận ra bằng tên file + dung lượng, nên kênh TikTok chuyển file sang ĐÃ UP thì kho vẫn tìm lại được.
 - Thư mục riêng của từng tài khoản (CHƯA UP, ĐÃ UP...) vẫn giữ nguyên cho video chỉ đăng 1 nơi.
@@ -27,8 +27,8 @@ def _vu():
     return vu
 
 KHO = "KHO VIDEO"
-NGUON = ("XƯỞNG DỰNG VIDEO", "NGUỒN KHÁC")
-REUP = "REUP DOUYIN"  # thư mục Xưởng Reup lưu video (ở thư mục gốc)
+REUP = "REUP DOUYIN"  # thư mục Xưởng Reup lưu video
+NGUON = (REUP, "XƯỞNG DỰNG VIDEO", "NGUỒN KHÁC")
 XONG = "ĐÃ ĐĂNG HẾT"
 DONE = {"vq_xong", "vq_hen", "done", "posted", "scheduled", "scheduled_fb"}
 LOI = {"vq_loi", "error", "check", "vq_lo"}
@@ -62,8 +62,10 @@ def nguon(S) -> list:
     g = goc(S)
     if not g:
         return []
-    out = [("Xưởng Reup", Path(S["root_folder"]) / REUP, False)]  # Xưởng Reup theo dõi file ở đây: không chuyển đi
-    out += [(t, g / s, True) for t, s in zip(("Xưởng Dựng video", "Nguồn khác"), NGUON)]
+    out = [(t, g / s, True) for t, s in zip(("Xưởng Reup", "Xưởng Dựng video", "Nguồn khác"), NGUON)]
+    cu = Path(S["root_folder"]) / REUP
+    if cu.is_dir():  # chỗ cũ chưa chuyển vào kho được (file đang mở): vẫn thấy video, lần mở app sau chuyển tiếp
+        out.append(("Xưởng Reup", cu, False))
     from . import channels
     for k in S.get("kho_tiktok") or []:
         for gd in (FOLDER_TODO, FOLDER_DONE):
@@ -201,7 +203,7 @@ def bo(vid_, pf, name) -> bool:
 
 
 def la_cua_kho(S, path) -> bool:
-    """File nằm trong kho hoặc nguồn của kho (kênh TikTok đã chọn, REUP DOUYIN cũ): tab đăng xong không được chuyển đi."""
+    """File nằm trong kho hoặc nguồn của kho (kênh TikTok đã chọn, REUP DOUYIN): tab đăng xong không được chuyển đi."""
     try:
         p = Path(path).resolve()
     except Exception:

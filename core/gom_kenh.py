@@ -1,5 +1,6 @@
 """Sắp xếp thư mục video: kênh TikTok gom vào <thư mục gốc>/TIKTOK/<TÊN KÊNH> (trước nằm thẳng ngoài thư mục gốc), cùng kiểu SHOPEE, YOUTUBE,
-FACEBOOK; tên thư mục kênh / nick / Trang in hoa hết. ẢNH BÌA, NHẠC NỀN, KHO VIDEO, REUP DOUYIN dùng chung nên để ngoài.
+FACEBOOK; tên thư mục kênh / nick / Trang in hoa hết. ẢNH BÌA, NHẠC NỀN, KHO VIDEO dùng chung nên để ngoài.
+REUP DOUYIN gộp vào KHO VIDEO/REUP DOUYIN.
 
 Chạy lúc mở app, trước khi bộ đăng bật (core/doi_thu_muc.py). Chỉ chuyển trong cùng ổ, không xoá, không chép đè. Thư mục đang bị mở / bận thì
 để nguyên, app vẫn dùng chỗ cũ (channels.channel_dir), lần mở sau gom tiếp. Chuyển xong sửa đường dẫn trong hàng chờ và dữ liệu."""
@@ -99,6 +100,7 @@ def _sua_ds_phat():
         m = a.get("pl_thu_muc") or {}
         for pl, tm in m.items():
             moi = [f"{channels.TIKTOK}/{str(x).upper()}" if str(x).upper() in kenh else str(x).upper() for x in tm]
+            moi = ["KHO VIDEO/REUP DOUYIN" if x == "REUP DOUYIN" else x for x in moi]
             if moi != list(tm):
                 m[pl], doi = moi, True
     if doi:
@@ -113,7 +115,7 @@ def chay(log=print) -> list:
         return []
     db.init_db()
     r, hoa, ra = Path(root), channels.ten_thu_muc, []
-    viec = []
+    viec = [(r / "REUP DOUYIN", r / "KHO VIDEO" / "REUP DOUYIN")]
     for ch in S.get("channels") or []:  # kênh TikTok nằm ngoài thư mục gốc -> TIKTOK/<TÊN KÊNH>
         ten = (ch.get("name") or "").strip()
         if ten and not channels.ten_dung_rieng(ten):

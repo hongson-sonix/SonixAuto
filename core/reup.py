@@ -55,11 +55,11 @@ def cai(S: dict, k: str):
 
 
 def thu_muc_luu(S: dict) -> Path:
-    """Thư mục lưu video reup: thư mục bác chọn ở tab Video xong, chưa chọn thì <thư mục gốc>/REUP DOUYIN."""
+    """Thư mục lưu video reup: thư mục bác chọn ở tab Video xong, chưa chọn thì KHO VIDEO/REUP DOUYIN."""
     from core.channels import default_root
     if (S.get("reup_thu_muc") or "").strip():
         return Path(S["reup_thu_muc"].strip().strip('"'))
-    return Path(S.get("root_folder") or default_root()) / "REUP DOUYIN"
+    return Path(S.get("root_folder") or default_root()) / "KHO VIDEO" / "REUP DOUYIN"
 
 
 DO_NET = {"1080": ("1080p", 1080), "1440": ("2K", 1440), "2160": ("4K", 2160)}
@@ -79,7 +79,7 @@ def co_xuat(S: dict, w: int, h: int) -> tuple:
 def ds_noi_luu(S: dict) -> dict:
     """{đường dẫn: tên hiện ra} các nơi chọn được để xuất video: REUP DOUYIN và CHƯA UP của mọi kênh app đang có."""
     from core import channels, thu_muc, vq
-    ra = {"": "REUP DOUYIN (dùng cho Kho video)"}
+    ra = {"": "KHO VIDEO · REUP DOUYIN (đăng được nhiều nơi)"}
     root = S.get("root_folder") or channels.default_root()
     for c in S.get("channels") or []:
         ra[str(channels.channel_dir(root, c["name"]) / channels.FOLDER_TODO)] = f"TikTok · {c['name']}"
@@ -101,7 +101,8 @@ def da_luu(v: dict) -> bool:
     if not v.get("da_tai"):
         return False
     if v.get("da_tai_mt") is None:
-        return Path(v["da_tai"]).exists()
+        f = Path(v["da_tai"])
+        return f.exists() or (f.parent.parent / "ĐÃ ĐĂNG HẾT" / f.name).exists()  # kho đăng xong hết thì chuyển sang đó
     try:
         return abs(Path(v["ra"]).stat().st_mtime - v["da_tai_mt"]) < 2
     except OSError:
@@ -118,7 +119,8 @@ def luu_ve(v: dict, S: dict) -> Path:
     if v.get("da_tai") and cu.parent == d and cu.exists() and cu.stat().st_size == src.stat().st_size:
         return cu  # đã tải về rồi, không chép thêm bản nữa
     if cai(S, "reup_ten_file") == "so":
-        so = [int(f.stem) for f in d.iterdir() if f.is_file() and f.stem.isdigit()]
+        noi = [d] + ([d.parent / "ĐÃ ĐĂNG HẾT"] if d.name == "REUP DOUYIN" and d.parent.name == "KHO VIDEO" else [])
+        so = [int(f.stem) for x in noi if x.is_dir() for f in x.iterdir() if f.is_file() and f.stem.isdigit()]
         dst = d / f"{max(so, default=0) + 1}{src.suffix}"
     else:
         dst = d / src.name
