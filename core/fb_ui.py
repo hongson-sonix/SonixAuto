@@ -1264,12 +1264,17 @@ def fb_nick_key(nm):
     return fb_nick.key(nm)
 
 
+def _anh_nho(uri, co=44):
+    return f'<img src="{uri}" alt="" style="width:{co}px;height:{co}px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:12px">' if uri else ""
+
+
 def _nick_head(S, n):
     """Hàng đăng nhập / đọc thử / xóa của 1 nick."""
     from . import fb_nick
     nm = n["name"]
     c = st.columns([3, 2.2, 1.5, 1.5, 1.2], vertical_alignment="center")
-    c[0].markdown(f"**{nm}**" + (f" · mã {n['uid']}" if n.get("uid") else ""))
+    from . import anh_dai_dien
+    c[0].markdown(_anh_nho(anh_dai_dien.uri("nick", nm)) + f"**{nm}**" + (f" · mã {n['uid']}" if n.get("uid") else ""), unsafe_allow_html=True)
     c[1].markdown(f"✅ Đã đăng nhập ({n.get('login_at', '')})" if n.get("logged_in") else "⚪ Chưa đăng nhập")
     if c[2].button("Đăng nhập" if not n.get("logged_in") else "Đăng nhập lại", key=f"fbn_login_{nm}", width="stretch"):
         _spawn(["--fb-login", nm])
@@ -1301,6 +1306,7 @@ _PICK_CSS = """<style>
 .fbc::after{content:'';position:absolute;right:-30px;bottom:-40px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.16)}
 .fbc .av{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.25);border:1px solid rgba(255,255,255,.4);display:grid;place-items:center;
   font:800 20px Montserrat,sans-serif;margin-bottom:10px}
+.fbc img.av{width:56px;height:56px;border-radius:50%;border:2px solid #fff;object-fit:cover;display:block;box-shadow:0 4px 12px rgba(0,0,0,.25)}
 .fbc .n{font:800 16px/1.2 Montserrat,sans-serif;color:#fff}.fbc .d{font-size:12px;opacity:.92;margin-top:3px;color:#fff}
 .fbc .go{position:absolute;right:14px;top:16px;font-size:18px;font-weight:800;opacity:.85;color:#fff}
 .fbc .bd{position:absolute;right:14px;bottom:12px;display:flex;gap:6px;z-index:1}
@@ -1310,12 +1316,13 @@ _PICK_CSS = """<style>
 _PAL = [("#1877f2", "#38bdf8"), ("#8b5cf6", "#ec4899"), ("#10b981", "#06b6d4"), ("#f97316", "#ef4444"), ("#ec4899", "#f59e0b"), ("#6366f1", "#06b6d4")]
 
 
-def _card(href, i, title, sub, badges=()):
+def _card(href, i, title, sub, badges=(), anh=""):
     from html import escape
     a, b = _PAL[i % len(_PAL)]
     bd = "".join(f'<b title="{escape(t)}">{n}</b>' for n, t in badges if n)
     return (f'<a class="fbc" href="{href}" target="_self" style="--a:{a};--b:{b}"><div class="go">→</div>'
-            f'<div class="av">{escape((title or "?")[:1].upper())}</div><div class="n">{escape(title)}</div>'
+            + (f'<img class="av" src="{anh}" alt="">' if anh else f'<div class="av">{escape((title or "?")[:1].upper())}</div>') +
+            f'<div class="n">{escape(title)}</div>'
             f'<div class="d">{sub}</div><div class="bd">{bd}</div></a>')
 
 
@@ -1366,7 +1373,7 @@ def _nhom_tong_quan(S):
 
 def _picker(S):
     """Màn chọn: các tài khoản cá nhân và các Fanpage hiện thành thẻ như Trang chủ, bấm thẻ nào vào đúng tài khoản đó."""
-    from . import fb_nick
+    from . import anh_dai_dien, fb_nick
     from urllib.parse import quote
     if st.session_state.pop("_fbn_clear", False):
         st.session_state["fbn_new"] = ""
@@ -1384,7 +1391,8 @@ def _picker(S):
             sub += f" · {cho} nhóm chờ duyệt" if cho else ""
         except Exception:
             pass
-        cards += _card(f"?go=facebook&fb={quote('n:' + n['name'])}", i, n["name"], sub, [(tb, "Thông báo chưa đọc"), (ms, "Tin nhắn chưa đọc")])
+        cards += _card(f"?go=facebook&fb={quote('n:' + n['name'])}", i, n["name"], sub, [(tb, "Thông báo chưa đọc"), (ms, "Tin nhắn chưa đọc")],
+                       anh_dai_dien.uri("nick", n["name"]))
     if cards:
         st.markdown(f'<div class="fbc-grid">{cards}</div>', unsafe_allow_html=True)
     with st.expander("➕ Thêm nick Facebook", expanded=not items):
@@ -1408,6 +1416,8 @@ def _picker(S):
     ten_found = {f[0] for f in found}
     reels = {p["name"]: p for p in fbq.pages(S) if p.get("token") and str(p.get("page_id", "")).isdigit()}
 
+    anh_dai_dien.cap_nhat_trang([(n, p["page_id"]) for n, p in reels.items()] + [(f[0], _trang_info(S, f[0])[1]) for f in found if f[0] not in reels])
+
     _dem_reels = _dem_trang
     cards = ""
     i = 2
@@ -1417,14 +1427,15 @@ def _picker(S):
         n_bl, n_tn = _dem_ht(S, pg, pf)
         badges = [(n_bl, "Bình luận chưa xem"), (n_tn, "Tin nhắn chưa xem"),
                   (cho, "Reels chờ duyệt"), (hen, "Reels đã lên lịch"), (loi, "Reels lỗi")]
-        cards += _card(f"?go=facebook&fb={quote('p:' + pg)}", i, pg, f"{pf.get('followers', '–')} người theo dõi · đọc qua «{nick}»", badges)
+        cards += _card(f"?go=facebook&fb={quote('p:' + pg)}", i, pg, f"{pf.get('followers', '–')} người theo dõi · đọc qua «{nick}»", badges, anh_dai_dien.uri("trang", pg))
         i += 1
     for name, p in reels.items():
         if name in ten_found:
             continue
         cho, hen, loi = _dem_reels(name)
         sub = "🔑 Có mã kết nối: đăng Reels qua API · thêm nick quản lý Trang để có thêm cách đăng tay"
-        cards += _card(f"?go=facebook&fb={quote('p:' + name)}", i, name, sub, [(cho, "Reels chờ duyệt"), (hen, "Reels đã lên lịch"), (loi, "Reels lỗi")])
+        cards += _card(f"?go=facebook&fb={quote('p:' + name)}", i, name, sub, [(cho, "Reels chờ duyệt"), (hen, "Reels đã lên lịch"), (loi, "Reels lỗi")],
+                       anh_dai_dien.uri("trang", name))
         i += 1
     if cards:
         st.markdown(f'<div class="fbc-grid">{cards}</div>', unsafe_allow_html=True)
@@ -1488,7 +1499,7 @@ def _tong_quan_tab(S, nm):
     tb, ms = _counts(nm)
     a, b = st.columns([4, 1.4], vertical_alignment="center")
     a.caption("Cập nhật lần cuối: " + ((ov or {}).get("cap_nhat_nhanh") or _fn.last_read(nm).get("luc", "chưa đọc"))
-              + " · bộ đăng tự động đang bật thì tự cập nhật mỗi ~10 phút")
+              + " · bộ đăng tự động đang bật thì tự cập nhật mỗi 45-90 phút")
     if b.button("Làm mới ngay", key=f"fbn_nhanh_{nm}", width="stretch", help="Đọc ẩn thông báo + tin nhắn, khoảng 40 giây"):
         f = _fn.OUT_DIR / _fn.slug(nm) / "tong_quan.json"
         t0 = time.time()
@@ -1772,7 +1783,8 @@ def _page_view(S, name):
     pf = ov.get("trang_fanpage", {}) if nick else {}
     ts = ov.get("thong_ke", {}) if nick else {}
     tot = lambda k: sum(ts.get(k, {}).get("so", [])) if ts.get(k) else "–"
-    st.markdown(f"## {name}")
+    from . import anh_dai_dien
+    st.markdown(f"## {_anh_nho(anh_dai_dien.uri('trang', name), 52)}{name}", unsafe_allow_html=True)
     cach = []
     if nick:
         cach.append(f"đọc và đăng qua nick «{nick}» (Meta Business Suite)")

@@ -262,7 +262,7 @@ def _ma_ca_nhan(x) -> bool:
 TRANG_TOI_DA = 20  # số Trang tối đa đọc mỗi lần (trước 8, lại bị Trang trùng chiếm chỗ nên thiếu Trang)
 
 
-def _discover_pages(page, log, skip_ids=()):
+def _discover_pages(page, log, skip_ids=(), nick=""):
     """Tìm các Fanpage mình quản lý (trang «Trang của bạn»). Lưu thô vào pages_links.json để kiểm lại. Trả [{name, id}]."""
     import re
     from urllib.parse import urlparse, parse_qs
@@ -277,6 +277,9 @@ def _discover_pages(page, log, skip_ids=()):
     for _ in range(7):  # cuộn đủ xa để thấy hết Trang (trước 3 lần, Trang cuối danh sách bị sót)
         page.mouse.wheel(0, 700)
         _human_pause(1, 2)
+    if nick:
+        from . import anh_dai_dien
+        anh_dai_dien.tu_trang_web(page, nick)
     try:
         links = page.evaluate("""() => [...document.querySelectorAll('[role="main"] a[href], a[href]')]
             .map(a => ({h: a.href, t: (a.innerText || '').replace(/\\s+/g, ' ').trim()})).filter(x => x.t && x.h.includes('facebook.com'))""")
@@ -414,6 +417,9 @@ def read_pages(settings, name, log=print, only=None) -> dict:
                 except Exception:
                     text = ""
                 texts[code] = text
+                if code == "thongbao":  # tiện thể lấy ảnh đại diện của nick (góc phải trang)
+                    from . import anh_dai_dien
+                    anh_dai_dien.tu_trang_web(page, name)
                 if code == "bizsuite":
                     import re as _re
                     m_ = _re.search(r"asset_id=(\d+)", page.url)
@@ -444,7 +450,7 @@ def read_pages(settings, name, log=print, only=None) -> dict:
             if "_dung" not in got and (not only or "trang_khac" in only):
                 log("Tìm các Fanpage khác của nick...")
                 try:
-                    pgs = _discover_pages(page, log, skip_ids={default_id} if default_id else ())
+                    pgs = _discover_pages(page, log, skip_ids={default_id} if default_id else (), nick=name)
                     prog["total"] += len(pgs)
                     for pg in pgs:
                         log(f"Đọc Fanpage «{pg['name']}»...")
