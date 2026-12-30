@@ -853,13 +853,20 @@ def _yt_ds_phat(page, a, muon, res, doc_het=True):
         co = [" ".join(t.split()) for t in dlg.locator("#items .label-text, ytcp-checkbox-group .label-text").all_inner_texts() if t.strip()]
     except Exception:
         pass
+    import unicodedata
+    chuan = lambda t: unicodedata.normalize("NFC", " ".join(str(t).split())).casefold()
+    labs = dlg.locator("#items label, ytcp-checkbox-group label")
+    try:
+        ten_lab = [chuan(t) for t in labs.all_inner_texts()]
+    except Exception:
+        ten_lab = []
     da, thieu = [], []
     for ten in muon:
         try:
-            lab = dlg.locator("#items label, ytcp-checkbox-group label", has_text=re.compile(rf"^\s*{re.escape(ten)}\s*$", re.I)).first
-            if not lab.count():
+            if chuan(ten) not in ten_lab:  # so tên ở Python: chữ hoa/thường tiếng Việt khớp chắc chắn
                 thieu.append(ten)
                 continue
+            lab = labs.nth(ten_lab.index(chuan(ten)))
             cb = lab.locator("[role=checkbox]").first  # trạng thái nằm ở ô #checkbox bên trong (ytcp-checkbox-lit không có aria-checked)
             if (cb.get_attribute("aria-checked") or "") != "true":
                 cb.click(timeout=5000)
