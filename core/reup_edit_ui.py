@@ -124,7 +124,6 @@ def _khung(S, vid, giao):
     if viec == "xuat":
         S["reup_thu_muc"], S["reup_do_net"] = str(gia.get("noi") or "").strip().strip('"'), str(gia.get("do_net") or "1080")
         save_settings(S)
-        st.session_state.pop("ru_noi_khac_mo", None)
         giao([str(vid)], "long_tieng")
         ss["ru_e_xuat"] = True
         _ra_app()

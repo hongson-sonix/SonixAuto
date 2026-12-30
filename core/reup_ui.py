@@ -343,42 +343,44 @@ def _khuon_video(S, v, o):
         st.rerun()
 
 
-def _luu_noi(S):
+def _luu_noi(S, key):
+    """Đổi thư mục xuất. «Chọn thư mục khác...» thì mở cửa sổ chọn thư mục của Windows, bấm huỷ thì giữ nơi cũ."""
+    from .vq_ui import _hop_chon_thu_muc
+    x = st.session_state[key]
+    if x == "__khac":
+        x = _hop_chon_thu_muc(str(reup.thu_muc_luu(S)), "Chọn thư mục xuất video reup")
+        if not x:
+            return
+    S["reup_thu_muc"] = x
+    save_settings(S)
+
+
+def _o_noi(S, cot, key):
+    """Ô chọn thư mục xuất, dùng chung cho tab Tiến trình, tab Video xong và màn hình edit."""
     ss = st.session_state
-    x = ss["ru_noi"]
-    ss["ru_noi_khac_mo"] = x == "__khac"
-    if x != "__khac":
-        S["reup_thu_muc"] = x
-        save_settings(S)
-
-
-def _luu_noi_khac(S):
-    x = st.session_state["ru_noi_khac"].strip().strip('"')
-    if x and Path(x).is_absolute():
-        S["reup_thu_muc"] = x
-        save_settings(S)
-    elif x:
-        st.toast("Ghi đủ đường dẫn, ví dụ D:\\\\Video reup")
+    noi = reup.ds_noi_luu(S)
+    dang = (S.get("reup_thu_muc") or "").strip()
+    if dang not in noi:
+        noi[dang] = dang
+    ss[key] = dang
+    cot.selectbox("Thư mục xuất", [*noi, "__khac"], key=key, on_change=_luu_noi, args=(S, key),
+                  format_func=lambda x: noi.get(x, "📁 Chọn thư mục khác trên máy..."),
+                  help="Chọn kênh nào thì video xong nằm trong thư mục CHƯA UP của kênh đó. «Chọn thư mục khác» mở cửa sổ "
+                       "của Windows để bác trỏ tới, không thấy cửa sổ thì nhìn dưới thanh tác vụ. App nhớ cho mọi video sau.")
+    loi = ss.pop("_loi_chon_tm", None)
+    if loi:
+        st.warning(f"Không mở được cửa sổ chọn thư mục ({loi}). Bác chọn 1 nơi có sẵn trong danh sách.")
 
 
 def _chon_xuat(S):
     """Bước xuất: chọn thư mục đầu ra và độ nét. Chọn 1 lần, app nhớ cho mọi video sau (màn hình edit dùng chung)."""
     ss = st.session_state
-    noi = reup.ds_noi_luu(S)
-    dang = (S.get("reup_thu_muc") or "").strip()
-    khac = dang not in noi or ss.get("ru_noi_khac_mo", False)
-    ss["ru_noi"] = "__khac" if khac else dang
     ss["ru_do_net"] = reup.do_net(S)
-    c = st.columns([3, 3, 3], vertical_alignment="bottom")
-    c[0].selectbox("Xuất ra thư mục", [*noi, "__khac"], key="ru_noi", on_change=_luu_noi, args=(S,),
-                   format_func=lambda x: noi.get(x, "Thư mục khác..."),
-                   help="Chọn kênh nào thì video xong nằm trong thư mục CHƯA UP của kênh đó.")
+    c = st.columns([4, 3, 2], vertical_alignment="bottom")
+    _o_noi(S, c[0], "ru_noi")
     c[1].segmented_control("Độ nét video", list(reup.DO_NET), key="ru_do_net", format_func=lambda x: reup.DO_NET[x][0],
                            on_change=lambda: (S.update(reup_do_net=ss["ru_do_net"] or "1080"), save_settings(S)),
                            help="2K, 4K xuất lâu hơn và file nặng hơn. Hình gốc Douyin thường chỉ 1080p.")
-    if khac:
-        c[2].text_input("Đường dẫn thư mục", dang if dang not in noi else "", key="ru_noi_khac",
-                        placeholder=r"D:\Video reup", on_change=_luu_noi_khac, args=(S,))
 
 
 def _hang_lam(S):
@@ -554,8 +556,9 @@ def _video_xong(S):
     ds.sort(key=lambda v: -v.get("xong_luc", 0))
     noi = reup.thu_muc_luu(S)
     chua = [v for v in ds if not reup.da_luu(v) and Path(v["ra"]).exists()]
-    c = st.columns([5, 2, 2], vertical_alignment="center")
-    c[0].caption(f"{len(ds)} video đã xong · thư mục xuất: **{noi}** (đổi ở tab Tiến trình, hoặc lúc bấm Xuất video)")
+    da_xuat = [v for v in ds if reup.da_luu(v)]
+    c = st.columns([5, 2, 2], vertical_alignment="bottom")
+    _o_noi(S, c[0], "ru_noi_vx")
     if c[1].button(f"Tải hết về ({len(chua)})", type="primary", icon=":material/download:", width="stretch",
                    disabled=not chua, key="ru_tai_het"):
         loi = 0
@@ -579,8 +582,13 @@ def _video_xong(S):
         S["reup_ten_file"] = kieu
         save_settings(S)
         st.rerun()
+    st.caption(f"{len(ds) - len(da_xuat)} video chờ tải · đang xuất vào **{noi}**")
+    if da_xuat and not st.toggle(f"Hiện cả {len(da_xuat)} video đã xuất", key="ru_hien_da_xuat",
+                                 help="Video tải về rồi thì app cất khỏi danh sách. Bật lên khi muốn sửa sub, edit lại hoặc xóa."):
+        cat = {v["id"] for v in da_xuat}
+        ds = [v for v in ds if v["id"] not in cat]
     if not ds:
-        st.info("Chưa có video nào xong.")
+        st.info("Video xong đã xuất hết rồi." if da_xuat else "Chưa có video nào xong.")
         return
     so_cot = 6
     for i, v in enumerate(ds[:48]):
