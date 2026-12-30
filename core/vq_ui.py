@@ -311,6 +311,41 @@ def _gom_kenh(S, pf, a, k):
                     help=f"Dùng khi video cũ của kênh đã có trên {ten}. Chỉ lấy video mới từ giờ.")
 
 
+def _nguon_cua(S, p) -> str:
+    """Tên nguồn của video: tên kênh TikTok, hoặc «Thư mục riêng» của tài khoản."""
+    from . import channels
+    for c in S.get("channels") or []:
+        if channels.channel_dir(S.get("root_folder") or "", c["name"]) in Path(p).parents:
+            return c["name"]
+    return "Thư mục riêng"
+
+
+def _luu_so(S, pf, name, nguon, wk):
+    a = vq.acc(S, pf, name)
+    vq.set_acc(S, pf, name, gom_so={**(a.get("gom_so") or {}), nguon: int(st.session_state[wk])})
+
+
+def _so_theo_kenh(S, pf, a, vids, k) -> list:
+    """Chọn số video riêng cho từng kênh TikTok gom vào (0 = kênh đó nghỉ lần này). App nhớ số cho lần sau."""
+    nhom = {}
+    for v in vids:
+        nhom.setdefault(_nguon_cua(S, v), []).append(v)
+    nho, lay = a.get("gom_so") or {}, []
+    ds = list(nhom.items())
+    for i in range(0, len(ds), 4):
+        for c, (ten, vs) in zip(st.columns(4), ds[i:i + 4]):
+            wk = f"{k}_so_{ten}"
+            st.session_state[wk] = min(int(nho.get(ten, 5)), len(vs))
+            m = c.number_input(f"{ten} (có {len(vs)})", 0, len(vs), key=wk, on_change=_luu_so, args=(S, pf, a["name"], ten, wk),
+                               help="Số video lấy lần này, theo thứ tự tên file. Để 0 thì bỏ qua kênh này lần này. App nhớ cho lần sau.")
+            c.caption(f"tới: {vs[0].name}" + (f" → {vs[int(m) - 1].name}" if m > 1 else "") if m else "nghỉ lần này")
+            lay += vs[:int(m)]
+    chon = set(lay)
+    ra = [v for v in vids if v in chon]
+    st.caption(f"Phân tích **{len(ra)}** video, {len(vids) - len(ra)} video còn lại để lần sau.")
+    return ra
+
+
 def _goi_y_con(S, pf, name, d, k):
     """Thư mục không có video nhưng thư mục con có: đưa nút bấm chọn luôn."""
     con = vq.thu_muc_con(d)[:6]
@@ -406,15 +441,18 @@ def _tab_dang(S, pf, accs):
             mode = q[0].segmented_control("Phân tích", ["all", "n", "pick"], default="n" if len(vids) > 20 else "all", key=k + "_md",
                                           label_visibility="collapsed",
                                           format_func={"all": "Tất cả", "n": "Số lượng", "pick": "Chọn video"}.get)
-            if mode == "n":
+            if mode == "n" and gom:
+                vids = _so_theo_kenh(S, pf, a, vids, k)
+            elif mode == "n":
                 kk = q[1].number_input("Bao nhiêu video", 1, len(vids), min(10, len(vids)), key=k + "_nn",
                                        label_visibility="collapsed")
                 q[2].caption(f"Phân tích **{kk}** video đầu (theo tên file), {len(vids) - kk} video còn lại để lần sau.")
                 vids = vids[:int(kk)]
             elif mode == "pick":
-                pk = st.multiselect(f"Chọn video của «{n}»", [v.name for v in vids], key=k + "_pk",
-                                    placeholder="Bấm để chọn video (gõ tên file để tìm nhanh)")
-                vids = [v for v in vids if v.name in set(pk)]
+                nhan = {str(v): (f"{_nguon_cua(S, v)} · " if gom else "") + v.name for v in vids}
+                pk = st.multiselect(f"Chọn video của «{n}»", list(nhan), key=k + "_pk", format_func=lambda x: nhan.get(x, Path(x).name),
+                                    placeholder="Bấm để chọn video (gõ tên file hoặc tên kênh để tìm nhanh)")
+                vids = [v for v in vids if str(v) in set(pk)]
         chon[n] = vids
     st.header("Bước 2 · Chọn AI viết tiêu đề & mô tả")
     opts = [m for m in MODELS if ai_key(S, m)]
