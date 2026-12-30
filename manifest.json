@@ -1,7 +1,7 @@
 {
- "version": "2.16.5",
- "built_at": "2026-12-30T08:57:46Z",
- "notes": "- **Sửa lỗi hẹn giờ TikTok sang tháng 1 đến tháng 9** («đặt giờ chưa khớp: đang là 30 tháng 12, 2026, cần 1 tháng 1, 2027»): lịch TikTok ghi \"tháng 01\", app tìm \"tháng 1\" nên không chọn được ngày. Video đã vào VIDEO LỖI vì lỗi này thì cập nhật xong đăng lại là được.",
+ "version": "2.17.0",
+ "built_at": "2026-12-30T09:01:26Z",
+ "notes": "- **Sửa hẹn giờ TikTok sang tháng 1 đến tháng 9** (xem 2.16.5). Video đã vào VIDEO LỖI vì lỗi này: cập nhật xong đăng lại.\n- **Thư mục video được sắp xếp lại**: lúc mở app, thư mục kênh TikTok tự chuyển từ `<thư mục gốc>/<Tên kênh>` vào `<thư mục gốc>/TIKTOK/<TÊN KÊNH>`; `REUP DOUYIN` vào `KHO VIDEO/REUP DOUYIN`. Không xoá, không chép đè, hàng chờ tự sửa đường dẫn. Máy nào có phần mềm khác lưu video thẳng vào thư mục cũ thì trỏ lại sang thư mục mới.\n- **Shopee, YouTube, Facebook**: gom video của nhiều kênh TikTok vào 1 tài khoản, chọn số lượng riêng từng kênh; thêm «Nguồn khác» (trỏ thư mục bất kỳ, không chuyển file, nhớ đã đăng tới đâu); chọn thư mục bằng cửa sổ Windows.\n- **TikTok**: thêm «Nguồn khác»; nhớ số video cần phân tích riêng từng kênh.\n- **YouTube**: danh sách phát, đăng video ngang / dài kèm ảnh thu nhỏ.\n- **Shopee**: chọn cho phép người khác dùng lại nội dung video.\n- **Facebook**: tab Thông báo gộp bình luận, tin nhắn, việc cần chú ý; trả lời bình luận tại chỗ; Trang đổi tên thì app tự nhận theo mã Trang; ảnh đại diện thật của nick, Trang và kênh.\n- **Xưởng Reup**: đổi thư mục xuất ngay ở mục Video xong, video đã xuất tự ẩn.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "de0ff39464f7cea7520ecc829b8875f58047409757785d054759573e8481f821",
-   "size": 78152
+   "sha256": "e64942e39ea62b06b4848fbf58e8822c933bccd4ff2118331e233f701ac063f6",
+   "size": 79607
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "7be56a17e108c92cfcaffa205365107de54c72b60e80143ed107c5a604e50e65",
+   "sha256": "b7c9900f90f674500897abbc5467c0478cd7a7a7dc2e4e7797a85ae1cebe4ae6",
    "size": 7
   },
   {
