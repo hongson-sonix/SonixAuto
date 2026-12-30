@@ -1,7 +1,8 @@
 """Ảnh đại diện thật của nick, Fanpage, kênh TikTok, YouTube, Shopee, lưu ở data/avatar để hiện trên thẻ cho dễ nhận.
 
-Trang: Facebook cho lấy công khai theo mã Trang, không cần đăng nhập. Nick: lấy kèm lúc app đọc Facebook (không mở thêm trang).
-TikTok, YouTube: lấy công khai theo @tên / mã kênh. Shopee: lấy kèm lúc đăng nhập và lúc đăng video."""
+Trang: Facebook cho lấy công khai theo mã Trang, không cần đăng nhập. Nick: lấy lúc đăng nhập và lúc app đọc Facebook.
+TikTok, YouTube: lấy công khai theo @tên / mã kênh. Shopee: lấy kèm lúc đăng nhập và lúc đăng video.
+Mọi nền tảng: vừa đăng nhập xong là lấy ảnh ngay (khi_dang_nhap). Thêm nền tảng mới thì gọi hàm này."""
 import base64
 import html
 import io
@@ -112,13 +113,17 @@ def cap_nhat_tiktok(kenhs) -> int:
     return _cap_nhat("tiktok", _lay_tiktok, [(c["name"], str(c.get("handle") or "").strip().lstrip("@")) for c in kenhs])
 
 
+def _ma_yt(u) -> str:
+    return (re.findall(r"UC[\w-]{22}", str(u or "")) or [""])[0]
+
+
 def cap_nhat_youtube(accs) -> int:
-    return _cap_nhat("youtube", _lay_youtube, [(a["name"], (re.findall(r"UC[\w-]{22}", str(a.get("url") or "")) or [""])[0]) for a in accs])
+    return _cap_nhat("youtube", _lay_youtube, [(a["name"], _ma_yt(a.get("url")) or a.get("ma_kenh")) for a in accs])
 
 
-def tu_shopee(page, ten) -> bool:
+def tu_shopee(page, ten, moi=False) -> bool:
     """Chrome đang mở Kênh người bán Shopee: lấy ảnh tài khoản ở góc phải."""
-    if not _cu(tep("shopee", ten)):
+    if not moi and not _cu(tep("shopee", ten)):
         return False
     try:
         u = page.evaluate("() => { const e = document.querySelector('img.account-avatar, [class*=\"account\"] img[src*=\"/file/\"]'); return e ? e.src : ''; }")
@@ -148,12 +153,12 @@ JS_TO = """() => { let to = null, w = 99;
   return to; }"""
 
 
-def nick_net(page, nick) -> bool:
+def nick_net(page, nick, moi=False) -> bool:
     """Trang cá nhân của nick đang mở: lấy ảnh bản to cho nét (ảnh ở góc phải chỉ 40 điểm ảnh)."""
     from PIL import Image
     f = tep("nick", nick)
     try:
-        if not _cu(f):
+        if not moi and not _cu(f):
             with Image.open(f) as im:
                 if im.width >= 100:
                     return False
@@ -161,6 +166,31 @@ def nick_net(page, nick) -> bool:
     except Exception:
         return False
     return bool(u) and luu("nick", nick, u)
+
+
+def khi_dang_nhap(loai, ten, page=None, ma="") -> str:
+    """Vừa đăng nhập xong: lấy ảnh ngay, kể cả đã có ảnh (có thể bác đổi sang tài khoản khác). Lỗi thì bỏ qua, không làm hỏng việc đăng nhập.
+    Trả về mã kênh YouTube tìm thấy (loại khác: rỗng)."""
+    try:
+        if loai == "tiktok":
+            _lay_tiktok(ten, str(ma or "").strip().lstrip("@")) if ma else None
+        elif loai == "youtube":
+            for _ in range(10):  # YouTube Studio tự chuyển sang địa chỉ có mã kênh sau vài giây
+                m = _ma_yt(page.url)
+                if m:
+                    _lay_youtube(ten, m)
+                    return m
+                time.sleep(1)
+        elif loai in ("shopee", "nick"):
+            if loai == "nick":
+                page.goto("https://www.facebook.com/me", wait_until="domcontentloaded", timeout=30000)
+            for _ in range(10):
+                if (tu_shopee if loai == "shopee" else nick_net)(page, ten, True):
+                    break
+                time.sleep(1)
+    except Exception:
+        pass
+    return ""
 
 
 def uri(loai, ten) -> str:

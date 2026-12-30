@@ -643,14 +643,16 @@ def dang_nhap(S, pf, name):
                             "✅ ĐĂNG NHẬP XONG", timeout_min=30, lock=lock)
             _pause(1.5, 2.5)
             ok = not _het_dang_nhap(page, pf)
-            if ok and pf == "shopee":
+            ma = ""
+            if ok:
                 from . import anh_dai_dien
-                anh_dai_dien.tu_shopee(page, name)
+                ma = anh_dai_dien.khi_dang_nhap(pf, name, page)
         finally:
             ctx.close()
             _close(pf, name)
     S2 = load_settings()
-    set_acc(S2, pf, name, logged_in=bool(ok), login_at=datetime.now().strftime("%Y-%m-%d %H:%M") if ok else "")
+    set_acc(S2, pf, name, logged_in=bool(ok), login_at=datetime.now().strftime("%Y-%m-%d %H:%M") if ok else "",
+            **({"ma_kenh": ma} if ma else {}))
     if ok and acc(S2, pf, name):
         tao_thu_muc(S2, acc(S2, pf, name))
         _bo_cho_dang_nhap(pf, name)

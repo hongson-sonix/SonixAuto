@@ -228,6 +228,8 @@ def login(settings, name):
             uid = _uid(ctx)
             if uid:
                 mo_khoa(name)
+                from . import anh_dai_dien
+                anh_dai_dien.khi_dang_nhap("nick", name, page)
             return bool(uid), uid
         finally:
             ctx.close()

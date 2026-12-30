@@ -591,6 +591,8 @@ def run_task(args):
                 if handle and not c.get("handle"):
                     c["handle"] = handle
                     save_settings(settings)
+                from core import anh_dai_dien
+                anh_dai_dien.khi_dang_nhap("tiktok", ch, ma=handle or c.get("handle"))
                 log(f"Đăng nhập kênh «{ch}» OK {('@' + handle) if handle else ''}")
             else:
                 log(f"Kênh «{ch}»: chưa đăng nhập được")
