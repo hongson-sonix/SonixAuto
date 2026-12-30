@@ -913,6 +913,18 @@ def _card_duyet(S, pf, a, j, themes):
             st.text_input("Tiêu đề" if pf == "youtube" else "Tiêu đề / dòng đầu", key=_k("ti", jid), max_chars=100,
                           on_change=_save, args=(jid, "cart_name", "ti"))
             if pf == "youtube":
+                st.text_input("Hashtag (nằm ngay sau tiêu đề, cách nhau dấu phẩy)", key=_k("ha", jid), on_change=_save, args=(jid, "hashtags", "ha"))
+                _td, _du = vq.tieu_de_yt(j)
+                st.caption(f"Hiện trên YouTube ({len(_td)}/100): **{_td.replace('#', chr(92) + '#')}**"
+                           + (" · không đủ chỗ nên để trong mô tả: " + ", ".join(_du) if _du else ""))
+                if st.button("✨ AI viết tiêu đề khác", key=f"vqtd_{jid}", help="Chỉ đổi tiêu đề. Mô tả, hashtag, ảnh bìa và giờ đăng giữ nguyên."):
+                    try:
+                        with st.spinner("AI đang nghĩ tiêu đề…"):
+                            vq.viet_tieu_de(S, j)
+                        _forget(jid)
+                        st.rerun()
+                    except vq.VqError as e:
+                        st.error(str(e))
                 _o_ds_phat_video(S, a, j)
             if pf == "shopee":
                 st.toggle("Cho phép người khác dùng lại nội dung", key=_k("dl", jid), on_change=_save_dl, args=(jid,),
@@ -925,7 +937,8 @@ def _card_duyet(S, pf, a, j, themes):
                 st.toast("Đang mở Chrome soạn sẵn…")
         with c3:
             st.text_area("Mô tả", key=_k("ca", jid), height=105, on_change=_save, args=(jid, "caption", "ca"))
-            st.text_input("Hashtag (cách nhau dấu phẩy)", key=_k("ha", jid), on_change=_save, args=(jid, "hashtags", "ha"))
+            if pf != "youtube":  # YouTube: ô hashtag nằm dưới tiêu đề
+                st.text_input("Hashtag (cách nhau dấu phẩy)", key=_k("ha", jid), on_change=_save, args=(jid, "hashtags", "ha"))
             cc = st.columns([1.35, 0.9])
             cc[0].date_input("Ngày đăng", key=_k("d", jid), format="DD/MM/YYYY", on_change=_save_time, args=(jid,))
             cc[1].time_input("Giờ", key=_k("t", jid), step=300, on_change=_save_time, args=(jid,))

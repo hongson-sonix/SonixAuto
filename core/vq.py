@@ -528,6 +528,48 @@ def jobs(pf, name, statuses=None) -> list:
 
 
 # ---------------- AI viết nội dung ----------------
+LUAT_TIEU_DE = """Tiêu đề video YouTube Shorts, làm người lướt qua phải tò mò và bấm xem:
+- 30-60 ký tự, 1 câu, tiếng Việt có dấu, giọng miền Nam tự nhiên, dễ hiểu.
+- Tạo khoảng trống tò mò: đặt câu hỏi, nêu chuyện lạ / ngược đời, hoặc hé 1 nửa kết quả. KHÔNG nói luôn lời giải.
+- Nói cụ thể về con vật / cây / việc trong video, không nói chung chung.
+- Phải đúng với nội dung video. KHÔNG bịa con số, kết quả hay sự việc không có trong video. Chữ trên hình hoặc tên file có câu hay thì dựa vào đó.
+- KHÔNG viết kiểu nhãn chủ đề như «Mẹo chăm sóc chuối», «Mối quan hệ kiến và rệp».
+- KHÔNG hashtag, KHÔNG ngoặc kép, KHÔNG viết hoa cả câu, tối đa 1 emoji. Không chép lại câu đầu của mô tả.
+Ví dụ kiểu câu: «Con kiến này đi cà kheo để làm gì vậy trời?», «Sao kiến lại đi bảo vệ con rệp phá cây?»"""
+
+
+def _gon_tieu_de(t) -> str:
+    """Bỏ hashtag, ngoặc kép, xuống dòng; quá 75 ký tự thì cắt ở từ gần nhất (chừa chỗ cho hashtag)."""
+    t = re.sub(r"#\S+", "", t or "").strip().strip("\"'«»“”").strip()
+    t = re.sub(r"\s+", " ", t)
+    return t if len(t) <= 75 else t[:75].rsplit(" ", 1)[0].rstrip(" ,.-:")
+
+
+def viet_tieu_de(S, job) -> str:
+    """AI viết lại riêng tiêu đề (mô tả, hashtag, giờ đăng giữ nguyên). Trả về tiêu đề mới, lỗi thì báo VqError."""
+    from . import analyze, fb_post
+    from .config import MODELS, NO_AI, ai_key
+    model = job.get("ai_model") or ""
+    if model == NO_AI or model not in MODELS or not ai_key(S, model):
+        model = fb_post.fb_model(S)
+    if not model or not ai_key(S, model):
+        raise VqError("Chưa có API key AI, bác vào Cài đặt dán key.")
+    nd = [{"type": "text", "text": f"Tên file video: {Path(job['video_path']).stem}\nMô tả đã viết: {job.get('caption') or ''}\n"
+                                   f"Tiêu đề cũ (viết câu khác hẳn): {job.get('cart_name') or ''}\nCác khung hình:"}]
+    for f in sorted((analyze.WORK_DIR / str(job["id"])).glob("f[0-9].jpg")):
+        nd.append(analyze._img(str(f)))
+    schema = {"type": "object", "properties": {"tieu_de": {"type": "string"}}, "required": ["tieu_de"], "additionalProperties": False}
+    try:
+        goi = analyze._gemini if str(model).startswith("gemini") else analyze._claude
+        t = _gon_tieu_de(goi(nd, schema, S, model, f"Bạn viết tiêu đề cho kênh YouTube «{job['channel']}».\n" + LUAT_TIEU_DE).get("tieu_de"))
+    except Exception as e:
+        raise VqError(f"AI chưa viết được tiêu đề: {str(e)[:150]}")
+    if not t:
+        raise VqError("AI trả về tiêu đề trống, bác bấm lại.")
+    db.update_job(job["id"], cart_name=t)
+    return t
+
+
 def viet_noi_dung(S, job, log=print) -> str:
     """AI xem khung hình video và viết tiêu đề + mô tả. Trả về '' nếu ổn, hoặc nội dung lỗi."""
     from . import analyze, fb_post
@@ -540,14 +582,16 @@ def viet_noi_dung(S, job, log=print) -> str:
     a = acc(S, pf, job["channel"]) or {}
     fixed = cap.parse_tags(a["hashtags"] if a.get("hashtags") is not None else cap.TAG_GOI_Y.get(nen_tang(pf), ""))
     try:  # pg={}: không lấy cài đặt của trang Facebook trùng tên (trước bị dính hashtag «reels» của trang FB)
-        r = analyze.analyze_fb(job["id"], job["video_path"], job["channel"], S, model, nen_tang=nen_tang(pf), fixed=fixed, pg={})
+        r = analyze.analyze_fb(job["id"], job["video_path"], job["channel"], S, model, nen_tang=nen_tang(pf), fixed=fixed, pg={},
+                               luat_tieu_de=LUAT_TIEU_DE if pf == "youtube" else "")
     except Exception as e:
         db.update_job(job["id"], status="vq_nhap", ai_note=f"Phân tích lỗi: {str(e)[:150]} → bác tự viết nội dung hoặc bấm AI viết lại")
         return f"{Path(job['video_path']).name}: {e}"
     note = r.get("ai_note", "")
     title = note.split("AI: ", 1)[1].split(" |")[0].strip() if "AI: " in note else ""
+    hay = _gon_tieu_de(r.pop("tieu_de", ""))
     if pf == "youtube":
-        title = (title or Path(job["video_path"]).stem.replace("_", " "))[:95]
+        title = (hay or title or Path(job["video_path"]).stem.replace("_", " "))[:95]
     r["cart_name"] = title
     db.update_job(job["id"], status="vq_nhap", **r)
     return ""
@@ -815,8 +859,26 @@ def _nhap(page, box, text, thay=True):
     return text.strip()[:20] in got
 
 
+def tieu_de_yt(job) -> tuple:
+    """YouTube: hashtag nằm ngay sau tiêu đề, vừa trong 100 ký tự YouTube cho phép. Trả về (tiêu đề kèm hashtag, các hashtag không vừa)."""
+    t = (job.get("cart_name") or "").strip()[:99]
+    du = []
+    for x in (job.get("hashtags") or "").split(","):
+        x = x.strip().lstrip("#").replace(" ", "")
+        if not x:
+            continue
+        if t and len(t) + 2 + len(x) <= 99:
+            t += " #" + x
+        else:
+            du.append(x)
+    return t, du
+
+
 def _noi_dung(job) -> tuple:
     """(tiêu đề, mô tả) cuối cùng gửi lên nền tảng."""
+    if job.get("platform") == "youtube":
+        ti, du = tieu_de_yt(job)
+        return ti, ((job.get("caption") or "").strip() + ("\n\n" + " ".join("#" + x for x in du) if du else "")).strip()
     tags = " ".join("#" + t.strip().lstrip("#") for t in (job.get("hashtags") or "").split(",") if t.strip())
     desc = (job.get("caption") or "").strip()
     if tags:
@@ -954,7 +1016,7 @@ def _yt_tai_len(page, a, job, che_do, res):
     _pause(1.5, 2.5)
     try:
         t = page.locator("#title-textarea #textbox, ytcp-social-suggestions-textbox#title-textarea #textbox").first
-        if tieu_de and not _nhap(page, t, tieu_de[:100], thay=True):
+        if tieu_de and not _nhap(page, t, tieu_de[:99] + " ", thay=True):
             res["thieu"].append("tiêu đề")
     except Exception as e:
         res["thieu"].append("tiêu đề (" + str(e)[:60] + ")")

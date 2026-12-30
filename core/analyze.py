@@ -530,8 +530,9 @@ def _trim_fb(text, mx):
     return (cut[: pos + 1] if pos > mx * 0.4 else cut.rstrip(" ,.") + "…").strip()
 
 
-def analyze_fb(job_id, video_path, page, settings, model, nen_tang="facebook", fixed=None, pg=None) -> dict:
-    """Video Facebook: AI xem khung hình + phụ đề -> caption, tên ngắn, khung bìa, hashtag."""
+def analyze_fb(job_id, video_path, page, settings, model, nen_tang="facebook", fixed=None, pg=None, luat_tieu_de="") -> dict:
+    """Video Facebook: AI xem khung hình + phụ đề -> caption, tên ngắn, khung bìa, hashtag.
+    luat_tieu_de: có thì AI viết thêm tiêu đề gây tò mò theo luật này (trả về ở khoá tieu_de)."""
     work = WORK_DIR / str(job_id)
     work.mkdir(parents=True, exist_ok=True)
     frames = []
@@ -547,6 +548,8 @@ def analyze_fb(job_id, video_path, page, settings, model, nen_tang="facebook", f
         fixed = cap.parse_tags(pg.get("hashtags") or "")
     fixed = [t for t in cap.loc_tag(fixed, nen_tang, 99) if t != "shorts"]  # bỏ tag sai nền tảng (vd «reels» trên YouTube)
     system, mx = _fb_system(settings, page, nen_tang, pg)
+    if luat_tieu_de:
+        system += "\n\nVIẾT THÊM TRƯỜNG «tieu_de» (khác trường title):\n" + luat_tieu_de
     res, note = None, ""
     if model and model != "khong_ai" and ai_key(settings, model):
         content = [{"type": "text", "text": f"VIDEO: {Path(video_path).name}. Các khung hình:"}]
@@ -559,6 +562,9 @@ def analyze_fb(job_id, video_path, page, settings, model, nen_tang="facebook", f
             "caption": {"type": "string"}, "title": {"type": "string"}, "best_frame": {"type": "integer"},
             "hashtags": {"type": "array", "items": {"type": "string"}}},
             "required": ["caption", "title", "best_frame", "hashtags"], "additionalProperties": False}
+        if luat_tieu_de:
+            schema["properties"]["tieu_de"] = {"type": "string"}
+            schema["required"].append("tieu_de")
         try:
             data = (_gemini if str(model).startswith("gemini") else _claude)(content, schema, settings, model, system)
             text, tail = cap.split_tail_tags(data["caption"])
@@ -568,7 +574,7 @@ def analyze_fb(job_id, video_path, page, settings, model, nen_tang="facebook", f
             tags = cap.loc_tag((ai_tags + fixed) if nen_tang == "youtube" else (fixed + ai_tags), nen_tang, n)
             res = {"caption": _trim_fb(text.strip(), mx), "hashtags": tags,
                    "best": max(0, min(len(frames) - 1, int(data["best_frame"]))),
-                   "note": "AI: " + (data.get("title") or "").strip()}
+                   "note": "AI: " + (data.get("title") or "").strip(), "tieu_de": (data.get("tieu_de") or "").strip()}
         except Exception as e:
             note = f"AI lỗi ({type(e).__name__}: {str(e)[:120]}) → dùng caption mẫu. "
     if res is None:
@@ -581,6 +587,7 @@ def analyze_fb(job_id, video_path, page, settings, model, nen_tang="facebook", f
     export_frame(video_path, frames[res["best"]]["t"], str(cover), width=720)
     _keep_ai(cover)
     warn = cap.check_policy(res["caption"])
-    return {"caption": res["caption"], "hashtags": ", ".join(res["hashtags"]), "frames": frames,
+    return {**({"tieu_de": res.get("tieu_de") or ""} if luat_tieu_de else {}),
+            "caption": res["caption"], "hashtags": ", ".join(res["hashtags"]), "frames": frames,
             "cover_path": str(cover), "confidence": 0,
             "ai_note": res["note"] + (f" | Có từ dễ bị bóp: {', '.join(warn)}" if warn else "")}
