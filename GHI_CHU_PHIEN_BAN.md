@@ -1,5 +1,8 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.16.5
+- **Sửa lỗi hẹn giờ TikTok sang tháng 1 đến tháng 9** («đặt giờ chưa khớp: đang là 30 tháng 12, 2026, cần 1 tháng 1, 2027»): lịch TikTok ghi "tháng 01", app tìm "tháng 1" nên không chọn được ngày. Video đã vào VIDEO LỖI vì lỗi này thì cập nhật xong đăng lại là được.
+
 ## 2.16.4
 - **Dựng tự động không còn ra 0 video vì ElevenLabs**: chọn ElevenLabs mà chưa chọn giọng (hoặc ElevenLabs lỗi, hết lượt) thì app tự đọc bằng Vbee, video vẫn ra đủ.
 - 2 video liền lỗi y hệt nhau thì bộ dựng dừng cả lượt, không dựng bù vô ích và không tốn thêm tiền AI viết lời.
