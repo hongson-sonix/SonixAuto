@@ -252,6 +252,9 @@ _NAV_BO = {"pages", "bookmarks", "groups", "watch", "marketplace", "gaming", "fr
            "profile.php", "photo", "photos", "videos", "hashtag", "search", "login.php", "recover", "fundraisers", "feeds", "memories"}
 
 
+TRANG_TOI_DA = 20  # số Trang tối đa đọc mỗi lần (trước 8, lại bị Trang trùng chiếm chỗ nên thiếu Trang)
+
+
 def _discover_pages(page, log, skip_ids=()):
     """Tìm các Fanpage mình quản lý (trang «Trang của bạn»). Lưu thô vào pages_links.json để kiểm lại. Trả [{name, id}]."""
     import re
@@ -264,7 +267,7 @@ def _discover_pages(page, log, skip_ids=()):
     _human_pause(4, 7)
     if _blocked(page):
         return []
-    for _ in range(3):
+    for _ in range(7):  # cuộn đủ xa để thấy hết Trang (trước 3 lần, Trang cuối danh sách bị sót)
         page.mouse.wheel(0, 700)
         _human_pause(1, 2)
     try:
@@ -285,12 +288,13 @@ def _discover_pages(page, log, skip_ids=()):
             key_ = parts[0]
         else:
             continue
-        if key_ in seen:
+        ten_ = " ".join(l["t"].split()).lower()
+        if key_ in seen or ten_ in seen:  # 1 Trang hay có 2 đường dẫn (mã số + tên ngắn): trước bị đọc 2 lần, chiếm chỗ Trang khác
             continue
-        seen.add(key_)
+        seen.update((key_, ten_))
         found.append({"name": l["t"], "ref": key_, "href": l["h"]})
-    pages = []
-    for f in found[:8]:
+    pages, pids = [], set(skip_ids)
+    for f in found[:TRANG_TOI_DA]:
         pid = f["ref"] if f["ref"].isdigit() else ""
         if not pid:  # trang dùng tên ngắn: mở lên lấy mã số từ mã nguồn
             try:
@@ -301,7 +305,8 @@ def _discover_pages(page, log, skip_ids=()):
             except Exception:
                 pid = ""
         f["id"] = pid
-        if pid and pid not in skip_ids:
+        if pid and pid not in pids:
+            pids.add(pid)
             pages.append({"name": f["name"], "id": pid})
     try:
         _save = {"links": links[:200], "found": found}
