@@ -175,8 +175,8 @@ def khi_dang_nhap(loai, ten, page=None, ma="") -> str:
         if loai == "tiktok":
             _lay_tiktok(ten, str(ma or "").strip().lstrip("@")) if ma else None
         elif loai == "youtube":
-            for _ in range(10):  # YouTube Studio tự chuyển sang địa chỉ có mã kênh sau vài giây
-                m = _ma_yt(page.url)
+            for _ in range(10):  # mã kênh đang đăng nhập nằm trong trang YouTube Studio (địa chỉ có khi không ghi mã)
+                m = _ma_yt(page.evaluate("() => (window.ytcfg && ytcfg.get('CHANNEL_ID')) || ''")) or _ma_yt(page.url)
                 if m:
                     _lay_youtube(ten, m)
                     return m
