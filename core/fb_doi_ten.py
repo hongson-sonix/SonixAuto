@@ -1,6 +1,6 @@
 """Fanpage đổi tên trên Facebook: app nhận Trang theo MÃ (không đổi), thấy tên mới thì tự đổi theo ở mọi chỗ.
 
-Không đổi tên, không xoá, không chuyển thư mục hay file nào: thư mục tên cũ còn video chờ đăng thì vẫn dùng tiếp thư mục đó."""
+Không đụng video: thư mục tên cũ còn video chờ đăng thì vẫn dùng tiếp. Thư mục tên cũ rỗng (không còn file nào) thì xoá cho khỏi lặp."""
 from pathlib import Path
 
 from . import db
@@ -36,6 +36,25 @@ def _con_video(d: Path) -> bool:
         return any(p.is_file() and p.suffix.lower() in VIDEO_EXTS for p in d.iterdir())
     except OSError:
         return False
+
+
+def _xoa_rong(S, cu):
+    """Xoá thư mục FACEBOOK/<TÊN CŨ> nếu bên trong không còn file nào và không nick / Trang nào dùng."""
+    from . import fbq, thu_muc
+    d = fbq.goc_mac_dinh(cu, S.get("root_folder") or "")
+    try:
+        dung = {str(thu_muc.fb_dir(S, n)).lower() for n in thu_muc.ten_facebook(S)}
+        dung |= {str(x.get("folder") or "").lower() for x in (S.get("vq_acc") or []) + (S.get("facebook_pages") or [])}
+        if not d or not Path(d).is_dir() or str(d).lower() in dung:
+            return
+        ds = sorted(Path(d).rglob("*"))
+        if any(not x.is_dir() for x in ds):
+            return
+        for x in reversed(ds):
+            x.rmdir()  # rmdir chỉ xoá được thư mục rỗng
+        Path(d).rmdir()
+    except OSError:
+        pass
 
 
 def dong_bo(S) -> list:
@@ -80,4 +99,6 @@ def dong_bo(S) -> list:
         luu = True
     if luu:
         save_settings(S)
+        for cu, _ in ra:
+            _xoa_rong(S, cu)
     return ra
