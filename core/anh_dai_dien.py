@@ -81,12 +81,33 @@ def tu_trang_web(page, nick) -> int:
     except Exception:
         return 0
     n = 0
-    if d.get("nick") and _cu(tep("nick", nick)):
+    if d.get("nick") and not tep("nick", nick).exists():  # đã có thì để trang cá nhân cập nhật bản nét
         n += luu("nick", nick, d["nick"])
     for ten, u in (d.get("trang") or {}).items():
         if _cu(tep("trang", ten)):
             n += luu("trang", ten, u)
     return n
+
+
+JS_TO = """() => { let to = null, w = 99;
+  for (const e of document.querySelectorAll('svg image')) { const r = e.getBoundingClientRect(), u = e.getAttribute('xlink:href') || e.getAttribute('href') || '';
+    if (u.startsWith('http') && r.width > w && Math.abs(r.width - r.height) < 3) { w = r.width; to = u; } }
+  return to; }"""
+
+
+def nick_net(page, nick) -> bool:
+    """Trang cá nhân của nick đang mở: lấy ảnh bản to cho nét (ảnh ở góc phải chỉ 40 điểm ảnh)."""
+    from PIL import Image
+    f = tep("nick", nick)
+    try:
+        if not _cu(f):
+            with Image.open(f) as im:
+                if im.width >= 100:
+                    return False
+        u = page.evaluate(JS_TO)
+    except Exception:
+        return False
+    return bool(u) and luu("nick", nick, u)
 
 
 def uri(loai, ten) -> str:
