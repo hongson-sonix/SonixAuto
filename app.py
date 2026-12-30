@@ -943,6 +943,10 @@ if _sec == SEC_TIKTOK:
     if _lmsg:
         st.success(_lmsg)
 if _sec == SEC_TIKTOK:  # 6 tab con của TikTok (chỉ dựng tab đang mở -> nhẹ máy)
+    from core import anh_dai_dien as _ad
+    _kbat = [c for c in S.get("channels", []) if c.get("enabled", True)]
+    _ad.cap_nhat_tiktok(_kbat)
+    st.markdown(_ad.css("tiktok", [c["name"] for c in _kbat], "pick_channels"), unsafe_allow_html=True)
     warn_nocover()
     _t = st.tabs(["Đăng video", "Duyệt & xác nhận", "Hàng chờ", "Tổng hợp", "Kênh & sản phẩm", "Nhạc nền", "Tự động",
                   "Báo lỗi Admin"],
@@ -1051,8 +1055,8 @@ D:\\SONIX_UP_VIDEO\\
             st.info("Chưa chọn kênh nào. Bấm vào tên kênh ở trên để chọn.")
         for n in sel:
             r = st.columns([3, 1.2, 3])
-            r[0].markdown(f"**{n}** · {len(counts[n])} video mới trong {FOLDER_TODO}"
-                          + (f" · {anc[n]} đang phân tích" if anc.get(n) else ""))
+            r[0].markdown(_ad.chip("tiktok", n) + f"**{n}** · {len(counts[n])} video mới trong {FOLDER_TODO}"
+                          + (f" · {anc[n]} đang phân tích" if anc.get(n) else ""), unsafe_allow_html=True)
             if r[1].button("Mở thư mục", key=f"open_{slug(n)}"):
                 open_folder(str(chs.channel_dir(ROOT, n) / FOLDER_TODO))
             if not prod.load_showcase(n)["products"]:
@@ -1178,7 +1182,7 @@ for _ in _show(tabs[1]):
         favfile.update({f"tiktok::{f['title']}": f.get("file") for f in favs})  # video cũ chọn theo tên
 
         st.divider()
-        st.header(f"{chname} · {len(jobs)} video")
+        st.markdown(f"## {_ad.chip('tiktok', chname)}{html_escape(chname)} · {len(jobs)} video", unsafe_allow_html=True)
         if not show:
             st.warning("Kênh này chưa đồng bộ Trưng bày sản phẩm → chưa có ID để gắn giỏ. Vào tab Kênh & sản phẩm bấm "
                        "'Đồng bộ Trưng bày' rồi quay lại chọn lại sản phẩm.")
@@ -1880,7 +1884,7 @@ for _ in _show(tabs[3]):
         logged = any(pdir.iterdir())
         with st.expander(f"{'' if logged else ''} {n}  ·  @{c.get('handle') or '?'}  ·  {len(sc['products'])} sản phẩm "
                          f"trưng bày  ·  {len(favs)} âm thanh yêu thích" + ("  ·  đang bận" if is_busy(n) else "")):
-            st.caption(f"Hồ sơ trình duyệt: `{pdir}`")
+            st.markdown(_ad.chip("tiktok", n) + f"**{html_escape(n)}** · hồ sơ trình duyệt: `{pdir}`", unsafe_allow_html=True)
             if _ckon:
                 _an = _ck.is_hidden(n)
                 _o = _ck.is_open(n) and not _an  # đang có cửa sổ hiện trên màn hình

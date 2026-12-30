@@ -5,6 +5,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from . import anh_dai_dien as ad
 from . import channels as chs
 from . import covers as cov
 from . import db
@@ -99,7 +100,7 @@ def _card(j, now, k):
             f'<div class="qx-t">{t:%H:%M} <span class="qx-d">{t:%d/%m}</span></div>' if t else
             f'<span class="qx-b" style="background:{col}">{lab}</span>{shop}<div class="qx-t">--:--</div>',
             unsafe_allow_html=True)
-        st.markdown(f'<div class="qx-m"><b>{plat}</b> · {html.escape(j["channel"])}</div>'
+        st.markdown(f'<div class="qx-m"><b>{plat}</b> · {ad.chip(j["platform"], j["channel"])}{html.escape(j["channel"])}</div>'
                     f'<div class="qx-f" title="{html.escape(Path(j["video_path"]).name)}">'
                     f'{html.escape(Path(j["video_path"]).name)}</div>'
                     f'<div class="qx-c">{html.escape(cap) or "<i>(chưa có caption)</i>"}</div>'
@@ -226,6 +227,7 @@ def render(S, ROOT):
     st.fragment(run_every=2 if live else 15)(_live_panel)(S)
     now = datetime.now()
     jobs = [j for j in db.list_jobs(None) if j["status"] not in ("draft", "analyzing")]
+    st.markdown("".join(ad.css(p, sorted({j["channel"] for j in jobs if j["platform"] == p})) for p in ("tiktok", "facebook")), unsafe_allow_html=True)
     names = []
     for j in jobs:
         key = ("TikTok" if j["platform"] == "tiktok" else "Facebook", j["channel"])

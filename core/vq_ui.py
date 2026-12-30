@@ -8,6 +8,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from . import anh_dai_dien as ad
+
 
 from . import db, vq
 from .config import FOLDER_DONE, FOLDER_ERR, FOLDER_TODO, slug
@@ -90,6 +92,10 @@ def render(S, pf):
     ten = vq.PF[pf]["ten"]
     st.caption(GHI_CHU[pf])
     accs = vq.accounts(S, pf)
+    if pf == "youtube":
+        ad.cap_nhat_youtube(accs)
+    st.markdown(ad.css(pf, [a["name"] for a in accs], f"vq_pick_{pf}")
+                + ad.css(pf, [a["name"] for a in sorted(accs, key=lambda a: not a.get("logged_in"))], f"vq_cd_{pf}"), unsafe_allow_html=True)
     t = st.tabs(["Đăng video", "Duyệt & xác nhận", "Hàng chờ", "Tài khoản & cài đặt"], key=f"vq_tabs_{pf}", on_change="rerun")
     if not accs:
         with t[3]:
@@ -112,6 +118,7 @@ def render_trang(S, a):
     st.markdown(CSS, unsafe_allow_html=True)
     st.caption(GHI_CHU[pf])
     accs = [a]
+    st.markdown(ad.css(pf, [a["name"]], f"vq_pick_{pf}"), unsafe_allow_html=True)
     t = st.tabs(["Đăng video", "Duyệt & xác nhận", "Hàng chờ", "Cài đặt"], key=f"vq_tabs_{pf}_{slug(a['name'])}", on_change="rerun")
     for i, fn in enumerate((_tab_dang, _tab_duyet, _tab_hang_cho)):
         if getattr(t[i], "open", True) is not False:
@@ -184,8 +191,8 @@ def _tab_dang(S, pf, accs):
         a = vq.acc(S, pf, n)
         k = _ak(pf, n)
         r = st.columns([3, 1.1, 1.1, 2])
-        r[0].markdown(f"**{n}** · {len(moi[n])} video mới trong `{vq.folder(S, a)}`"
-                      + (f" · {dang_pt[n]} đang phân tích" if dang_pt[n] else ""))
+        r[0].markdown(ad.chip(pf, n) + f"**{n}** · {len(moi[n])} video mới trong `{vq.folder(S, a)}`"
+                      + (f" · {dang_pt[n]} đang phân tích" if dang_pt[n] else ""), unsafe_allow_html=True)
         if r[1].button("Mở thư mục", key=k + "_open"):
             _open_folder(vq.folder(S, a))
         if a.get("nguon") == "chung" and r[2].button("Chép video mới", key=k + "_chep",
@@ -441,7 +448,7 @@ def _duyet_acc(S, pf, a, jobs):
     root = _root(S)
     themes = [str(p) for p in cov.theme_files(root)] if root else []
     st.divider()
-    st.header(f"{name} · {len(jobs)} video")
+    st.markdown(f"## {ad.chip(pf, name)}{html.escape(name)} · {len(jobs)} video", unsafe_allow_html=True)
     sel_ids = [j["id"] for j in jobs if st.session_state.get(_k("sel", j["id"]))]
     p = _plan(a)
 
@@ -719,7 +726,7 @@ def _card_q(j):
         st.markdown(f'<span class="qx-b" style="background:{col}">{lab}</span>'
                     + (f'<div class="qx-t">{t:%H:%M} <span class="qx-d">{t:%d/%m}</span></div>' if t else '<div class="qx-t">--:--</div>'),
                     unsafe_allow_html=True)
-        st.markdown(f'<div class="qx-m">{html.escape(j["channel"])}</div>'
+        st.markdown(f'<div class="qx-m">{ad.chip(j["platform"], j["channel"])}{html.escape(j["channel"])}</div>'
                     f'<div class="qx-f" title="{html.escape(Path(j["video_path"]).name)}">{html.escape(Path(j["video_path"]).name)}</div>'
                     f'<div class="qx-c">{html.escape(ti or cap) or "<i>(chưa có nội dung)</i>"}</div>'
                     + (f'<div class="qx-r">{html.escape(str(j.get("result") or "")[:130])}</div>'
@@ -842,8 +849,8 @@ def _tab_tai_khoan(S, pf, accs):
         name, k = a["name"], _ak(pf, a["name"])
         with st.container(border=True):
             r = st.columns([3, 1.2, 1.2])
-            r[0].markdown(f"**{name}**  \n" + (f"🟢 Đã đăng nhập ({a.get('login_at', '')})" if a.get("logged_in")
-                                               else "🟠 Chưa đăng nhập"))
+            r[0].markdown(ad.chip(pf, name) + f"**{name}**  \n" + (f"🟢 Đã đăng nhập ({a.get('login_at', '')})" if a.get("logged_in")
+                                               else "🟠 Chưa đăng nhập"), unsafe_allow_html=True)
             if r[1].button("🔑 Đăng nhập" if not a.get("logged_in") else "🔑 Đăng nhập lại", key=k + "_login", width="stretch"):
                 from . import tiktok
                 if tiktok.is_busy(vq.key(pf, name)):

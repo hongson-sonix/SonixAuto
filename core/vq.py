@@ -643,6 +643,9 @@ def dang_nhap(S, pf, name):
                             "✅ ĐĂNG NHẬP XONG", timeout_min=30, lock=lock)
             _pause(1.5, 2.5)
             ok = not _het_dang_nhap(page, pf)
+            if ok and pf == "shopee":
+                from . import anh_dai_dien
+                anh_dai_dien.tu_shopee(page, name)
         finally:
             ctx.close()
             _close(pf, name)
@@ -1225,6 +1228,8 @@ def _dang_shopee(page, a, job, che_do, res, hen=None):
     if _het_dang_nhap(page, "shopee"):
         raise VqError("Shopee đã đăng xuất tài khoản này (trang đăng nhập hiện ra). Bác vào Vườn Shopee > Tài khoản, "
                       "bấm «Đăng nhập» của tài khoản này, đăng nhập xong thì app tự đăng lại.")
+    from . import anh_dai_dien
+    anh_dai_dien.tu_shopee(page, a["name"])
     _chon_tep(page, _ban_nhe(job["video_path"]), re.compile(r"Chọn Video|Chọn video|Tải lên|Upload", re.I),
               "Không chèn được video vào Shopee.")
     for _ in range(150):  # chờ tải xong (tối đa ~10 phút)

@@ -1,8 +1,12 @@
-"""Ảnh đại diện thật của nick và Fanpage, lưu ở data/avatar để hiện trên thẻ cho dễ nhận.
+"""Ảnh đại diện thật của nick, Fanpage, kênh TikTok, YouTube, Shopee, lưu ở data/avatar để hiện trên thẻ cho dễ nhận.
 
-Trang: Facebook cho lấy công khai theo mã Trang, không cần đăng nhập. Nick: lấy kèm lúc app đọc Facebook (không mở thêm trang)."""
+Trang: Facebook cho lấy công khai theo mã Trang, không cần đăng nhập. Nick: lấy kèm lúc app đọc Facebook (không mở thêm trang).
+TikTok, YouTube: lấy công khai theo @tên / mã kênh. Shopee: lấy kèm lúc đăng nhập và lúc đăng video."""
 import base64
+import html
 import io
+import json
+import re
 import time
 
 from .config import DATA_DIR, slug
@@ -62,16 +66,65 @@ def _lay_trang(ten, ma) -> bool:
     return bool(d.get("url")) and not d.get("is_silhouette") and luu("trang", ten, d["url"])
 
 
-def cap_nhat_trang(ds) -> int:
-    """ds: [(tên Trang, mã Trang)]. Lấy ảnh còn thiếu hoặc đã cũ, chạy song song."""
+_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36",
+       "Accept-Language": "vi"}
+
+
+def _lay_tiktok(ten, ma) -> bool:
+    """ma: @tên kênh TikTok (không có @)."""
+    import requests
+    try:
+        t = requests.get(f"https://www.tiktok.com/@{ma}", headers=_UA, timeout=8).text
+        m = re.search(r'"uniqueId":"' + re.escape(ma) + r'"[^{}]*?"avatar(?:Larger|Medium)":("[^"]+")', t, re.I)
+        return bool(m) and luu("tiktok", ten, json.loads(m.group(1)))
+    except Exception:
+        return False
+
+
+def _lay_youtube(ten, ma) -> bool:
+    """ma: mã kênh UC..."""
+    import requests
+    try:
+        t = requests.get(f"https://www.youtube.com/channel/{ma}", headers=_UA, timeout=8).text
+        m = re.search(r'property="og:image" content="([^"]+)"', t)
+        return bool(m) and luu("youtube", ten, html.unescape(m.group(1)))
+    except Exception:
+        return False
+
+
+def _cap_nhat(loai, ham, ds) -> int:
+    """ds: [(tên, mã)]. Lấy ảnh còn thiếu hoặc đã cũ, chạy song song."""
     from concurrent.futures import ThreadPoolExecutor
-    can = [(t, str(m)) for t, m in dict(ds).items() if str(m or "").isdigit() and _cu(tep("trang", t)) and time.time() - _thu.get(t, 0) > 1800]
+    can = [(t, str(m)) for t, m in dict(ds).items() if m and _cu(tep(loai, t)) and time.time() - _thu.get((loai, t), 0) > 1800]
     if not can:
         return 0
     for t, _ in can:
-        _thu[t] = time.time()
+        _thu[(loai, t)] = time.time()
     with ThreadPoolExecutor(8) as ex:
-        return sum(ex.map(lambda x: _lay_trang(*x), can))
+        return sum(ex.map(lambda x: ham(*x), can))
+
+
+def cap_nhat_trang(ds) -> int:
+    return _cap_nhat("trang", _lay_trang, [(t, m) for t, m in ds if str(m or "").isdigit()])
+
+
+def cap_nhat_tiktok(kenhs) -> int:
+    return _cap_nhat("tiktok", _lay_tiktok, [(c["name"], str(c.get("handle") or "").strip().lstrip("@")) for c in kenhs])
+
+
+def cap_nhat_youtube(accs) -> int:
+    return _cap_nhat("youtube", _lay_youtube, [(a["name"], (re.findall(r"UC[\w-]{22}", str(a.get("url") or "")) or [""])[0]) for a in accs])
+
+
+def tu_shopee(page, ten) -> bool:
+    """Chrome đang mở Kênh người bán Shopee: lấy ảnh tài khoản ở góc phải."""
+    if not _cu(tep("shopee", ten)):
+        return False
+    try:
+        u = page.evaluate("() => { const e = document.querySelector('img.account-avatar, [class*=\"account\"] img[src*=\"/file/\"]'); return e ? e.src : ''; }")
+    except Exception:
+        return False
+    return bool(u) and luu("shopee", ten, re.sub(r"_tn$", "", u))
 
 
 def tu_trang_web(page, nick) -> int:
@@ -120,3 +173,26 @@ def uri(loai, ten) -> str:
         return _nho[f][1]
     except OSError:
         return ""
+
+
+LOAI = {"fbpage": "trang", "fbnick": "nick", "facebook": "trang"}
+
+
+def css(loai, tens, pills="") -> str:
+    """CSS cho ảnh nhỏ cạnh tên (dùng với chip) và ảnh trên các nút chọn (pills = key của st.pills, tens đúng thứ tự nút)."""
+    loai = LOAI.get(loai, loai)
+    o = [".sxav{display:inline-block;width:1.7em;height:1.7em;border-radius:50%;background-size:cover;background-position:center;vertical-align:middle;margin-right:.45em}"]
+    for i, t in enumerate(tens, 1):
+        u = uri(loai, t)
+        if u:
+            o.append(f".sxav-{loai}-{slug(t)}{{background-image:url({u})}}")
+            if pills:
+                o.append(f'.st-key-{pills} [data-testid="stButtonGroup"] button:nth-of-type({i})::before{{content:"";width:26px;height:26px;flex:none;'
+                         f"border-radius:50%;background:url({u}) center/cover;margin:-3px 8px -3px -6px}}")
+    return "<style>" + "".join(o) + "</style>"
+
+
+def chip(loai, ten) -> str:
+    """Ảnh nhỏ đặt trước tên. Chưa có ảnh thì rỗng."""
+    loai = LOAI.get(loai, loai)
+    return f'<span class="sxav sxav-{loai}-{slug(ten)}"></span>' if tep(loai, ten).exists() else ""
