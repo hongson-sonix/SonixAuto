@@ -422,7 +422,6 @@ def read_pages(settings, name, log=print, only=None) -> dict:
                     anh_dai_dien.tu_trang_web(page, name)
                 if code == "canhan":
                     from . import anh_dai_dien
-                    page.evaluate("() => scrollTo(0, 0)")
                     anh_dai_dien.nick_net(page, name)
                 if code == "bizsuite":
                     import re as _re
