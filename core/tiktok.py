@@ -151,14 +151,23 @@ def ask_user(page, msg, btn="✅ TIẾP TỤC", timeout_min=20, lock=None):
     page.bring_to_front()
     page.evaluate(BANNER_JS, [msg, btn])
     end = time.time() + timeout_min * 60
+    hong = 0
     while time.time() < end:
         try:
+            if page.is_closed():
+                raise TikTokError("Cửa sổ Chrome đã bị đóng trước khi bác bấm nút vàng. Bác bấm lại nút trong tool để mở lại.")
             if page.evaluate("window.__sx_continue === true"):
                 return
             if page.evaluate("!document.getElementById('__sx_banner')"):
                 page.evaluate(BANNER_JS, [msg, btn])
-        except Exception:
-            pass
+            hong = 0
+        except TikTokError:
+            raise
+        except Exception as e:
+            # trang đang chuyển (đăng nhập, tải lại) thì lỗi thoáng qua; Chrome bị tắt thì lỗi mãi -> dừng chờ
+            hong = hong + 1 if "closed" in str(e).lower() or "target" in str(e).lower() else 0
+            if hong >= 5:
+                raise TikTokError("Cửa sổ Chrome đã bị đóng trước khi bác bấm nút vàng. Bác bấm lại nút trong tool để mở lại.")
         if lock:
             lock.touch()
         time.sleep(1)

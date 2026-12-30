@@ -748,8 +748,13 @@ def _tab_tai_khoan(S, pf, accs):
             r[0].markdown(f"**{name}**  \n" + (f"🟢 Đã đăng nhập ({a.get('login_at', '')})" if a.get("logged_in")
                                                else "🟠 Chưa đăng nhập"))
             if r[1].button("🔑 Đăng nhập" if not a.get("logged_in") else "🔑 Đăng nhập lại", key=k + "_login", width="stretch"):
-                _spawn(["--vq", f"login:{pf}:{name}"])
-                st.toast("Đang mở Chrome, bác đăng nhập xong bấm nút vàng trong cửa sổ đó.")
+                from . import tiktok
+                if tiktok.is_busy(vq.key(pf, name)):
+                    st.warning(f"Chrome của «{name}» đang được tool dùng (có thể là lần đăng nhập trước vẫn đang chờ bác bấm nút vàng). "
+                               "Bác tìm cửa sổ Chrome đó trên thanh tác vụ (taskbar). Không thấy thì đợi khoảng 1 phút rồi bấm lại.")
+                else:
+                    _spawn(["--vq", f"login:{pf}:{name}"])
+                    st.toast("Đang mở Chrome, bác đăng nhập xong bấm nút vàng trong cửa sổ đó.")
             with r[2].popover("🗑 Xóa", width="stretch"):
                 st.write(f"Xóa «{name}» khỏi tool? (Video và hàng chờ vẫn giữ.)")
                 if st.button("Xóa tài khoản", key=k + "_del", type="primary"):
