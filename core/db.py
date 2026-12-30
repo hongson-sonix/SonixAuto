@@ -165,12 +165,22 @@ def reset_stuck():
                   "chưa: chưa lên thì bấm Cho chạy lại.' WHERE status='running'")
 
 
+class DuongDan(set):
+    """Tập đường dẫn, so không phân biệt hoa thường (Windows): thư mục đổi tên sang in hoa vẫn nhận ra video cũ, không đăng trùng."""
+
+    def __init__(self, ds=()):
+        super().__init__(str(x).lower() for x in ds)
+
+    def __contains__(self, p):
+        return super().__contains__(str(p).lower())
+
+
 def active_paths(platform="tiktok") -> set:
     """Video đang nằm trong quy trình (chưa đăng xong) -> không quét lại."""
     with conn() as c:
-        return {r[0] for r in c.execute(
+        return DuongDan(r[0] for r in c.execute(
             "SELECT video_path FROM jobs WHERE status IN ('analyzing','draft','pending','running','paused') "
-            "AND platform=?", (platform,))}
+            "AND platform=?", (platform,)))
 
 
 def taken_times(channel) -> set:

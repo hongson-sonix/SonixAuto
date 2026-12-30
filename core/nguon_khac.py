@@ -117,7 +117,7 @@ def video_moi(loai, ten, min_age=20) -> list:
     xong = _nho(loai, ten, "xong")
     pf = ("facebook", "fbpage") if loai == "facebook" else (loai, loai)
     with db.conn() as c:
-        co = {r[0] for r in c.execute("SELECT video_path FROM jobs WHERE platform IN (?,?) AND channel=?", (*pf, ten))}
+        co = db.DuongDan(r[0] for r in c.execute("SELECT video_path FROM jobs WHERE platform IN (?,?) AND channel=?", (*pf, ten)))
     out, now = [], time.time()
     for p in v:
         try:

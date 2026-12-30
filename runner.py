@@ -798,6 +798,11 @@ def main():
         _sd.sua_thu_muc_video(load_settings(), log)
     except Exception as e:
         log(f"! Sửa đường dẫn cũ lỗi: {e}")
+    try:  # máy vừa cập nhật: sắp xếp thư mục video trước khi đăng (lúc mở app có thể bị bỏ qua vì bộ đăng cũ chưa tắt hẳn)
+        from core import gom_kenh as _gk
+        _gk.chay(log)
+    except Exception as e:
+        log(f"! Sắp xếp thư mục video lỗi: {e}")
     _dk.low_priority()  # nhường CPU cho việc khác của bác (Chrome, ffmpeg tool mở cũng nhường theo)
     threading.Thread(target=_beat_forever, name="nhip-tim", daemon=True).start()
     db.reset_stuck()

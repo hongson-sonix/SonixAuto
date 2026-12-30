@@ -17,8 +17,22 @@ def _gop(cu: Path, moi: Path):
             x.rename(y)
         elif x.is_dir() and y.is_dir():
             _gop(x, y)
+        elif x.name.lower() == "desktop.ini":  # biểu tượng thư mục, app tự tạo lại
+            x.unlink()
     if not any(cu.iterdir()):
         cu.rmdir()
+
+
+def _sua_tung_viec(cu: Path, moi: Path):
+    """Mới chuyển được một phần (file đang mở): việc nào file đã sang chỗ mới thì sửa đường dẫn việc đó."""
+    s = str(cu)
+    with db.conn() as c:
+        ds = [r[0] for r in c.execute("SELECT DISTINCT video_path FROM jobs WHERE substr(video_path, 1, ?)=?", (len(s), s))]
+    for v in ds:
+        if v[len(s):len(s) + 1] in ("\\", "/") and not Path(v).exists():
+            m = str(moi) + v[len(s):]
+            if Path(m).exists():
+                db.rename_video_path(v, m)
 
 
 def _con_ghi(cu: Path) -> bool:
@@ -72,6 +86,8 @@ def _mot(cu: Path, moi: Path, log) -> bool:
         _sua_nguon_khac(cu, moi)
         log(f"Đã sắp xếp {cu} -> {moi}")
         return True
+    if moi.is_dir() and cu.is_dir():
+        _sua_tung_viec(cu, moi)
     return False
 
 

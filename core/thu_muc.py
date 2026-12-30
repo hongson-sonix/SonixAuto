@@ -98,4 +98,9 @@ def tao_tat_ca(S) -> list:
         kho.tao(S, made)
     except Exception:
         pass
+    try:  # tô màu thư mục theo nền tảng (Windows)
+        from . import bieu_tuong
+        bieu_tuong.chay_nen(S)
+    except Exception:
+        pass
     return made

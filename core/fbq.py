@@ -97,7 +97,7 @@ def _natural(p: Path):
 def _known_paths() -> set:
     """Mọi video Facebook đang có trong hàng chờ (kể cả lỗi) -> không quét lại."""
     with db.conn() as c:
-        return {r[0] for r in c.execute("SELECT video_path FROM jobs WHERE platform IN ('facebook', 'fbpage')")}
+        return db.DuongDan(r[0] for r in c.execute("SELECT video_path FROM jobs WHERE platform IN ('facebook', 'fbpage')"))
 
 
 def new_videos(pg, min_age=0) -> list:

@@ -259,7 +259,7 @@ def _natural(p: Path):
 def _known(pf, name) -> set:
     kia = "facebook" if pf == "fbpage" else pf  # Trang: video đã đưa sang đăng qua API thì không lấy đăng tay nữa
     with db.conn() as c:
-        return {r[0] for r in c.execute("SELECT video_path FROM jobs WHERE platform IN (?, ?) AND channel=?", (pf, kia, name))}
+        return db.DuongDan(r[0] for r in c.execute("SELECT video_path FROM jobs WHERE platform IN (?, ?) AND channel=?", (pf, kia, name)))
 
 
 def _da_chep_file(pf, name) -> Path:
