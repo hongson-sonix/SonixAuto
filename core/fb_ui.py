@@ -1446,8 +1446,7 @@ def _picker(S):
         if name in ten_found:
             continue
         cho, hen, loi = _dem_reels(name)
-        sub = ("🟢 Đăng Reels qua mã kết nối · thư mục " + __import__("html").escape(str(fbq.base(p) or "chưa có"))) if S.get("fb_reels_api") \
-            else "🔑 Có mã kết nối (bài viết, bình luận) · Reels qua mã đã tắt: cần nick quản lý Trang trong app để đăng Reels"
+        sub = "🔑 Có mã kết nối: đăng Reels qua API · thêm nick quản lý Trang để có thêm cách đăng tay"
         cards += _card(f"?go=facebook&fb={quote('p:' + name)}", i, name, sub, [(cho, "Reels chờ duyệt"), (hen, "Reels đã lên lịch"), (loi, "Reels lỗi")])
         i += 1
     if cards:
@@ -1734,30 +1733,44 @@ def _thong_bao_trang(S, name, nick, pf, tok):
         st.markdown(f"{ic} **{t}**  \n<span style='color:#64748b;font-size:.9em'>{d}</span>", unsafe_allow_html=True)
 
 
+def _co_ma(S, name):
+    """Trang có mã kết nối dùng được (hoặc None)."""
+    return next((p for p in fbq.pages(S) if p["name"] == name and p.get("token") and str(p.get("page_id", "")).isdigit()), None)
+
+
+CACH_REELS = {"tay": "🖐 Đăng tay (trình duyệt)", "api": "🔑 Đăng qua API (mã kết nối)"}
+
+
 def _reels_trang(S, name, nick, asset):
-    """Tab Reels: Trang có mã kết nối -> đăng qua mã (giữ nguyên); không có mã -> đăng bằng Chrome của nick quản lý Trang."""
-    tok = next((p for p in fbq.pages(S) if p["name"] == name and p.get("token") and str(p.get("page_id", "")).isdigit()), None)
-    if tok and S.get("fb_reels_api"):
+    """Tab Reels: Trang vừa có nick quản lý vừa có mã kết nối thì bác chọn đăng tay hay đăng qua API; chỉ có 1 cách thì dùng cách đó."""
+    tok = _co_ma(S, name)
+    tay = bool(nick and asset)
+    cach = "tay" if tay else ("api" if tok else "")
+    if tay and tok:
+        k = f"fb_cach_{name}"
+        if k not in st.session_state:
+            st.session_state[k] = tok.get("reels_cach") if tok.get("reels_cach") in CACH_REELS else "tay"
+        cach = st.radio("Đăng Reels bằng cách nào?", list(CACH_REELS), key=k, horizontal=True, format_func=CACH_REELS.get)
+        st.caption("Chọn cho riêng Trang này, tool nhớ lại lần sau. Video đã duyệt / đã hẹn bằng cách kia vẫn chạy bình thường, "
+                   "1 video chỉ vào 1 cách nên không bị đăng trùng.")
+    if tok and cach != tok.get("reels_cach"):  # nhớ cách của riêng Trang này
+        tok["reels_cach"] = cach
+        save_settings(S)
+    if cach == "api":
+        st.caption("Lưu ý: 20 Reels đăng qua API trên Làng Kỳ Cục (tên cũ Làm Vườn Dễ Ẹt) cộng lại chỉ khoảng 5 view, đăng tay cùng Trang được nhiều hơn hẳn."
+                   + ("" if tay else " Muốn đăng tay Trang này: thêm và đăng nhập nick quản lý Trang (Vườn Facebook → ➕ Thêm nick Facebook)."))
         _reels_fanpage(S, name)
-        _o_reels_api(S)
         return
-    if nick and asset:
+    if cach == "tay":
         from . import vq, vq_ui
         _bang_khoa(nick)
-        st.info(f"🛡️ Reels của Trang này đăng bằng trình duyệt của nick «{nick}» (đăng tay lên lịch). Đo thật trên Làm Vườn Dễ Ẹt: "
-                "Reels đăng qua mã kết nối gần như 0 view nên đã tắt cách đó. Để nick quản trị an toàn, giữ 1-2 Reels/ngày mỗi Trang.")
+        st.info(f"🛡️ Reels của Trang này đăng bằng trình duyệt của nick «{nick}» (đăng tay lên lịch). "
+                "Để nick quản trị an toàn, giữ 1-2 Reels/ngày mỗi Trang.")
         vq_ui.render_trang(S, vq.dam_bao_trang(S, name, nick, asset))
-        if tok:
-            _o_reels_api(S)
         return
     if nick:
         st.warning(f"Nick «{nick}» có quản lý Trang này nhưng tool chưa lấy được mã Trang thật. Bác vào nick «{nick}», bấm **Đọc thử** lại "
                    "là đăng được, không cần dán mã kết nối.")
-        return
-    if tok:
-        st.warning("Đăng Reels qua mã kết nối đã tắt (đo thật gần như 0 view). Để đăng Reels cho Trang này, bác thêm và đăng nhập "
-                   "nick quản lý Trang (Vườn Facebook → ➕ Thêm nick Facebook), tool sẽ đăng bằng trình duyệt.")
-        _o_reels_api(S)
         return
     st.info("Trang này chưa có mã kết nối và chưa có nick quản lý Trang trong app. Cách 1: thêm và đăng nhập nick quản lý Trang "
             "(Vườn Facebook → ➕ Thêm nick Facebook) rồi bấm Đọc thử, tool sẽ tự đăng bằng trình duyệt. Cách 2: dán mã kết nối bên dưới.")
@@ -1777,7 +1790,7 @@ def _page_view(S, name):
     if nick:
         cach.append(f"đọc và đăng qua nick «{nick}» (Meta Business Suite)")
     if tok:
-        cach.append("Reels đăng qua mã kết nối" if S.get("fb_reels_api") else "có mã kết nối (bài viết, bình luận)")
+        cach.append("có mã kết nối (Reels chọn được đăng tay hoặc API)" if nick else "Reels đăng qua API (mã kết nối)")
     st.caption(("Trang này: " + " · ".join(cach) + ".") if cach else "Chưa có nick quản lý Trang và chưa có mã kết nối.")
     cho, hen, loi = _dem_trang(name)
     n_tb = int(pf.get("binh_luan_moi") or 0) + int(pf.get("tin_nhan_moi") or 0) + loi
@@ -1896,25 +1909,9 @@ def render(S):
     elif v.startswith("r:"):
         _back("Chọn Fanpage khác")
         _head(f"Đăng Reels: {v[2:]}", 0, "#ec4899", "#f59e0b")
-        if S.get("fb_reels_api"):
-            _reels_fanpage(S, v[2:])
-        else:
-            st.warning("Đăng Reels qua mã kết nối đã tắt (đo thật gần như 0 view). Bác vào Trang đó trong Vườn Facebook, tab Reels, "
-                       "để đăng bằng trình duyệt của nick quản lý Trang.")
-        _o_reels_api(S)
+        _reels_fanpage(S, v[2:])
     else:
         _picker(S)
-
-
-def _o_reels_api(S):
-    with st.expander("Đăng Reels qua mã kết nối (đang tắt, không khuyên dùng)"):
-        st.caption("Đo thật: 20 Reels đăng qua mã trên Làm Vườn Dễ Ẹt (11-19/11) cộng lại chỉ khoảng 5 view, trong khi đăng tay "
-                   "cùng trang được hàng trăm tới hàng chục nghìn view. Mã kết nối vẫn dùng cho bài viết, bình luận, thống kê.")
-        v = st.toggle("Bật lại đăng Reels qua mã kết nối", value=bool(S.get("fb_reels_api")), key="fb_reels_api_tg")
-        if v != bool(S.get("fb_reels_api")):
-            S["fb_reels_api"] = v
-            save_settings(S)
-            st.rerun()
 
 
 def _reels_fanpage(S, name):

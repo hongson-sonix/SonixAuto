@@ -32,8 +32,8 @@ REUP = "REUP DOUYIN"  # thư mục Xưởng Reup lưu video (ở thư mục gố
 XONG = "ĐÃ ĐĂNG HẾT"
 DONE = {"vq_xong", "vq_hen", "done", "posted", "scheduled", "scheduled_fb"}
 LOI = {"vq_loi", "error", "check", "vq_lo"}
-TEN_PF = {"shopee": "🛍 Shopee", "youtube": "▶️ YouTube", "fbpage": "📘 Trang", "fbnick": "👤 FB cá nhân",
-          "facebook": "📘 Trang (mã)"}
+TEN_PF = {"shopee": "🛍 Shopee", "youtube": "▶️ YouTube", "fbpage": "📘 Trang (đăng tay)", "fbnick": "👤 FB cá nhân",
+          "facebook": "🔑 Trang (API)"}
 
 
 def goc(S) -> Path | None:
@@ -135,7 +135,7 @@ def noi_dang(S) -> list:
         if a.get("pf") in TEN_PF:
             out.append((a["pf"], a["name"], f"{TEN_PF[a['pf']]} · {a['name']}"))
             co.add(a["name"])
-    for pg in fbq.pages(S) if S.get("fb_reels_api") else []:  # đã tắt đăng Reels qua mã (gần như 0 view)
+    for pg in fbq.pages(S):
         if pg.get("token") and pg.get("name"):
             out.append(("facebook", pg["name"], f"{TEN_PF['facebook']} · {pg['name']}"))
     return out
@@ -166,6 +166,9 @@ def gui(S, items, dich) -> int:
         for pf, name in dich:
             if da.get(it["vid"], {}).get((pf, name)):
                 continue
+            kia = {"facebook": "fbpage", "fbpage": "facebook"}.get(pf)  # cùng 1 Trang: chỉ 1 cách (đăng tay hoặc API), không đăng trùng
+            if kia and da.get(it["vid"], {}).get((kia, name)):
+                continue
             if pf != "youtube" and la_ngang(it["path"]):  # video ngang chỉ đăng YouTube
                 continue
             if pf == "facebook":
@@ -178,6 +181,7 @@ def gui(S, items, dich) -> int:
             with db.conn() as c:
                 c.execute("INSERT OR REPLACE INTO kho_dich (vid, pf, name, job_id, created_at) VALUES (?,?,?,?,?)",
                           (it["vid"], pf, name, jid, db.now_str()))
+            da.setdefault(it["vid"], {})[(pf, name)] = {"id": jid}
             n += 1
     return n
 

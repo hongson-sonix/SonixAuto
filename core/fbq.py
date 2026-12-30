@@ -96,7 +96,7 @@ def _natural(p: Path):
 def _known_paths() -> set:
     """Mọi video Facebook đang có trong hàng chờ (kể cả lỗi) -> không quét lại."""
     with db.conn() as c:
-        return {r[0] for r in c.execute("SELECT video_path FROM jobs WHERE platform='facebook'")}
+        return {r[0] for r in c.execute("SELECT video_path FROM jobs WHERE platform IN ('facebook', 'fbpage')")}
 
 
 def new_videos(pg, min_age=0) -> list:
@@ -142,7 +142,7 @@ def auto_scan(settings) -> int:
     """Chế độ tự động: đưa video mới (đã chép xong) trong CHƯA UP vào phân tích. Trả về số video thêm."""
     n = 0
     for pg in pages(settings):
-        if not pg.get("auto") or not pg.get("token") or base(pg) is None:
+        if not pg.get("auto") or pg.get("reels_cach") != "api" or not pg.get("token") or base(pg) is None:  # chỉ tự lấy khi bác chọn API
             continue
         for v in new_videos(pg, min_age=60):
             db.add_job(platform="facebook", channel=pg["name"], video_path=str(v), status="analyzing",
