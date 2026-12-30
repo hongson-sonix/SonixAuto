@@ -151,19 +151,41 @@ def thu_muc_ngoai(a) -> Path:
 
 
 def tro_thu_muc(S, a, f) -> bool:
-    """Bác trỏ tới 1 thư mục: lấy video ĐÚNG trong thư mục đó (không tự đổi sang CHƯA UP), lưu luôn. Trỏ về thư mục mặc định thì về kiểu CHƯA UP → ĐÃ UP."""
+    """Bác đặt «Nguồn khác» = 1 thư mục trên máy: lấy video đúng trong đó, giữ nguyên file, tool nhớ đã đăng tới đâu. Lưu luôn.
+    Trỏ vào thư mục gốc / CHƯA UP của chính kênh này thì coi như không dùng nguồn khác."""
     f = str(f or "").strip().strip('"')
     if not f:
         return False
     d, g = Path(f), goc(S, a)
     if d in (g, g / FOLDER_TODO):
-        set_acc(S, a["pf"], a["name"], nguon="rieng", folder=str(g))
+        bo_nguon_khac(S, a)
         return True
     kw = {"nguon": "ngoai", "thu_muc_ngoai": f, "folder": str(g)}
     if f != (a.get("thu_muc_ngoai") or ""):
         kw["tu_video"] = ""
     set_acc(S, a["pf"], a["name"], **kw)
     return True
+
+
+def bo_nguon_khac(S, a):
+    """Xoá đường dẫn nguồn khác: lần duyệt sau lấy từ CHƯA UP. Video đã đăng / đã lên lịch / đang chờ duyệt để nguyên; vẫn nhớ video đã đăng."""
+    set_acc(S, a["pf"], a["name"], nguon="rieng", thu_muc_ngoai="", tu_video="", folder=str(goc(S, a)))
+
+
+def ghim_goc(S):
+    """Thư mục gốc của mọi tài khoản cố định theo tên (CHƯA UP app tạo sẵn). Máy cũ từng đặt thư mục riêng ở chỗ khác:
+    còn video trong đó thì chuyển thành «Nguồn khác» để không mất video, không thì bỏ."""
+    r = S.get("root_folder") or ""
+    if not r or not Path(r).is_dir():
+        return
+    for a in list(S.get("vq_acc") or []):
+        if a.get("pf") not in PF or not (a.get("folder") or "").strip():
+            continue
+        g, b = goc(S, a), folder(S, a, FOLDER_DONE).parent
+        if b != g and not la_ngoai(a) and ds_ngoai(b / FOLDER_TODO):
+            tro_thu_muc(S, a, str(b / FOLDER_TODO))
+        elif a["folder"] != str(g):
+            set_acc(S, a["pf"], a["name"], folder=str(g))
 
 
 def thu_muc_con(d) -> list:
@@ -1587,6 +1609,22 @@ def _thu_lai_khi_dong(j, loi) -> bool:
     return True
 
 
+def _vao_loi(S, jid, log=print):
+    """Video lỗi hẳn (không phải chờ đăng nhập / hết lượt / tự thử lại): file trong CHƯA UP chuyển sang VIDEO LỖI. File ở nguồn khác để nguyên.
+    Bác bấm «Đăng lại» thì tool đăng từ VIDEO LỖI, xong chuyển sang ĐÃ UP."""
+    j = db.get_job(jid)
+    a = acc(S, j["platform"], j["channel"]) if j else None
+    if not a or j["status"] != "vq_loi" or not _duoc_chuyen(S, a, j["video_path"]):
+        return
+    try:
+        moi = move(S, a, j["video_path"], FOLDER_ERR)
+        if moi != j["video_path"]:
+            db.update_job(jid, video_path=moi)
+            log(f"  → đã chuyển {Path(moi).name} sang {FOLDER_ERR}")
+    except Exception as e:
+        log(f"  (chưa chuyển được video sang {FOLDER_ERR}: {str(e)[:100]})")
+
+
 def _bo_cho_dang_nhap(pf, name):
     """Đăng nhập lại xong: video đang chờ đăng nhập của tài khoản này được đăng tiếp."""
     with db.conn() as c:
@@ -1706,6 +1744,7 @@ def chay_den_gio(S, log=print):
                 db.update_job(j["id"], status="vq_cho", result=r["loi"])
             elif not r["ok"] and "giờ hẹn" in r["loi"]:  # kênh không nhận giờ hẹn -> để tới giờ đăng thẳng
                 db.update_job(j["id"], status="vq_cho", result=f"Không hẹn được trên {ten}: " + r["loi"] + " → tới giờ tool đăng thẳng.")
+            _vao_loi(S, j["id"], log)
             log("  " + (f"✔ đã hẹn trên {ten}" if r["ok"] else "✖ " + r["loi"]))
             return j, r
         if now < t:
@@ -1727,6 +1766,7 @@ def chay_den_gio(S, log=print):
             _cho_luot(j)
         elif not r["ok"] and YT_CHUA_XONG in r["loi"]:
             db.update_job(j["id"], status="vq_cho", result=r["loi"])
+        _vao_loi(S, j["id"], log)
         log("  " + ("✔ đã đăng" if r["ok"] else "✖ " + r["loi"]))
         return j, r
     return None
