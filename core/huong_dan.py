@@ -50,8 +50,8 @@ STEPS = [
            "mô tả, hashtag → bác xem và Xác nhận → <b>Hàng chờ</b> tự đăng theo giờ.",
          c="Video chỉ đăng sau khi bác xác nhận. Gắn giỏ hàng: chọn sản phẩm ở tab Kênh & sản phẩm."),
     dict(go="facebook", sel=TABS, t="Vườn Facebook",
-         b="Thêm nick Facebook, đăng nhập một lần trong app. Mỗi nick và Trang có: Tổng quan, Đăng bài, Tin nhắn, "
-           "Reels, Thông báo, Quản lý nhóm.",
+         b="Thêm nick Facebook, đăng nhập một lần trong app. Mỗi nick và Trang có: Tổng quan, Đăng bài, "
+           "Thông báo (gồm bình luận, tin nhắn, việc cần chú ý), Reels. Nick có thêm Marketplace, Quản lý nhóm.",
          c="Trang có mã kết nối thì đăng bằng mã; không có thì app dùng nick quản lý Trang. Đăng nhóm có giới hạn mỗi ngày."),
     dict(go="shopee", sel=TABS, t="Vườn Shopee",
          b="Tab <b>Tài khoản & cài đặt</b>: thêm tài khoản, đăng nhập. <b>Đăng video</b> → <b>Duyệt & xác nhận</b> → "

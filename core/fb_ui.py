@@ -1464,11 +1464,11 @@ def _frag_msg(S, nm):
         st.info("Chưa có số liệu. Bấm **Đọc thử** ở trên.")
         return
     from . import fb_hop_thu
-    fb_hop_thu.render_nick(S, nm, ov, _spawn, _wait_file)
+    fb_hop_thu.render_nick(S, nm, ov, _spawn, _wait_file, _viec_nick(nm))
 
 
 def _viec_nick(nm):
-    """Việc cần chú ý của nick trong tool: Reels lỗi, Reels sắp đăng (giống tab Thông báo của Trang)."""
+    """Việc cần chú ý của nick trong tool: Reels lỗi, Reels sắp đăng (giống Trang)."""
     return _viec_reels(db.list_jobs(["vq_loi", "vq_lo"], "fbnick", nm), db.list_jobs(["vq_cho", "vq_hen"], "fbnick", nm))
 
 
@@ -1478,17 +1478,6 @@ def _viec_reels(loi, sap):
         t = j.get("scheduled_at") or ""
         ra.append(("🗓", f"Reels sắp đăng {t[11:16]} {t[8:10]}/{t[5:7]}", Path(j.get("video_path") or "").name, False))
     return ra
-
-
-@st.fragment(run_every=40)
-def _frag_notif(S, nm):
-    from . import fb_nick as _fn
-    ov = _fn.overview(nm)
-    if not ov:
-        st.info("Chưa có số liệu. Bấm **Đọc thử** ở trên.")
-        return
-    from . import fb_hop_thu
-    fb_hop_thu.render_tb(f"tbn_{nm}", nm, fb_hop_thu.tb_cua(S, nm), _spawn, _viec_nick(nm))
 
 
 def _tong_quan_tab(S, nm):
@@ -1655,11 +1644,9 @@ def _account(S, nm):
     _nick_head(S, n)
     _bang_khoa(nm)
     _watch(nm)
-    from . import fb_hop_thu
-    tb = _counts(nm)[0]
-    ms = sum(fb_hop_thu.dem_nick(nm, fb_nick.overview(nm)))
-    tabs = st.tabs(["📊 Tổng quan", "✍️ Đăng bài", "💬 Bình luận & tin nhắn" + (f" ({ms})" if ms else ""), "🎬 Reels", "🛒 Marketplace",
-                    "🔔 Thông báo" + (f" ({tb})" if tb else ""), "👥 Quản lý nhóm"], key=f"tab_fb_acc_{nm}", on_change="rerun")
+    tb = sum(_counts(nm)) + sum(v[3] for v in _viec_nick(nm))
+    tabs = st.tabs(["📊 Tổng quan", "✍️ Đăng bài", "🔔 Thông báo" + (f" ({tb})" if tb else ""), "🎬 Reels", "🛒 Marketplace", "👥 Quản lý nhóm"],
+                   key=f"tab_fb_acc_{nm}", on_change="rerun")
     with tabs[0]:
         _tong_quan_tab(S, nm)
     with tabs[1]:
@@ -1675,8 +1662,6 @@ def _account(S, nm):
     with tabs[4]:
         _mkt_box(S, nm)
     with tabs[5]:
-        _frag_notif(S, nm)
-    with tabs[6]:
         _groups_box(S, nm)
 
 
@@ -1713,24 +1698,13 @@ def _dem_ht(S, name, pf) -> tuple:
     return fb_hop_thu.dem(_ma_ht(S, name), pf or {})
 
 
-def _thong_bao_trang(S, name, nick, pf, tok):
-    """Tab Thông báo của Trang: thông báo Facebook của Trang + bình luận/tin nhắn mới, Reels lỗi, Reels sắp đăng, mã kết nối sắp hết hạn."""
-    from . import fb_hop_thu
-    viec = []
-    bl, tn = _dem_ht(S, name, pf)
-    if bl:
-        viec.append(("💬", f"{bl} bình luận chưa xem", "Xem ở tab Bình luận & tin nhắn, phần Bình luận", True))
-    if tn:
-        viec.append(("✉️", f"{tn} tin nhắn khách gửi Trang chưa xem", "Xem ở tab Bình luận & tin nhắn, phần Tin nhắn", True))
-    viec += _viec_reels(db.list_jobs(["error"], "facebook", name) + db.list_jobs(["vq_loi", "vq_lo"], "fbpage", name),
-                        db.list_jobs(["pending", "scheduled_fb"], "facebook", name) + db.list_jobs(["vq_cho", "vq_hen"], "fbpage", name))
+def _viec_trang(S, name, tok):
+    """Việc cần chú ý của Trang trong app: Reels lỗi, Reels sắp đăng, hạn mã kết nối."""
+    viec = _viec_reels(db.list_jobs(["error"], "facebook", name) + db.list_jobs(["vq_loi", "vq_lo"], "fbpage", name),
+                       db.list_jobs(["pending", "scheduled_fb"], "facebook", name) + db.list_jobs(["vq_cho", "vq_hen"], "fbpage", name))
     if tok and tok.get("token_expiry"):
         viec.append(("🔑", "Mã kết nối", f"Hết hạn: {tok['token_expiry']}", False))
-
-    def het():
-        fb_hop_thu.xem_bl(_ma_ht(S, name), pf, pf.get("binh_luan") or [], het=True)
-        fb_hop_thu.xem_tn(_ma_ht(S, name), pf)
-    fb_hop_thu.render_tb(f"tbt_{name}", nick, fb_hop_thu.tb_cua(S, nick, name), _spawn, viec, het, bl + tn, trang=True)
+    return viec
 
 
 def _co_ma(S, name):
@@ -1778,7 +1752,7 @@ def _reels_trang(S, name, nick, asset):
 
 
 def _page_view(S, name):
-    """Mọi Fanpage dùng chung 6 tab như nick cá nhân: Tổng quan · Đăng bài · Bình luận & tin nhắn · Reels · Thông báo · Biểu đồ."""
+    """Mọi Fanpage dùng chung 5 tab như nick cá nhân: Tổng quan · Đăng bài · Thông báo · Reels · Biểu đồ."""
     _back("Chọn Fanpage khác")
     nick, asset, ov = _trang_info(S, name)
     tok = next((p for p in fbq.pages(S) if p["name"] == name and p.get("token") and str(p.get("page_id", "")).isdigit()), None)
@@ -1795,9 +1769,8 @@ def _page_view(S, name):
     cho, hen, loi = _dem_trang(name)
     n_bl, n_tn = _dem_ht(S, name, pf)
     from . import fb_hop_thu
-    n_tb = n_bl + n_tn + loi + len(fb_hop_thu.tb_moi(nick, fb_hop_thu.tb_cua(S, nick, name)))
-    names = ["📊 Tổng quan", "✍️ Đăng bài", "💬 Bình luận & tin nhắn" + (f" ({n_bl + n_tn})" if n_bl + n_tn else ""),
-             "🎬 Reels" + (f" ({cho})" if cho else ""), "🔔 Thông báo" + (f" ({n_tb})" if n_tb else ""), "📈 Biểu đồ"]
+    n_tb = n_bl + n_tn + loi + len(fb_hop_thu.tb_moi(nick, fb_hop_thu.tb_trang(S, nick, name, pf)))
+    names = ["📊 Tổng quan", "✍️ Đăng bài", "🔔 Thông báo" + (f" ({n_tb})" if n_tb else ""), "🎬 Reels" + (f" ({cho})" if cho else ""), "📈 Biểu đồ"]
     tabs = st.tabs(names, key=f"tab_fb_page_{name}", on_change="rerun")
     def mo(i):
         return getattr(tabs[i], "open", True) is not False
@@ -1824,18 +1797,12 @@ def _page_view(S, name):
                 st.info("Cần nick quản lý Trang (đã đăng nhập trong app) hoặc mã kết nối để đăng bài lên Trang.")
     if mo(2):
         with tabs[2]:
-            if nick or tok:
-                fb_hop_thu.render(S, name, _ma_ht(S, name), nick, asset, pf, tok, _spawn)
-            else:
-                st.info("Cần nick quản lý Trang (đã đăng nhập trong app) hoặc mã kết nối để xem bình luận, tin nhắn.")
+            fb_hop_thu.render(S, name, _ma_ht(S, name), nick, asset, pf, tok, _spawn, _viec_trang(S, name, tok))
     if mo(3):
         with tabs[3]:
             _reels_trang(S, name, nick, asset)
     if mo(4):
         with tabs[4]:
-            _thong_bao_trang(S, name, nick, pf, tok)
-    if mo(5):
-        with tabs[5]:
             _head("Biểu đồ 28 ngày", 0, "#8b5cf6", "#ec4899")
             if nick:
                 _chart28(ov)

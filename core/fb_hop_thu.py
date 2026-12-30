@@ -118,7 +118,7 @@ def _ghep(ds, api) -> list:
 
 # ---------------- giao diện ----------------
 CSS = """<style>
-.ht-o{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:4px 0 12px}
+.ht-o{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:4px 0 12px}
 .ht-t{border-radius:18px;padding:14px 18px;color:#fff;display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,var(--a),var(--b));
   box-shadow:0 8px 20px color-mix(in srgb,var(--a) 32%,transparent)}
 .ht-t .i{font-size:30px;line-height:1}.ht-t .n{font:800 30px/1 Montserrat,sans-serif}.ht-t .l{font-weight:700;font-size:14px}
@@ -129,7 +129,7 @@ CSS = """<style>
 .ht-p{font-size:12.5px;opacity:.75;margin-top:6px}
 .ht-g{display:inline-block;border-radius:99px;padding:2px 9px;font:700 11px Montserrat,sans-serif;color:#fff;margin-left:6px;vertical-align:1px}
 .ht-da{opacity:.55}
-@media (max-width:700px){.ht-o{grid-template-columns:1fr}}
+@media (max-width:1100px){.ht-o{grid-template-columns:1fr 1fr}}
 </style>"""
 MAU = ("#f97316", "#1877f2", "#10b981", "#ec4899", "#8b5cf6", "#06b6d4", "#ef4444")
 
@@ -141,15 +141,21 @@ def _o_so(ds):
     st.markdown(f'{CSS}<div class="ht-o">{o}</div>', unsafe_allow_html=True)
 
 
-def _dau(k, bl, tn) -> tuple:
-    """Hàng chọn Bình luận / Tin nhắn + nút Đánh dấu đã xem hết. Trả về (mục đang xem, có bấm nút không)."""
-    _o_so([("💬", bl, "BÌNH LUẬN CHƯA XEM", "#f97316", "#ef4444"), ("✉️", tn, "TIN NHẮN CHƯA XEM", "#1877f2", "#8b5cf6")])
+MUC = {"bl": ("💬", "Bình luận", "BÌNH LUẬN CHƯA XEM", "#f97316", "#ef4444"), "tn": ("✉️", "Tin nhắn", "TIN NHẮN CHƯA XEM", "#1877f2", "#8b5cf6"),
+       "tb": ("🔔", "Hoạt động", "HOẠT ĐỘNG CHƯA XEM", "#ec4899", "#8b5cf6"), "viec": ("📌", "Việc trong app", "VIỆC CẦN CHÚ Ý TRONG APP", "#0e7490", "#10b981")}
+
+
+def _dau(k, so) -> tuple:
+    """4 ô số + hàng chọn mục + nút Đánh dấu đã xem hết. so: {mã mục: số}. Trả về (mục đang xem, có bấm nút không)."""
+    _o_so([(MUC[m][0], so[m], *MUC[m][2:]) for m in MUC])
     h = st.columns([3, 1.4], vertical_alignment="center")
-    muc = h[0].segmented_control("Xem phần nào", ["bl", "tn"], default="bl", key=k + "_muc", label_visibility="collapsed",
-                                 format_func=lambda x: f"💬 Bình luận ({bl})" if x == "bl" else f"✉️ Tin nhắn ({tn})") or "bl"
+    if k + "_muc" not in st.session_state:  # mở ra là thấy ngay mục đang có cái mới
+        st.session_state[k + "_muc"] = next((m for m in MUC if so[m]), "bl")
+    muc = h[0].segmented_control("Xem phần nào", list(MUC), key=k + "_muc", label_visibility="collapsed",
+                                 format_func=lambda m: f"{MUC[m][0]} {MUC[m][1]} ({so[m]})") or "bl"
     return muc, h[1].button("Đánh dấu đã xem hết", icon=":material/done_all:", key=k + "_het", width="stretch", type="primary",
-                            disabled=not (bl or tn),
-                            help="Xoá số đỏ của cả bình luận và tin nhắn trong app. Trên Facebook vẫn giữ nguyên trạng thái.")
+                            disabled=not (so["bl"] or so["tn"] or so["tb"]),
+                            help="Xoá số đỏ của bình luận, tin nhắn, hoạt động trong app. Trên Facebook vẫn giữ nguyên trạng thái.")
 
 
 def _the(c, da) -> str:
@@ -173,8 +179,8 @@ def _mo(nick, url, spawn):
     st.toast(f"Đang mở bằng Chrome của nick «{nick}», chờ vài giây.")
 
 
-def render(S, name, ma, nick, asset, pf, tok, spawn):
-    """Tab «Bình luận & tin nhắn» của 1 Trang."""
+def render(S, name, ma, nick, asset, pf, tok, spawn, viec=()):
+    """Tab «Thông báo» của 1 Trang: bình luận, tin nhắn, hoạt động, việc cần chú ý trong app."""
     k = f"ht_{ma}"
     ver = S.get("fb_graph_version", "v23.0")
     api, loi = _bl_api(tok["page_id"], tok["token"], ver) if tok else ([], "")
@@ -188,11 +194,19 @@ def render(S, name, ma, nick, asset, pf, tok, spawn):
         xem_bl(ma, pf, roi)
         st.rerun()
     bl, tn = dem(ma, pf)
-    muc, het = _dau(k, bl, tn)
+    tbs = tb_trang(S, nick, name, pf)
+    muc, het = _dau(k, {"bl": bl, "tn": tn, "tb": len(tb_moi(nick, tbs)), "viec": len(viec)})
     if het:
         xem_bl(ma, pf, ds, het=True)
         xem_tn(ma, pf)
+        _xem_het_tb(nick, tbs)
         st.rerun()
+    if muc == "viec":
+        _ds_viec(viec)
+        return
+    if muc == "tb":
+        _hoat_dong(k, nick, tbs, spawn, trang=True)
+        return
     if muc == "tn":
         _tin_nhan(k, ma, nick, asset, pf, tn, spawn)
         return
@@ -202,7 +216,10 @@ def render(S, name, ma, nick, asset, pf, tok, spawn):
                               or (loc.startswith("Khách") and (HOI.search(c.get("text") or "") or SDT.search(c.get("text") or ""))))]
     hien.sort(key=lambda c: khoa(c) in xem)  # chưa xem lên trước, trong nhóm giữ thứ tự mới nhất
     if not hien:
-        st.info("Không có bình luận nào ở mục này." if ds else ("Chưa có bình luận mới." if pf else "Chưa đọc được. Bấm Đọc thử lại trong nick quản lý Trang."))
+        if not (nick or tok):
+            st.info("Cần nick quản lý Trang (đã đăng nhập trong app) hoặc mã kết nối để xem bình luận, tin nhắn.")
+        else:
+            st.info("Không có bình luận nào ở mục này." if ds else ("Chưa có bình luận mới." if pf else "Chưa đọc được. Bấm Đọc thử lại trong nick quản lý Trang."))
     for i, c in enumerate(hien):
         da, kk = khoa(c) in xem, f"{k}_{zlib.crc32(khoa(c).encode())}_{i}"
         with st.container(border=True):
@@ -303,32 +320,38 @@ def _ds_tb(k, nick, ds, spawn, hien_trang=True):
                 st.rerun()
 
 
-def render_tb(k, nick, ds, spawn, viec=(), het_them=None, so_them=0, trang=False):
-    """Tab «Thông báo», giống nhau ở nick và Trang. viec: việc cần chú ý của tool [(biểu tượng, tiêu đề, chi tiết, gấp)]."""
-    from . import fb_nick, fb_parse
+def tb_trang(S, nick, name, pf) -> list:
+    """Hoạt động của Trang; bình luận và tin nhắn đã có mục riêng nên không lặp lại ở đây."""
+    from . import fb_parse
+    return [n for n in tb_cua(S, nick, name) if not pf or fb_parse.loai_tb(n)[0] not in ("bl", "tn")]
+
+
+def _xem_het_tb(nick, ds):
+    from . import fb_nick
     moi = tb_moi(nick, ds)
-    _o_so([("🔔", len(moi), "THÔNG BÁO CHƯA XEM", "#f97316", "#ef4444"), ("📌", len(viec), "VIỆC CẦN CHÚ Ý TRONG TOOL", "#1877f2", "#8b5cf6")])
-    h = st.columns([3, 1.4], vertical_alignment="center")
-    loc = h[0].radio("Lọc", ["Tất cả", "Chưa xem", "Bình luận", "Cảm xúc"], horizontal=True, key=k + "_loc", label_visibility="collapsed")
-    if h[1].button("Đánh dấu đã xem hết", icon=":material/done_all:", key=k + "_het", width="stretch", type="primary", disabled=not (moi or so_them),
-                   help="Xoá số đỏ trong app. Trên Facebook vẫn giữ nguyên trạng thái."):
-        if moi:
-            fb_nick.mark_notifs(nick, [fb_nick.tb_key(n) for n in moi])
-        if het_them:
-            het_them()
-        st.rerun()
-    if loc == "Tất cả":
-        for ic, t, d, gap in viec:
-            with st.container(border=True):
-                st.markdown(_the_tb(ic, "#ef4444" if gap else "#475569", t, d or "", da=True).replace(" ht-da", ""), unsafe_allow_html=True)
-    km = {fb_nick.tb_key(n) for n in moi}
-    hien = [n for n in ds if loc == "Tất cả" or (loc == "Chưa xem" and fb_nick.tb_key(n) in km)
-            or (loc == "Bình luận" and fb_parse.loai_tb(n)[0] == "bl") or (loc == "Cảm xúc" and fb_parse.loai_tb(n)[0] == "tim")]
+    if moi:
+        fb_nick.mark_notifs(nick, [fb_nick.tb_key(n) for n in moi])
+
+
+def _ds_viec(viec):
+    """Việc cần chú ý của app: [(biểu tượng, tiêu đề, chi tiết, gấp)]."""
+    if not viec:
+        st.success("Không có việc nào cần chú ý: không có Reels lỗi, không có Reels sắp đăng.")
+    for ic, t, d, gap in viec:
+        with st.container(border=True):
+            st.markdown(_the_tb(ic, "#ef4444" if gap else "#475569", t, d or "Không có chi tiết", da=True).replace(" ht-da", ""), unsafe_allow_html=True)
+
+
+def _hoat_dong(k, nick, ds, spawn, trang=False):
+    from . import fb_parse
+    loc = st.radio("Lọc", ["Tất cả", "Chưa xem", "Cảm xúc", "Mốc lượt xem"], horizontal=True, key=k + "_hloc", label_visibility="collapsed")
+    ma = {"Cảm xúc": "tim", "Mốc lượt xem": "moc"}.get(loc)
+    hien = tb_moi(nick, ds) if loc == "Chưa xem" else [n for n in ds if not ma or fb_parse.loai_tb(n)[0] == ma]
     if hien:
-        _ds_tb(k, nick, hien, spawn, hien_trang=not trang)
-    elif not (viec and loc == "Tất cả"):
-        st.info("Không có thông báo nào ở mục này." if ds else "Chưa có thông báo nào về bài viết" + (" của Trang." if trang else " của mình.")
-                + ("" if nick else " Đăng nhập nick quản lý Trang trong app để đọc thông báo của Trang."))
+        _ds_tb(k + "_tb", nick, hien, spawn, hien_trang=not trang)
+    else:
+        st.info("Không có hoạt động nào ở mục này." if ds else "Chưa có hoạt động nào (cảm xúc, chia sẻ, theo dõi, mốc lượt xem...)."
+                + ("" if nick else " Đăng nhập nick quản lý Trang trong app để đọc."))
 
 
 # ---------------- bình luận & tin nhắn của nick cá nhân ----------------
@@ -343,20 +366,28 @@ def dem_nick(nick, ov) -> tuple:
     return len(tb_moi(nick, bl_nick(ov))), fb_nick.dem_chat(nick, ov)[0]
 
 
-def render_nick(S, nm, ov, spawn, wait):
-    """Tab «Bình luận & tin nhắn» của nick, cùng giao diện với Trang."""
+def render_nick(S, nm, ov, spawn, wait, viec=()):
+    """Tab «Thông báo» của nick, cùng giao diện với Trang."""
     from . import fb_nick, fb_parse
     k = f"htn_{fb_nick.key(nm)}"
     bls = bl_nick(ov)
     bl, tn = dem_nick(nm, ov)
-    muc, het = _dau(k, bl, tn)
+    kb = {fb_nick.tb_key(n) for n in bls}
+    tbs = [n for n in fb_parse.lien_quan(ov.get("thongbao", [])) if fb_nick.tb_key(n) not in kb]
+    muc, het = _dau(k, {"bl": bl, "tn": tn, "tb": len(tb_moi(nm, tbs)), "viec": len(viec)})
     chats = fb_parse.chat_that(ov.get("doan_chat", []))
     if het:
-        fb_nick.mark_notifs(nm, [fb_nick.tb_key(n) for n in tb_moi(nm, bls)])
+        _xem_het_tb(nm, bls + tbs)
         fb_nick.mark_chat(nm, chats, ov)
         st.rerun()
     if muc == "tn":
         _chat_nick(S, k, nm, ov, chats, spawn, wait)
+        return
+    if muc == "viec":
+        _ds_viec(viec)
+        return
+    if muc == "tb":
+        _hoat_dong(k, nm, tbs, spawn)
         return
     loc = st.radio("Lọc", ["Tất cả", "Chưa xem"], horizontal=True, key=k + "_loc", label_visibility="collapsed")
     hien = bls if loc == "Tất cả" else tb_moi(nm, bls)
