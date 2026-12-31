@@ -1,7 +1,7 @@
 {
- "version": "2.17.8",
- "built_at": "2026-12-31T02:42:48Z",
- "notes": "- **Hàng chờ**: chọn kênh chia 2 hàng TikTok / Facebook, có ảnh đại diện, nhiều kênh thì tự xuống dòng, không còn bị khuất. Các hàng chọn kênh khác cũng tự xuống dòng.",
+ "version": "2.17.9",
+ "built_at": "2026-12-31T02:45:39Z",
+ "notes": "- **Telegram**: đăng xong cả lượt mới báo 1 tin tổng kết (TikTok, Shopee, YouTube, Facebook). Video nào lỗi thì báo riêng ngay video đó.\n- **Hàng chờ**: tách đúng TikTok, Facebook, Shopee, YouTube (trước đây Shopee, YouTube bị ghi là Facebook và mở ra trống trơn). Bấm vào kênh là tự nhảy tới mục đang có video, trong nút ⋯ có **Xem video**.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "831ac0f0aab8e2d685f7d1c413f0916c878b8f98267a274badbd295d41592adc",
-   "size": 82078
+   "sha256": "96ac449d2d4ee4b31cbc80bb8f34896b1cd930428d9f28564c345fb363b9bcd0",
+   "size": 82492
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "a4d4318b5d0c8616f787eb9589440914a80302e1f9051c12aa59fc920ae6b663",
+   "sha256": "8c6394e922da61d04428e8401c40c725cd4a2e3932104a8b533b037b3d2b785c",
    "size": 7
   },
   {
@@ -425,8 +425,8 @@
   },
   {
    "path": "core/queue_ui.py",
-   "sha256": "f669ec6db07545ff855622ad1ebb022d86bf5f719a035873d5912246a09741cf",
-   "size": 18005
+   "sha256": "ec50dcfd05695920db02427554a7709c61536bf14e788da32f823a391b9725d5",
+   "size": 20978
   },
   {
    "path": "core/reup.py",
@@ -670,8 +670,8 @@
   },
   {
    "path": "runner.py",
-   "sha256": "db1062f263b63fc5f94f78c861d54941483465d6630cddcc87663b66bbdcf176",
-   "size": 47343
+   "sha256": "e8a42e1ef0f32a6f9b3edf66de3b57517333f6a8f09fbb22e02ffbfe82f9d454",
+   "size": 49204
   },
   {
    "path": "tao_manifest.py",

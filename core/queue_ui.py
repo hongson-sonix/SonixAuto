@@ -14,17 +14,20 @@ from .config import FOLDER_ERR, FOLDER_TODO
 FMT = db.TIME_FMT
 WD = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật"]
 GROUPS = {
-    "sap": ("Sắp đăng", ["pending", "running", "paused", "lo_gio"]),
-    "hen": ("Đã hẹn giờ", ["scheduled", "scheduled_fb"]),
-    "da": ("Đã đăng", ["scheduled", "scheduled_fb", "done"]),
-    "loi": ("Lỗi / cần kiểm tra", ["error", "check"]),
+    "sap": ("Sắp đăng", ["pending", "running", "paused", "lo_gio", "vq_cho", "vq_dang", "vq_lo"]),
+    "hen": ("Đã hẹn giờ", ["scheduled", "scheduled_fb", "vq_hen"]),
+    "da": ("Đã đăng", ["scheduled", "scheduled_fb", "done", "vq_xong"]),
+    "loi": ("Lỗi / cần kiểm tra", ["error", "check", "vq_loi"]),
 }
 BADGE = {  # nhãn + màu
     "pending": ("Chờ đăng", "#6d28d9"), "running": ("Đang đăng", "#0e7490"), "paused": ("Tạm dừng", "#64748b"),
     "scheduled": ("Đã hẹn giờ", "#1d4ed8"), "scheduled_fb": ("Đã hẹn giờ", "#1d4ed8"), "done": ("Đã đăng", "#047857"),
     "posted": ("Đã đăng", "#047857"), "error": ("Lỗi", "#be123c"), "check": ("Cần kiểm tra", "#b45309"),
     "lo_gio": ("Lỡ giờ", "#c2410c"),
+    "vq_cho": ("Chờ đăng", "#6d28d9"), "vq_dang": ("Đang đăng", "#0e7490"), "vq_hen": ("Đã hẹn giờ", "#1d4ed8"),
+    "vq_xong": ("Đã đăng", "#047857"), "vq_loi": ("Lỗi", "#be123c"), "vq_lo": ("Lỡ giờ", "#c2410c"),
 }
+NEN = {"tiktok": "TikTok", "facebook": "Facebook", "fbpage": "Facebook", "fbnick": "Facebook", "shopee": "Shopee", "youtube": "YouTube"}
 CSS = """<style>
 .qx-day{font-family:Montserrat,sans-serif;font-weight:800;font-size:17px;margin:18px 0 6px}
 .qx-day i{font-family:inherit;font-weight:400;font-style:italic;font-size:13px;opacity:.7;margin-left:8px}
@@ -54,7 +57,7 @@ def _when(j):
 def _state(j, now):
     """Trạng thái hiển thị: bài hẹn giờ đã tới giờ = Đã đăng."""
     t = _when(j)
-    if j["status"] in ("scheduled", "scheduled_fb") and t and t <= now:
+    if j["status"] in ("scheduled", "scheduled_fb", "vq_hen") and t and t <= now:
         return "posted"
     return j["status"]
 
@@ -62,9 +65,9 @@ def _state(j, now):
 def _in_group(j, g, now):
     s = _state(j, now)
     if g == "hen":
-        return s in ("scheduled", "scheduled_fb")
+        return s in ("scheduled", "scheduled_fb", "vq_hen")
     if g == "da":
-        return s in ("posted", "done")
+        return s in ("posted", "done", "vq_xong")
     return j["status"] in GROUPS[g][1]
 
 
@@ -83,7 +86,7 @@ def _card(j, now, k):
     s_ = _state(j, now)
     lab, col = BADGE.get(s_, (db.STATUS_LABELS.get(s_, s_), "#64748b"))
     t = _when(j)
-    plat = "TT" if j["platform"] == "tiktok" else "FB"
+    plat = _nen(j)
     with st.container(border=True):
         th = _thumb(j)
         if th:
@@ -107,13 +110,14 @@ def _card(j, now, k):
                     + (f'<div class="qx-p">{html.escape(prod)}</div>' if prod else "")
                     + (f'<div class="qx-r" title="{html.escape(str(j.get("result") or ""))}">'
                        f'{html.escape(str(j.get("result") or "")[:130])}</div>'
-                       if j["status"] in ("check", "error", "lo_gio") and j.get("result") else ""),
+                       if j["status"] in ("check", "error", "lo_gio", "vq_loi", "vq_lo") and j.get("result") else ""),
                     unsafe_allow_html=True)
         a, b = st.columns([1, 1])
         a.checkbox("Chọn", key=f"qsel_{j['id']}")
         with b.popover("⋯", width="stretch", help="Xem đủ caption, hashtag, nhạc, kết quả"):
             st.markdown(f"**#{j['id']} · {Path(j['video_path']).name}**")
             st.caption(j["video_path"])
+            _xem_video(j)
             st.write(cap or "(chưa có caption)")
             if j.get("hashtags"):
                 st.caption(" ".join("#" + x.strip().lstrip("#") for x in str(j["hashtags"]).split(",") if x.strip()))
@@ -125,21 +129,60 @@ def _card(j, now, k):
                 st.info(str(j["result"]))
 
 
+def _xem_video(j):
+    if not st.toggle("Xem video", key=f"qplay_{j['id']}"):
+        return
+    try:
+        from . import analyze as ana
+        from .video_utils import make_preview
+        f = ana.WORK_DIR / str(j["id"]) / "xem_thu.mp4"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        if not Path(j["video_path"]).exists():
+            st.warning("File video không còn ở đường dẫn trên (đã xoá hoặc chuyển đi chỗ khác).")
+        else:
+            st.video(make_preview(j["video_path"], str(f)))
+    except Exception as e:
+        st.error(f"Không mở được video: {e}")
+
+
+def _vq(j) -> bool:
+    """Video của Shopee / YouTube / Trang, nick Facebook đăng bằng trình duyệt (trạng thái riêng, bắt đầu bằng vq_)."""
+    return str((j or {}).get("status") or "").startswith("vq_")
+
+
 def _actions(sel, ROOT, label=""):
     a = st.columns([1.2, 1, 1, 1.1, 1.1, 1.1])
     a[5].caption(label)
     a = a[:5]
     if a[0].button("Đăng ngay", disabled=not sel, key="qa_now"):
         for i in sel:
-            db.update_job(i, status="pending", scheduled_at=datetime.now().strftime(FMT))
+            j = db.get_job(i)
+            if not _vq(j):
+                db.update_job(i, status="pending", scheduled_at=datetime.now().strftime(FMT))
+            elif j["status"] in ("vq_cho", "vq_loi", "vq_lo"):
+                db.update_job(i, status="vq_cho", result="", scheduled_at=datetime.now().strftime(FMT))
         st.rerun()
     if a[1].button("Tạm dừng", disabled=not sel, key="qa_pause"):
+        n = 0
         for i in sel:
-            db.update_job(i, status="paused")
+            if _vq(db.get_job(i)):
+                n += 1
+            else:
+                db.update_job(i, status="paused")
+        if n:
+            st.session_state["qa_msg"] = f"{n} video Shopee / YouTube / Facebook không có tạm dừng: bấm Về Duyệt để giữ lại."
         st.rerun()
     if a[2].button("Chạy lại", disabled=not sel, key="qa_retry", help="Video lỗi được chuyển lại về CHƯA UP"):
         for i in sel:
             j = db.get_job(i)
+            if _vq(j):
+                if j["status"] in ("vq_loi", "vq_lo"):
+                    from . import vq
+                    from .config import load_settings
+                    a_ = vq.acc(load_settings(), j["platform"], j["channel"])
+                    t = vq.next_slots(a_, 1, exclude=[i]) if a_ else []
+                    db.update_job(i, status="vq_cho", result="", scheduled_at=(t[0] if t else datetime.now()).strftime(FMT))
+                continue
             if j["platform"] == "tiktok" and FOLDER_ERR in j["video_path"] and ROOT:
                 new = chs.move_to(j["video_path"], ROOT, j["channel"], FOLDER_TODO)
                 note = Path(j["video_path"]).with_suffix(".LOI.txt")
@@ -150,11 +193,14 @@ def _actions(sel, ROOT, label=""):
         st.rerun()
     if a[3].button("Về Duyệt", disabled=not sel, key="qa_back"):
         for i in sel:
-            if db.get_job(i)["status"] in ("pending", "paused", "error"):
+            s_ = db.get_job(i)["status"]
+            if s_ in ("pending", "paused", "error"):
                 db.update_job(i, status="draft")
+            elif s_ in ("vq_cho", "vq_loi", "vq_lo"):
+                db.update_job(i, status="vq_nhap")
         st.rerun()
     if a[4].button("Xoá", disabled=not sel, key="qa_del"):
-        db.delete_jobs(sel)
+        db.delete_jobs([i for i in sel if db.get_job(i)["status"] != "vq_dang"])
         st.rerun()
     b = st.columns([1.6, 3])
     if b[0].button("Dời về lịch từ hôm nay", disabled=not sel, key="qa_today",
@@ -222,7 +268,7 @@ def _live_panel(S):
 
 
 def _nen(j):
-    return "TikTok" if j["platform"] == "tiktok" else "Facebook"
+    return NEN.get(j["platform"], "Facebook")
 
 
 KENH_CSS = """<style>
@@ -240,7 +286,7 @@ def _chon_kenh(jobs):
     for j in jobs:
         d = dem.setdefault(_nen(j), {})
         d[j["channel"]] = d.get(j["channel"], 0) + 1
-    hang = [(n, sorted(dem[n])) for n in ("TikTok", "Facebook") if n in dem]
+    hang = [(n, sorted(dem[n])) for n in ("TikTok", "Facebook", "Shopee", "YouTube") if n in dem]
     css = "".join(ad.css(n.lower(), ks, f"q_ch_{n}") for n, ks in hang)
     st.markdown(KENH_CSS + css, unsafe_allow_html=True)
     keys = {n: f"q_ch_{n}" for n, _ in hang}
@@ -271,14 +317,20 @@ def render(S, ROOT):
     live = bool(db.list_jobs(["running"]))
     st.fragment(run_every=2 if live else 15)(_live_panel)(S)
     now = datetime.now()
-    jobs = [j for j in db.list_jobs(None) if j["status"] not in ("draft", "analyzing")]
-    st.markdown("".join(ad.css(p, sorted({j["channel"] for j in jobs if j["platform"] == p})) for p in ("tiktok", "facebook")), unsafe_allow_html=True)
+    jobs = [j for j in db.list_jobs(None) if j["status"] not in ("draft", "analyzing", "vq_ai", "vq_nhap")]
+    st.markdown("".join(ad.css(p, sorted({j["channel"] for j in jobs if j["platform"] == p})) for p in NEN), unsafe_allow_html=True)
     pick = _chon_kenh(jobs)
+    st.session_state.setdefault("q_grp", "sap")
+    if pick != st.session_state.get("_q_pick"):  # vừa đổi kênh mà mục đang xem trống -> nhảy sang mục có video
+        st.session_state["_q_pick"] = pick
+        cua = [j for j in jobs if not pick or (_nen(j) == pick[0] and j["channel"] == pick[1])]
+        if not any(_in_group(j, st.session_state["q_grp"] or "sap", now) for j in cua):
+            st.session_state["q_grp"] = next((g for g in ("sap", "loi", "hen", "da") if any(_in_group(j, g, now) for j in cua)), "sap")
     js = jobs if not pick else [j for j in jobs if _nen(j) == pick[0] and (not pick[1] or j["channel"] == pick[1])]
 
     gcount = {g: sum(_in_group(j, g, now) for j in js) for g in GROUPS}
     f1, f2, f3 = st.columns([2.6, 1, 1.4])
-    grp = f1.segmented_control("Xem", list(GROUPS), default="sap", key="q_grp",
+    grp = f1.segmented_control("Xem", list(GROUPS), key="q_grp",
                                format_func=lambda g: f"{GROUPS[g][0]} ({gcount[g]})") or "sap"
     rng = f2.selectbox("Thời gian", ["Tất cả", "Hôm nay", "7 ngày tới", "7 ngày qua"], key="q_rng")
     q = f3.text_input("Tìm theo caption / tên file", key="q_q", placeholder="vd: bọ trĩ, DJI_0017")

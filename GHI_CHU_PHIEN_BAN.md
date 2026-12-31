@@ -1,5 +1,9 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.17.9
+- **Telegram**: đăng xong cả lượt mới báo 1 tin tổng kết (TikTok, Shopee, YouTube, Facebook). Video nào lỗi thì báo riêng ngay video đó.
+- **Hàng chờ**: tách đúng TikTok, Facebook, Shopee, YouTube (trước đây Shopee, YouTube bị ghi là Facebook và mở ra trống trơn). Bấm vào kênh là tự nhảy tới mục đang có video, trong nút ⋯ có **Xem video**.
+
 ## 2.17.8
 - **Hàng chờ**: chọn kênh chia 2 hàng TikTok / Facebook, có ảnh đại diện, nhiều kênh thì tự xuống dòng, không còn bị khuất. Các hàng chọn kênh khác cũng tự xuống dòng.
 

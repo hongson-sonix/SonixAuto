@@ -8,6 +8,7 @@
   python runner.py --inspect "Kênh"        chụp lại giao diện TikTok Studio (gửi người hỗ trợ khi tool lỗi)
 """
 import argparse
+import json
 import logging
 import os
 import random
@@ -78,15 +79,46 @@ def runner_alive() -> bool:
         return False
 
 
-# ---------- thông báo Telegram: 1 báo cáo / vòng đăng, chi tiết từng Vườn · tài khoản · video ----------
+# ---------- thông báo Telegram: video LỖI báo ngay từng cái; video xong thì gom, hết cả lượt mới báo 1 tin ----------
 _PHIEN = {"ok": [], "loi": [], "start": 0.0}
-VUON = {"tiktok": "🎵 Vườn TikTok", "facebook": "📘 Vườn Facebook", "shopee": "🛍 Vườn Shopee", "youtube": "▶️ Vườn YouTube", "fbpage": "📘 Vườn Facebook · Trang (trình duyệt)"}
+_PHIEN_FILE = DATA_DIR / "tg_luot.json"  # lượt đang gom: tắt tool giữa chừng thì lần mở sau báo tiếp, không mất
+_LUOT = {"dem": 0, "nghi": 0}
+LUOT_NGHI = 3  # số vòng liền không đăng thêm video nào (khoảng 1 phút) -> coi như hết lượt
+
+
+def _phien_them(loai, m):
+    if not _PHIEN["ok"] and not _PHIEN["loi"]:
+        _PHIEN["start"] = time.time()
+    _PHIEN[loai].append(m)
+    _phien_luu()
+
+
+def _phien_luu():
+    try:
+        if _PHIEN["ok"] or _PHIEN["loi"]:
+            _PHIEN_FILE.write_text(json.dumps(_PHIEN, ensure_ascii=False), encoding="utf-8")
+        else:
+            _PHIEN_FILE.unlink(missing_ok=True)
+    except Exception:
+        pass
+
+
+def _phien_doc():
+    try:
+        d = json.loads(_PHIEN_FILE.read_text(encoding="utf-8"))
+        _PHIEN.update(ok=list(d["ok"]), loi=list(d["loi"]), start=float(d["start"]))
+    except Exception:
+        pass
+
+
+VUON = {"tiktok": "🎵 Vườn TikTok", "facebook": "📘 Vườn Facebook", "shopee": "🛍 Vườn Shopee", "youtube": "▶️ Vườn YouTube", "fbpage": "📘 Vườn Facebook · Trang (trình duyệt)",
+        "fbnick": "📘 Vườn Facebook · Nick cá nhân"}
 
 
 def _tg_muc(job, trang_thai, ghi_chu=""):
     """1 dòng chi tiết của 1 video: Vườn, tài khoản, tên video, giờ đăng/hẹn, trạng thái."""
     cap = (job.get("caption") or "").strip().splitlines()
-    ten = ((job.get("cart_name") if job.get("platform") in ("shopee", "youtube", "fbpage") else "") or (cap[0] if cap else "") or Path(job.get("video_path") or "").stem).strip()
+    ten = ((job.get("cart_name") if job.get("platform") in ("shopee", "youtube", "fbpage", "fbnick") else "") or (cap[0] if cap else "") or Path(job.get("video_path") or "").stem).strip()
     gio = ""
     if job.get("scheduled_at"):
         try:
@@ -99,20 +131,22 @@ def _tg_muc(job, trang_thai, ghi_chu=""):
 
 
 def tg_su_co(job, title, err, since=None):
-    """Ghi lại sự cố của video này vào báo cáo (kèm ảnh chụp lỗi, video quay màn hình)."""
+    """Video lỗi: báo NGAY 1 tin riêng (kèm ảnh chụp lỗi, video quay màn hình), và đếm vào báo cáo cả lượt."""
     try:
         m = _tg_muc(job, title, err)
-        m.update(anh=telegram.latest_shot(since or time.time() - 600),
-                 video=telegram.recorded_video(job.get("id")) if job.get("id") else None)
-        _PHIEN["loi"].append(m)
-    except Exception:
-        pass
+        _phien_them("loi", m)
+        telegram.notify("up", "su_co", f"{VUON.get(m['nen'], m['nen'])} · {m['kenh']}",
+                        f"❌ {m['gio'] + ' · ' if m['gio'] else ''}{m['ten']}\n{title}\nLý do: {m['ghi'] or 'không rõ'}\nFile: {m['file']}",
+                        photos=[telegram.latest_shot(since or time.time() - 600)],
+                        video=telegram.recorded_video(job.get("id")) if job.get("id") else None)
+    except Exception as e:
+        log(f"  ! Không gửi được tin lỗi Telegram: {telegram._safe(e)[:150]}")
 
 
 def tg_xong(job, note, trang_thai=None):
     try:
         tt = trang_thai or str(note or "").split(":")[0].strip() or db.STATUS_LABELS.get(job.get("status") or "", "")
-        _PHIEN["ok"].append(_tg_muc(job, tt))
+        _phien_them("ok", _tg_muc(job, tt))
     except Exception:
         pass
 
@@ -147,23 +181,39 @@ def _tg_noi_dung(ok, loi, late):
 
 
 def tg_bao_cao_phien(late=()):
-    """Cuối mỗi vòng đăng: gửi 1 tin tổng hợp chi tiết. Có lỗi -> loại 'sự cố' (kèm ảnh + video); êm -> 'đã xong'."""
+    """Hết cả lượt: gửi 1 tin tổng hợp chi tiết. Lỗi đã báo riêng từng video rồi nên tin này là 'đã xong'; có video lỡ giờ chờ bác
+    chọn thì mới là 'sự cố'."""
     ok, loi = _PHIEN["ok"], _PHIEN["loi"]
     if not ok and not loi and not late:
         return
     try:
         n = len(ok) + len(loi)
-        dau = [f"🕒 Vòng đăng {datetime.fromtimestamp(_PHIEN['start'] or time.time()):%H:%M}–{datetime.now():%H:%M} · {n} video"
+        dau = [f"🕒 Lượt đăng {datetime.fromtimestamp(_PHIEN['start'] or time.time()):%H:%M}–{datetime.now():%H:%M} · {n} video"
                + f" · ✅ {len(ok)}" + (f" · ❌ {len(loi)}" if loi else "")]
         bad = bool(loi or late)
-        title = "Báo cáo đăng video" + (": cần bác xem lại" if bad else ": tất cả ổn")
-        telegram.notify("up", "su_co" if bad else "xong", title, "\n".join(dau + _tg_noi_dung(ok, loi, late)),
-                        photos=[x["anh"] for x in loi if x.get("anh")][:3],
-                        video=next((x["video"] for x in loi if x.get("video")), None))
+        title = "Báo cáo cả lượt" + (": cần bác xem lại" if bad else ": tất cả ổn")
+        telegram.notify("up", "su_co" if late else "xong", title, "\n".join(dau + _tg_noi_dung(ok, loi, late)))
     except Exception as e:
         log(f"  ! Không gửi được báo cáo Telegram: {telegram._safe(e)[:150]}")
     finally:
         _PHIEN.update(ok=[], loi=[], start=time.time())
+        _phien_luu()
+
+
+def tg_het_luot(late) -> bool:
+    """Gọi cuối mỗi vòng. Còn đang đăng dở lượt (vòng này vừa thêm video) thì chờ; LUOT_NGHI vòng liền không thêm gì thì báo 1 tin."""
+    dem = len(_PHIEN["ok"]) + len(_PHIEN["loi"])
+    if dem + len(late) != _LUOT["dem"]:
+        _LUOT.update(dem=dem + len(late), nghi=0)
+        return False
+    if not _LUOT["dem"]:
+        return False
+    _LUOT["nghi"] += 1
+    if _LUOT["nghi"] < LUOT_NGHI:
+        return False
+    tg_bao_cao_phien(late)
+    _LUOT.update(dem=0, nghi=0)
+    return True
 
 
 _UPD_AT = 0.0
@@ -814,6 +864,7 @@ def main():
     except Exception as e:
         log(f"! Lỗi vq.reset_stuck: {e}")
     telegram.clean_records()
+    _phien_doc()
     stop_flag = DATA_DIR / "stop_runner.flag"
     stop_flag.unlink(missing_ok=True)
     log("=== SonixDangVideo: BỘ ĐĂNG TỰ ĐỘNG ĐÃ BẬT ===")
@@ -870,8 +921,8 @@ def main():
         except Exception as e:
             log(f"! Lỗi tự tắt máy: {e}")
         try:
-            tg_bao_cao_phien(_LATE)
-            _LATE.clear()
+            if tg_het_luot(_LATE):
+                _LATE.clear()
         except Exception as e:
             log(f"! Lỗi báo cáo Telegram: {e}")
         for _ in range(4):
