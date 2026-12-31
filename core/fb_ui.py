@@ -696,7 +696,7 @@ Gặp trang xác minh của Facebook là dừng ngay. Nên thử bằng nick ph�
                            format_func=lambda x: MODELS[x].split(" · ")[0], on_change=_chon)
     else:
         mdl = cur
-        m_.caption("Chưa có Gemini API key (⚙️ Cài đặt) nên dùng bài mẫu.")
+        m_.caption("Chưa có API key Gemini hoặc ChatGPT (⚙️ Cài đặt) nên dùng bài mẫu.")
     c1, c2 = st.columns([1, 3])
     if c1.button("AI viết bài", key=f"fbp_ai_{k}", type="primary", width="stretch"):
         with st.spinner("AI đang viết..."):
@@ -846,7 +846,7 @@ def _model_pick(S, k, label="AI viết bằng", sfx="x"):
     from . import fb_post
     cur = fb_post.fb_model(S)
     if not opts:
-        st.caption("Chưa có Gemini API key (⚙️ Cài đặt) nên chưa nhờ AI được.")
+        st.caption("Chưa có API key Gemini hoặc ChatGPT (⚙️ Cài đặt) nên chưa nhờ AI được.")
         return cur
 
     def _chon():

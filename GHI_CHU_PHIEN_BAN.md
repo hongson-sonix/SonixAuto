@@ -1,5 +1,8 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.17.15
+- **Thêm ChatGPT**: ai có OpenAI API key thì dán ở Cài đặt, bấm «Thử key ChatGPT», rồi chọn mức ChatGPT ở mọi chỗ dùng AI (duyệt đăng, viết bài, kịch bản, reup). Gemini miễn phí vẫn là mặc định. Gói ChatGPT Plus không dùng được cho tool, OpenAI tính tiền API riêng.
+
 ## 2.17.14
 - **Hashtag đúng nội dung từng video**: AI xem tên file, tiêu đề, hình để chọn thẻ nội dung + thể loại, không gắn lamvuon, nongnghiep cho mọi video nữa. Tự thêm: TikTok #xh #trend (video gắn giỏ thì không), YouTube #short #viral, Facebook #reels, Shopee #shopeevideo.
 - **Mô tả Facebook, YouTube, Shopee** viết theo đúng loại nội dung, không coi kênh nào cũng là kênh làm vườn.

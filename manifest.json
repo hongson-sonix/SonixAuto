@@ -1,7 +1,7 @@
 {
- "version": "2.17.14",
- "built_at": "2026-12-31T03:27:25Z",
- "notes": "- **Hashtag đúng nội dung từng video**: AI xem tên file, tiêu đề, hình để chọn thẻ nội dung + thể loại, không gắn lamvuon, nongnghiep cho mọi video nữa. Tự thêm: TikTok #xh #trend (video gắn giỏ thì không), YouTube #short #viral, Facebook #reels, Shopee #shopeevideo.\n- **Mô tả Facebook, YouTube, Shopee** viết theo đúng loại nội dung, không coi kênh nào cũng là kênh làm vườn.\n- Tab Duyệt có thêm nút **AI gắn lại hashtag** (giữ nguyên tiêu đề, mô tả, giờ đăng).",
+ "version": "2.17.15",
+ "built_at": "2026-12-31T03:34:43Z",
+ "notes": "- **Thêm ChatGPT**: ai có OpenAI API key thì dán ở Cài đặt, bấm «Thử key ChatGPT», rồi chọn mức ChatGPT ở mọi chỗ dùng AI (duyệt đăng, viết bài, kịch bản, reup). Gemini miễn phí vẫn là mặc định. Gói ChatGPT Plus không dùng được cho tool, OpenAI tính tiền API riêng.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "702e4c5fdd91c562aa242e5104ee5cd785cfe194838a2f0974a247b4fe6c8e59",
-   "size": 83983
+   "sha256": "8a8a6291cad09f4ccaeb6dbc23c74b170fcbd837428df7e5d7b3221ce890a8c9",
+   "size": 84323
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "e90f8cdec7505ac041b9955b0fb936a076e809af2436505ed162ee68d49e9c39",
+   "sha256": "5707ae2c659e7aae00800612a23e836d143c7d9f983abec63507a6086fdd382c",
    "size": 8
   },
   {
@@ -85,8 +85,8 @@
   },
   {
    "path": "app.py",
-   "sha256": "659ab1e2efecdcfe7ab2f5306909a158c7f4b690256f3a5c7dfec41cb4b80209",
-   "size": 160690
+   "sha256": "d96784d0ed0bb5738aefde59feb4437085ea9101307bb30c6622c2d45dbd1f14",
+   "size": 162424
   },
   {
    "path": "assets/icons/capcut.png",
@@ -140,8 +140,8 @@
   },
   {
    "path": "core/analyze.py",
-   "sha256": "f37868ebe57d03c642d1a28f528da40e44c86144d7f90eb0a0fe3f651c280af1",
-   "size": 42477
+   "sha256": "17e89efbd0497afbb6a4ba82f58cd14e49b67f2e30ac06f120e2f88d36f68c5f",
+   "size": 46560
   },
   {
    "path": "core/anh_dai_dien.py",
@@ -185,8 +185,8 @@
   },
   {
    "path": "core/config.py",
-   "sha256": "847e8d64c7241a0db2b213c04fa034d403185b314df532bb289e77bfca0d874d",
-   "size": 11439
+   "sha256": "6f640e805a0d397db4ac9de6c1a97c8b6309572f5338e2f4ba8c147bbe037b71",
+   "size": 11821
   },
   {
    "path": "core/covers.py",
@@ -285,8 +285,8 @@
   },
   {
    "path": "core/fb_post.py",
-   "sha256": "b398cc6075cf7f25dbe3f0ab0f65851ba5b27483ea2436d5ac016280fcb2f02f",
-   "size": 28920
+   "sha256": "6073ab0dec418b49e60b7cad14333952558de9e76c2fd489da34ab7085c83d0a",
+   "size": 29108
   },
   {
    "path": "core/fb_reels.py",
@@ -295,8 +295,8 @@
   },
   {
    "path": "core/fb_ui.py",
-   "sha256": "8163d81e7ffc99685c89676abf052dfe4d4e54b25f678808787520b18f2d32c7",
-   "size": 113799
+   "sha256": "8db731bf7b59aa8b6028c6b42ae0c99b79d1f7bf13ecf2d5c3f362fffa0437ba",
+   "size": 113829
   },
   {
    "path": "core/fbq.py",
@@ -430,8 +430,8 @@
   },
   {
    "path": "core/reup.py",
-   "sha256": "136a05eb25850377cae7c4747119453a4d74ecbd234138df078188d89b08235b",
-   "size": 43892
+   "sha256": "9d9364b9b0a3e32c7f0bc757b32f87098d6c9ce74655e6eab191431ec6ed2215",
+   "size": 43900
   },
   {
    "path": "core/reup_edit.py",
@@ -520,8 +520,8 @@
   },
   {
    "path": "core/reup_ui.py",
-   "sha256": "9c6d5622d583e023949ecfbf8a4e2dfdb8728e265faad2a6ab7025d4fe81deaa",
-   "size": 40085
+   "sha256": "b25e6dcdb94088ebbe02097eb1acaf1ab947b246669ccb3b23884587a7005b8d",
+   "size": 40095
   },
   {
    "path": "core/reup_viec.py",

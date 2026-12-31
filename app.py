@@ -1126,7 +1126,7 @@ D:\\SONIX_UP_VIDEO\\
             m, NO_AI_LABEL))
         has_key = model == NO_AI or bool(ai_key(S, model))
         if not has_key:
-            st.error(("Chưa có Gemini API key" if model.startswith("gemini") else "Chưa có Claude API key")
+            st.error(("Chưa có Gemini API key" if model.startswith("gemini") else "Chưa có OpenAI API key" if model.startswith("gpt") else "Chưa có Claude API key")
                      + " → vào tab Cài đặt dán key, hoặc chọn mức khác.")
         elif model.startswith("gemini"):
             st.caption("Gemini miễn phí: Google giới hạn số lượt mỗi phút/mỗi ngày và được dùng ảnh gửi lên để "
@@ -2360,6 +2360,21 @@ Lưu ý gói miễn phí: Google giới hạn **số lượt mỗi phút và m�
 **Google được dùng nội dung gửi lên (ảnh khung hình video) để cải thiện sản phẩm của họ**.
 Không dán key vào chat. Key nằm trong thư mục `data` trên máy bác.""")
     gkey = st.text_input("Gemini API key", S.get("gemini_api_key", ""), type="password", placeholder="AIza...")
+    st.subheader("OpenAI API key (ChatGPT, trả phí theo lượt)")
+    with st.expander("Lấy OpenAI API key thế nào? (bấm để xem)"):
+        st.markdown("""
+Gói **ChatGPT Plus / Pro không dùng được cho tool**: OpenAI tính tiền API (cổng cho phần mềm gọi AI) riêng, dùng bao nhiêu trả bấy nhiêu.
+1. Vào **https://platform.openai.com** → đăng nhập bằng tài khoản ChatGPT.
+2. Mục **Billing** (thanh toán) → nạp tiền bằng thẻ Visa/Mastercard.
+3. Mục **API keys** → **Create new secret key** (tạo khoá mới) → **Copy** (key bắt đầu bằng `sk-`, chỉ hiện 1 lần).
+4. Dán vào ô dưới → **Thử key** → **Lưu cài đặt**. Sau đó chọn mức **ChatGPT** ở *Mức AI mặc định* hoặc ở Bước 2 lúc đăng video.
+
+Không dán key vào chat. Key nằm trong thư mục `data` trên máy bác, không bị đóng gói khi chia sẻ tool.""")
+    okey = st.text_input("OpenAI API key", S.get("openai_api_key", ""), type="password", placeholder="sk-...")
+    if st.button("Thử key ChatGPT", key="thu_gpt", disabled=not okey.strip(), help="Chỉ kiểm tra key đúng hay sai, không tốn tiền."):
+        from core.analyze import thu_key_gpt
+        _lg = thu_key_gpt(okey.strip())
+        st.error(_lg) if _lg else st.success("Key đúng. Bác bấm Lưu cài đặt để dùng. (Tài khoản còn tiền hay không thì lúc dùng mới biết.)")
     AI_DEFAULT_OPTS = list(MODELS) + [NO_AI]
     model = st.selectbox("Mức AI mặc định", AI_DEFAULT_OPTS,
                          format_func=lambda m: MODELS.get(m, NO_AI_LABEL),
@@ -2456,7 +2471,9 @@ Không dán key vào chat. Key nằm trong thư mục `data` trên máy bác."""
             S.update(default_keep_audio=bool(dka), auto_fav_sound=bool(afs))
             S.update(default_music=dmus, tt_music_db=int(mdb),
                      music_keywords=[x.strip() for x in mkw.split(",") if x.strip()])
-            S.update(gemini_api_key=gkey.strip())
+            S.update(gemini_api_key=gkey.strip(), openai_api_key=okey.strip())
+            if model != NO_AI and not ai_key(S, model):  # chỉ có key của AI khác -> tự chọn AI đang có key
+                model = next((m for m in MODELS if ai_key(S, m)), model)
             S.update(anthropic_api_key=key.strip(), ai_model=model, default_hashtags=tags, golden_hours=golden,
                      tt_confirm_before_post=confirm_cb, tt_ask_on_fail=ask_cb, tt_headless=head_cb,
                      tt_fast=bool(fast_cb), tt_gap_seconds=[int(min(gap_a, gap_b)), int(max(gap_a, gap_b))],

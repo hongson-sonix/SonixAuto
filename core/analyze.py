@@ -166,7 +166,89 @@ def _gemini(content, schema, settings, model, system=SYSTEM, tries=6, timeout=18
     raise RuntimeError(f"Gemini đang quá tải hoặc vượt giới hạn mỗi phút, thử lại sau ({last[:120]})")
 
 
+OPENAI_URL = "https://api.openai.com/v1"
+
+
+def _schema_gpt(x):
+    """OpenAI đòi mọi object phải khai đủ «required» và cấm trường lạ."""
+    if isinstance(x, list):
+        return [_schema_gpt(v) for v in x]
+    if not isinstance(x, dict):
+        return x
+    x = {k: _schema_gpt(v) for k, v in x.items()}
+    if x.get("type") == "object" and isinstance(x.get("properties"), dict):
+        x.update(required=list(x["properties"]), additionalProperties=False)
+    return x
+
+
+def _loi_gpt(r) -> str:
+    """Lỗi OpenAI -> câu dễ hiểu."""
+    try:
+        e = r.json().get("error") or {}
+    except ValueError:
+        e = {}
+    ma = f"{e.get('code') or ''} {e.get('type') or ''}"
+    if r.status_code == 401:
+        return "OpenAI API key sai hoặc đã bị xoá (vào Cài đặt kiểm tra lại key)"
+    if "insufficient_quota" in ma or "billing" in ma:
+        return "Tài khoản OpenAI API hết tiền hoặc chưa nạp (nạp ở platform.openai.com, mục Billing; gói ChatGPT Plus không tính vào đây)"
+    if r.status_code in (403, 404):
+        return "Key OpenAI này chưa được dùng model đã chọn, bác chọn mức AI khác hoặc kiểm tra quyền của key"
+    return f"OpenAI báo lỗi {r.status_code}: {str(e.get('message') or r.text)[:200]}"
+
+
+def thu_key_gpt(key) -> str:
+    """Kiểm tra OpenAI API key (không tốn tiền). Trả về lỗi, rỗng là key dùng được."""
+    import requests
+    try:
+        r = requests.get(OPENAI_URL + "/models", headers={"Authorization": f"Bearer {key}"}, timeout=20)
+    except requests.RequestException:
+        return "Không kết nối được OpenAI, bác kiểm tra mạng"
+    return "" if r.status_code == 200 else _loi_gpt(r)
+
+
+def _gpt(content, schema, settings, model, system=SYSTEM, tries=4, timeout=180) -> dict:
+    """Gọi ChatGPT (OpenAI Responses API)."""
+    import requests
+    parts = []
+    for b in content:
+        if b["type"] == "text":
+            parts.append({"type": "input_text", "text": b["text"]})
+        else:
+            parts.append({"type": "input_image", "detail": "auto",
+                          "image_url": f"data:{b['source']['media_type']};base64,{b['source']['data']}"})
+    body = {"model": model, "instructions": system, "input": [{"role": "user", "content": parts}], "store": False,
+            "reasoning": {"effort": "low"}, "max_output_tokens": 16000,
+            "text": {"format": {"type": "json_schema", "name": "ket_qua", "strict": True, "schema": _schema_gpt(schema)}}}
+    last = ""
+    for attempt in range(tries):
+        try:
+            r = requests.post(OPENAI_URL + "/responses", json=body, timeout=timeout,
+                              headers={"Authorization": f"Bearer {ai_key(settings, model)}"})
+        except requests.RequestException as e:
+            last = f"Không kết nối được OpenAI ({type(e).__name__})"
+        else:
+            if r.status_code == 200:
+                d = r.json()
+                khoi = [c for o in d.get("output") or [] if o.get("type") == "message" for c in o.get("content") or []]
+                if any(c.get("type") == "refusal" for c in khoi):
+                    raise RuntimeError("ChatGPT từ chối xử lý nội dung này")
+                txt = "".join(c.get("text") or "" for c in khoi if c.get("type") == "output_text")
+                if d.get("status") != "completed" or not txt:
+                    raise RuntimeError("ChatGPT trả lời chưa trọn, bác bấm làm lại")
+                return json.loads(txt)
+            last = _loi_gpt(r)
+            if r.status_code not in (408, 409, 429) and r.status_code < 500 or "hết tiền" in last:
+                raise RuntimeError(last)
+        if attempt < tries - 1:
+            time.sleep(8 * (attempt + 1))
+    raise RuntimeError(last)
+
+
 def _claude(content, schema, settings, model, system=SYSTEM) -> dict:
+    """Gọi AI trả phí: model GPT thì sang OpenAI, còn lại là Claude (mọi nơi trong app: Gemini -> _gemini, khác -> hàm này)."""
+    if str(model).startswith("gpt"):
+        return _gpt(content, schema, settings, model, system)
     import anthropic
     client = anthropic.Anthropic(api_key=ai_key(settings, model) or None)
     kwargs = dict(model=model, max_tokens=16000, system=system,

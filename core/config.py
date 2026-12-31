@@ -54,6 +54,8 @@ IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 MODELS = {
     "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite · MIỄN PHÍ, khuyên dùng (cần Gemini API key, giới hạn lượt/ngày)",
     "gemini-3.8-flash": "Gemini 3.8 Flash · MIỄN PHÍ (nhìn kỹ hơn, viết hay hơn, ít lượt/ngày hơn)",
+    "gpt-6-luna": "ChatGPT GPT-6 Luna · trả phí, rẻ (cần OpenAI API key)",
+    "gpt-6.1-terra": "ChatGPT GPT-6.1 Terra · trả phí, xem kỹ và viết hay hơn, đắt khoảng 10 lần Luna (cần OpenAI API key)",
 }
 NO_AI = "khong_ai"
 NO_AI_LABEL = "Không dùng AI · đọc chữ trên nhãn + tên file để nhận sản phẩm, caption mẫu (miễn phí, không cần mạng)"
@@ -91,6 +93,7 @@ DEFAULTS = {
     # {"Tên kênh": {"item_key": {"cart": "Tên giỏ", "ids": ["1735..."]}}}
     "channel_products": {},
     "anthropic_api_key": "",
+    "openai_api_key": "",                 # OpenAI API key (platform.openai.com), cho ai dùng ChatGPT
     "gemini_api_key": "",                 # Gemini API key (aistudio.google.com) — gói miễn phí
     "ai_model": "gemini-3.5-flash-lite",   # miễn phí (cần Gemini API key); chưa có key thì tool tự dùng "Không dùng AI"
     "default_hashtags": "nongnghiep, phanbon",
@@ -193,8 +196,9 @@ def edit_co_ai(settings) -> bool:
 
 
 def ai_key(settings, model) -> str:
-    """API key cần cho mức AI này (Gemini dùng key Google, còn lại dùng key Claude)."""
-    k = settings.get("gemini_api_key") if str(model).startswith("gemini") else settings.get("anthropic_api_key")
+    """API key cần cho mức AI này (Gemini: key Google, GPT: key OpenAI, còn lại: key Claude)."""
+    m = str(model)
+    k = settings.get("gemini_api_key" if m.startswith("gemini") else "openai_api_key" if m.startswith("gpt") else "anthropic_api_key")
     return (k or "").strip()
 
 

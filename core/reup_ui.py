@@ -677,7 +677,7 @@ def _cai_dat(S):
         _w(S, "reup_xung_ho", "ru_xh", st.text_input, "Xưng hô khi dịch", reup.cai(S, "reup_xung_ho"))
         st.caption("Bật / tắt *Không cần duyệt sub* ở đầu tab **Tiến trình**.")
         if not reup.co_ai(S):
-            st.warning("Chưa có API key Claude / Gemini (Ban quản lý vườn → Cài đặt): tool dịch bằng Google Dịch, "
+            st.warning("Chưa có API key Gemini / ChatGPT / Claude (Ban quản lý vườn → Cài đặt): tool dịch bằng Google Dịch, "
                        "chấm điểm theo từ khóa (kém chính xác hơn).")
     _giong(S)
 

@@ -230,7 +230,7 @@ def _ai_json(prompt: str, schema: dict, S: dict, system: str) -> dict:
             return analyze._claude(content, schema, S, m, system=system)
         except Exception as e:
             loi = e
-    raise RuntimeError(f"Không gọi được AI ({loi or 'chưa có API key Claude/Gemini trong Cài đặt'})")
+    raise RuntimeError(f"Không gọi được AI ({loi or 'chưa có API key Gemini/ChatGPT/Claude trong Cài đặt'})")
 
 
 def co_ai(S: dict) -> bool:

@@ -66,6 +66,8 @@ def goi(settings, content, schema, model, system, tries=1, timeout=50):
     order = [model]
     if model.startswith("gemini"):
         order += [m for m in ("gemini-3.5-flash-lite", "gemini-3.8-flash") if m != model and m in MODELS and ai_key(settings, m)]
+    elif model.startswith("gpt"):  # ChatGPT lỗi / hết tiền thì chuyển Gemini nếu có key
+        order += [m for m in MODELS if m.startswith("gemini") and ai_key(settings, m)]
     now = time.time()
     tot = [m for m in order if now - _HONG.get(m, 0) > 300]  # model vừa lỗi thì nghỉ 5 phút, khỏi chờ lại
     order = tot or order
