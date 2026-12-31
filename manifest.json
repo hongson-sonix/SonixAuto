@@ -1,6 +1,6 @@
 {
- "version": "2.17.13",
- "built_at": "2026-12-31T03:26:23Z",
+ "version": "2.17.14",
+ "built_at": "2026-12-31T03:27:25Z",
  "notes": "- **Hashtag đúng nội dung từng video**: AI xem tên file, tiêu đề, hình để chọn thẻ nội dung + thể loại, không gắn lamvuon, nongnghiep cho mọi video nữa. Tự thêm: TikTok #xh #trend (video gắn giỏ thì không), YouTube #short #viral, Facebook #reels, Shopee #shopeevideo.\n- **Mô tả Facebook, YouTube, Shopee** viết theo đúng loại nội dung, không coi kênh nào cũng là kênh làm vườn.\n- Tab Duyệt có thêm nút **AI gắn lại hashtag** (giữ nguyên tiêu đề, mô tả, giờ đăng).",
  "files": [
   {
@@ -45,7 +45,7 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "a05e429cbfccf6ac4900351672f2a5622e8b8dc0e4097c73cf0cd6d1bf386870",
+   "sha256": "702e4c5fdd91c562aa242e5104ee5cd785cfe194838a2f0974a247b4fe6c8e59",
    "size": 83983
   },
   {
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "a135511559cb3f169fdf694fbf304d8e9e3031f0a8a538d279dbde2d5471c98e",
+   "sha256": "e90f8cdec7505ac041b9955b0fb936a076e809af2436505ed162ee68d49e9c39",
    "size": 8
   },
   {
@@ -160,8 +160,8 @@
   },
   {
    "path": "core/caption.py",
-   "sha256": "589f3330ce6e708af5a11f2307b51d2b8338ab9dd775f884dde544a6885f0094",
-   "size": 9271
+   "sha256": "68c4a852cb2ca8a3f026e48c3b14e61ed90491afd72f1f78fa9a5b2845fd85ff",
+   "size": 9452
   },
   {
    "path": "core/cat_tho.py",

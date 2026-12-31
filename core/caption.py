@@ -20,9 +20,9 @@ TAG_XU_HUONG = {"xh", "trend", "viral", "xuhuong", "trending"}  # video bán hà
 TAG_NONG = {"lamvuon", "meolamvuon", "nongnghiep", "nongdan", "phanbon", "trongtrot", "chamcay", "nhanong", "nhanviennongnghiep", "bacnongdan"}
 _GOI_Y_CU = ({"lamvuon", "meolamvuon", "nongnghiep"}, {"lamvuon", "meolamvuon", "nongnghiep", "shorts"}, {"lamvuon", "meolamvuon", "phanbon"})
 SO_TAG = 5
-LUAT_TAG = ("3-4 cái, chọn theo ĐÚNG nội dung video (đọc tên file, tiêu đề, chữ trên hình): 1-2 cái là con vật / cây / đồ vật / việc chính "
+LUAT_TAG = ("đúng 3 cái, cái quan trọng đứng trước, chọn theo ĐÚNG nội dung video (đọc tên file, tiêu đề, chữ trên hình): 1-2 cái là con vật / cây / đồ vật / việc chính "
             "được nói tới (vd cangu, cuhanh, trongot), rồi 1-2 cái là THỂ LOẠI (vd hoathinh, giaitri, kienthucthuvi, haihuoc, amthuc, dongvat, "
-            "meovat, lamvuon). Chỉ dùng lamvuon, nongnghiep, phanbon khi video thật sự hướng dẫn trồng trọt, chăm cây, bón phân. "
+            "meovat, lamvuon). Khung hình là hình vẽ / nhân vật hoạt hình thì BẮT BUỘC có hoathinh, thêm giaitri nếu kể chuyện vui, chuyện lạ. Chỉ dùng lamvuon, nongnghiep, phanbon khi video thật sự hướng dẫn trồng trọt, chăm cây, bón phân. "
             "KHÔNG dùng tên nền tảng và thẻ xu hướng (reels, shorts, tiktok, fyp, xuhuong, viral): tool tự gắn thẻ hợp nơi đăng.")
 LUAT_LOAI = ("nong_nghiep: true chỉ khi video chủ yếu hướng dẫn trồng trọt, chăm cây, bón phân, trị sâu bệnh, chăn nuôi; chuyện lạ, hoạt hình, "
              "kiến thức vui về con vật / cây / món ăn là false. ban_hang: true chỉ khi video giới thiệu hoặc mời mua 1 sản phẩm.")
