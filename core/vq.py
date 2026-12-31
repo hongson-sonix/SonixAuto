@@ -151,6 +151,34 @@ def thu_muc_ngoai(a) -> Path:
     return Path((a.get("thu_muc_ngoai") or "").strip().strip('"'))
 
 
+def kenh_cua_thu_muc(S, f) -> str:
+    """Thư mục là thư mục kênh / CHƯA UP của 1 kênh TikTok trong app -> tên kênh, không thì ''."""
+    from . import channels
+    r = S.get("root_folder") or ""
+    x = str(Path(str(f or "").strip() or ".")).lower()
+    for c in (S.get("channels") or []) if r else []:
+        g = channels.channel_dir(r, c.get("name"))
+        if x in (str(g).lower(), str(g / FOLDER_TODO).lower()):
+            return c.get("name")
+    return ""
+
+
+def _doi_sang_gom(S, a, k):
+    """Nguồn khác trỏ vào CHƯA UP của kênh TikTok: TikTok đăng xong chuyển file sang ĐÃ UP là mất video -> đổi thành gom kênh (theo cả 2 thư mục).
+    Video cũ trong ĐÃ UP và video trước «Đăng từ video» trước giờ không lấy thì vẫn không lấy (bác bỏ dấu trong «Bỏ qua» nếu muốn đăng)."""
+    from . import channels
+    g = channels.channel_dir(S.get("root_folder") or "", k)
+    cho = sorted(ds_ngoai(g / FOLDER_TODO), key=_natural)
+    ten = [p.name for p in cho]
+    tu = a.get("tu_video") or ""
+    bo = list(ds_ngoai(g / FOLDER_DONE)) + (cho[:ten.index(tu)] if tu in ten else [])
+    if k not in (a.get("kenh_gom") or []):
+        co = _known(a["pf"], a["name"])
+        set_acc(S, a["pf"], a["name"], kenh_gom=[*(a.get("kenh_gom") or []), k],
+                bo_qua=list(dict.fromkeys([*(a.get("bo_qua") or []), *(ma_video(p) for p in bo if str(p) not in co)])))
+    bo_nguon_khac(S, a)
+
+
 def tro_thu_muc(S, a, f) -> bool:
     """Bác đặt «Nguồn khác» = 1 thư mục trên máy: lấy video đúng trong đó, giữ nguyên file, tool nhớ đã đăng tới đâu. Lưu luôn.
     Trỏ vào thư mục gốc / CHƯA UP của chính kênh này thì coi như không dùng nguồn khác."""
@@ -160,6 +188,10 @@ def tro_thu_muc(S, a, f) -> bool:
     d, g = Path(f), goc(S, a)
     if d in (g, g / FOLDER_TODO):
         bo_nguon_khac(S, a)
+        return True
+    k = kenh_cua_thu_muc(S, f)
+    if k:
+        _doi_sang_gom(S, a, k)
         return True
     kw = {"nguon": "ngoai", "thu_muc_ngoai": f, "folder": str(g)}
     if f != (a.get("thu_muc_ngoai") or ""):
@@ -180,6 +212,9 @@ def ghim_goc(S):
     if not r or not Path(r).is_dir():
         return
     for a in list(S.get("vq_acc") or []):
+        k = kenh_cua_thu_muc(S, a.get("thu_muc_ngoai")) if a.get("pf") in PF and la_ngoai(a) else ""
+        if k:
+            _doi_sang_gom(S, a, k)
         if a.get("pf") not in PF or not (a.get("folder") or "").strip():
             continue
         g, b = goc(S, a), folder(S, a, FOLDER_DONE).parent

@@ -1,7 +1,7 @@
 {
- "version": "2.17.2",
- "built_at": "2026-12-31T00:35:55Z",
- "notes": "- Sửa **Tự tắt máy khi xong** không chạy: trước đây app chỉ tính video TikTok và dựng video, máy chỉ đăng Shopee / YouTube / Facebook thì không bao giờ tắt. Giờ kênh nào cũng tính.\n- Bấm bật sau khi việc đã xong hết thì máy cũng tắt (sau 5 phút không ai đụng chuột, phím, báo trước 2 phút).\n- Chờ tải hết video Shopee / YouTube hẹn trước rồi mới tắt. Kênh đang bị đăng xuất thì không giữ máy lại.",
+ "version": "2.17.3",
+ "built_at": "2026-12-31T01:38:06Z",
+ "notes": "- **Facebook / YouTube / Shopee dùng video của kênh TikTok**: trỏ Nguồn khác vào CHƯA UP của kênh TikTok thì app tự đổi sang gom kênh, TikTok đăng xong (video qua ĐÃ UP) các nơi khác vẫn lấy được.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "666b9d426e9d53062fe35f9e7d9d86a568bee11380b890436990a6d9cd1c5612",
-   "size": 80615
+   "sha256": "071aac1ac339461befc5b290f6fee3c13d7b0d62c1b3fe67be7e121425f073d2",
+   "size": 80859
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "42c943dd85e10f1a0717dc89583e767a7c50865baece9a16360f028c4b78e436",
+   "sha256": "cd8d9ede022ed9f20881518234eca20a8676103cb25a413240f1e31fde42d163",
    "size": 7
   },
   {
@@ -630,13 +630,13 @@
   },
   {
    "path": "core/vq.py",
-   "sha256": "b296f907908577c2641c973d024e98b62692b9e174e45a3fd8ae2c89ee5d20e2",
-   "size": 97261
+   "sha256": "ccba177e04e3a6ff4487804e34d5bf807af8b66525648cfcf8521d5d8390d584",
+   "size": 98979
   },
   {
    "path": "core/vq_ui.py",
-   "sha256": "346f72fcd4dc10f141617b5ef49b2a22cfd66282e04f8ff5cc7549d6fccfe93a",
-   "size": 70649
+   "sha256": "f5f4b8b4467294da58519de920c12ba02dedc5d9ff3726d1902c7c7410716dfd",
+   "size": 70852
   },
   {
    "path": "core/worker.py",

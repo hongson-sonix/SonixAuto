@@ -1,5 +1,8 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.17.3
+- **Facebook / YouTube / Shopee dùng video của kênh TikTok**: trỏ Nguồn khác vào CHƯA UP của kênh TikTok thì app tự đổi sang gom kênh, TikTok đăng xong (video qua ĐÃ UP) các nơi khác vẫn lấy được.
+
 ## 2.17.2
 - Sửa **Tự tắt máy khi xong** không chạy: trước đây app chỉ tính video TikTok và dựng video, máy chỉ đăng Shopee / YouTube / Facebook thì không bao giờ tắt. Giờ kênh nào cũng tính.
 - Bấm bật sau khi việc đã xong hết thì máy cũng tắt (sau 5 phút không ai đụng chuột, phím, báo trước 2 phút).

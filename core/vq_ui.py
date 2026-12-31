@@ -194,7 +194,9 @@ def _tro(S, pf, name, f):
         a = vq.acc(S, pf, name)
         st.session_state[k + "_tn"] = a.get("thu_muc_ngoai", "")
         st.session_state.pop(k + "_tu", None)
-        st.toast(f"«{name}»: lấy video từ nguồn khác {vq.folder(S, a)}" if vq.la_ngoai(a)
+        kg = vq.kenh_cua_thu_muc(S, f)
+        st.toast(f"«{name}»: đó là thư mục của kênh TikTok «{kg}», tool gom cả kênh: TikTok đăng rồi video vẫn còn cho nơi này" if kg
+                 else f"«{name}»: lấy video từ nguồn khác {vq.folder(S, a)}" if vq.la_ngoai(a)
                  else f"«{name}»: đó là thư mục CHƯA UP của kênh, tool lấy video ở đó như bình thường")
 
 
