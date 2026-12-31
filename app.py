@@ -2374,7 +2374,7 @@ Không dán key vào chat. Key nằm trong thư mục `data` trên máy bác, kh
     if st.button("Thử key ChatGPT", key="thu_gpt", disabled=not okey.strip(), help="Chỉ kiểm tra key đúng hay sai, không tốn tiền."):
         from core.analyze import thu_key_gpt
         _lg = thu_key_gpt(okey.strip())
-        st.error(_lg) if _lg else st.success("Key đúng. Bác bấm Lưu cài đặt để dùng. (Tài khoản còn tiền hay không thì lúc dùng mới biết.)")
+        (st.error if _lg else st.success)(_lg or "Key đúng. Bác bấm Lưu cài đặt để dùng. (Tài khoản còn tiền hay không thì lúc dùng mới biết.)")
     AI_DEFAULT_OPTS = list(MODELS) + [NO_AI]
     model = st.selectbox("Mức AI mặc định", AI_DEFAULT_OPTS,
                          format_func=lambda m: MODELS.get(m, NO_AI_LABEL),

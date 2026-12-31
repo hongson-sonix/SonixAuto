@@ -1,6 +1,6 @@
 # Ghi chú phiên bản Sonix Auto
 
-## 2.17.15
+## 2.17.16
 - **Thêm ChatGPT**: ai có OpenAI API key thì dán ở Cài đặt, bấm «Thử key ChatGPT», rồi chọn mức ChatGPT ở mọi chỗ dùng AI (duyệt đăng, viết bài, kịch bản, reup). Gemini miễn phí vẫn là mặc định. Gói ChatGPT Plus không dùng được cho tool, OpenAI tính tiền API riêng.
 
 ## 2.17.14

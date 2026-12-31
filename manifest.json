@@ -1,6 +1,6 @@
 {
- "version": "2.17.15",
- "built_at": "2026-12-31T03:34:43Z",
+ "version": "2.17.16",
+ "built_at": "2026-12-31T03:37:01Z",
  "notes": "- **Thêm ChatGPT**: ai có OpenAI API key thì dán ở Cài đặt, bấm «Thử key ChatGPT», rồi chọn mức ChatGPT ở mọi chỗ dùng AI (duyệt đăng, viết bài, kịch bản, reup). Gemini miễn phí vẫn là mặc định. Gói ChatGPT Plus không dùng được cho tool, OpenAI tính tiền API riêng.",
  "files": [
   {
@@ -45,7 +45,7 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "8a8a6291cad09f4ccaeb6dbc23c74b170fcbd837428df7e5d7b3221ce890a8c9",
+   "sha256": "41d772565ad8a2f57862eae5ea3da8b4b1310870176e421c16e1d14493f34a94",
    "size": 84323
   },
   {
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "5707ae2c659e7aae00800612a23e836d143c7d9f983abec63507a6086fdd382c",
+   "sha256": "501bcb212d6f903c294d4f525c10d82b3632a9cd07ea0c8acaa68832fee60199",
    "size": 8
   },
   {
@@ -85,8 +85,8 @@
   },
   {
    "path": "app.py",
-   "sha256": "d96784d0ed0bb5738aefde59feb4437085ea9101307bb30c6622c2d45dbd1f14",
-   "size": 162424
+   "sha256": "d01ce60cf877a4338bfd6196b9efc6499e47095469a89dde87c5089da2ab7ac8",
+   "size": 162428
   },
   {
    "path": "assets/icons/capcut.png",
