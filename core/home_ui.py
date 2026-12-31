@@ -134,9 +134,9 @@ def _zone_status(key, S, alive, live, today, n_err, fb_item):
             from . import fb_nhom, fb_nick, fb_ui
             nk = [n for n in fb_nick.nicks(S) if n.get("logged_in")]
             if nk:
-                tin = sum(sum(fb_ui._counts(n["name"])) for n in nk)
+                tin = fb_ui.tong_moi(S)
                 cho = sum(len(fb_nhom.tom_tat(n["name"])["cho"]) for n in nk)
-                txt = f"{len(nk)} nick · " + (f"{tin} tin chưa đọc" if tin else "không có tin mới") + (f" · {cho} nhóm chờ duyệt" if cho else "")
+                txt = f"{len(nk)} nick · " + (f"🔔 {tin} thông báo chưa xem" if tin else "không có tin mới") + (f" · {cho} nhóm chờ duyệt" if cho else "")
                 return txt, ("#fbbf24" if tin else "#4ade80")
         except Exception:
             pass

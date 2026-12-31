@@ -1,5 +1,8 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.17.4
+- **Vườn Facebook**: thẻ nick và Trang hiện chuông đỏ + số bình luận, tin nhắn, hoạt động chưa xem, Reels lỗi. Trước đây Trang có hoạt động mới mà thẻ bên ngoài không báo. Trang chủ cũng đếm đủ cả Trang.
+
 ## 2.17.3
 - **Facebook / YouTube / Shopee dùng video của kênh TikTok**: trỏ Nguồn khác vào CHƯA UP của kênh TikTok thì app tự đổi sang gom kênh, TikTok đăng xong (video qua ĐÃ UP) các nơi khác vẫn lấy được.
 

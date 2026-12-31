@@ -1,7 +1,7 @@
 {
- "version": "2.17.3",
- "built_at": "2026-12-31T01:38:06Z",
- "notes": "- **Facebook / YouTube / Shopee dùng video của kênh TikTok**: trỏ Nguồn khác vào CHƯA UP của kênh TikTok thì app tự đổi sang gom kênh, TikTok đăng xong (video qua ĐÃ UP) các nơi khác vẫn lấy được.",
+ "version": "2.17.4",
+ "built_at": "2026-12-31T01:44:32Z",
+ "notes": "- **Vườn Facebook**: thẻ nick và Trang hiện chuông đỏ + số bình luận, tin nhắn, hoạt động chưa xem, Reels lỗi. Trước đây Trang có hoạt động mới mà thẻ bên ngoài không báo. Trang chủ cũng đếm đủ cả Trang.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "071aac1ac339461befc5b290f6fee3c13d7b0d62c1b3fe67be7e121425f073d2",
-   "size": 80859
+   "sha256": "586ae590547e48fa06a17545062ac5c8136e044acc8c714f7a86f3c82805264e",
+   "size": 81132
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "cd8d9ede022ed9f20881518234eca20a8676103cb25a413240f1e31fde42d163",
+   "sha256": "472325bcfe39aaa130b8eaa31f9223d084a023904967dd4457babef1ea3c9f1a",
    "size": 7
   },
   {
@@ -295,8 +295,8 @@
   },
   {
    "path": "core/fb_ui.py",
-   "sha256": "21df50df871147ba6f3f27d4c243eaa42ca6d5455dd1be7d8b83e92328094a50",
-   "size": 111344
+   "sha256": "f0724865883b5cce8a7c631c0b5cbf4e8fe22e2c61227164df0f08635a0dd9b5",
+   "size": 113832
   },
   {
    "path": "core/fbq.py",
@@ -325,8 +325,8 @@
   },
   {
    "path": "core/home_ui.py",
-   "sha256": "6278c478df9d4c6df7adad8fe0a473e9464d8c20c6a3eadf89b0b0e91174680e",
-   "size": 29725
+   "sha256": "c603bfc293d95e35b1cb1769c4ab3c261387a64b87c5dbfa488759a44368b8f9",
+   "size": 29706
   },
   {
    "path": "core/huong_dan.py",
