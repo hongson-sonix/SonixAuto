@@ -1,7 +1,7 @@
 {
- "version": "2.17.7",
- "built_at": "2026-12-31T02:29:15Z",
- "notes": "- **TikTok, tab Duyệt**: sửa nút «Giữ âm gốc» sáng mà video vẫn tắt tiếng. Bấm nhiều nút liên tiếp không còn bị trả về giá trị cũ.\n- Chọn «Không thêm nhạc» thì app tự giữ âm gốc. Có video vừa tắt âm gốc vừa không nhạc thì báo đỏ kèm nút **Bật lại âm gốc**.",
+ "version": "2.17.8",
+ "built_at": "2026-12-31T02:42:48Z",
+ "notes": "- **Hàng chờ**: chọn kênh chia 2 hàng TikTok / Facebook, có ảnh đại diện, nhiều kênh thì tự xuống dòng, không còn bị khuất. Các hàng chọn kênh khác cũng tự xuống dòng.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "1629a507609b4c6004498b6a342140e34385c06561344ffcc9af1e166a0f4ef2",
-   "size": 81857
+   "sha256": "831ac0f0aab8e2d685f7d1c413f0916c878b8f98267a274badbd295d41592adc",
+   "size": 82078
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "4d94decf412612fef61b06c2fa8297af6d8939d3d8f72726d34af33d7f86c546",
+   "sha256": "a4d4318b5d0c8616f787eb9589440914a80302e1f9051c12aa59fc920ae6b663",
    "size": 7
   },
   {
@@ -85,8 +85,8 @@
   },
   {
    "path": "app.py",
-   "sha256": "4a3cdea5b5e4ba5bda76c29b729821014dfe37fca3a78b0b6cabe4b813637244",
-   "size": 160202
+   "sha256": "d362aeeaf5cdf64514def35ce82a408af56a93d4d5ee55dc1a0f72c8cf380b65",
+   "size": 160214
   },
   {
    "path": "assets/icons/capcut.png",
@@ -425,8 +425,8 @@
   },
   {
    "path": "core/queue_ui.py",
-   "sha256": "b853715f42538c34e7cd429a26f5d21e5dfb11efc66654d57d67efeea59ae96a",
-   "size": 16309
+   "sha256": "f669ec6db07545ff855622ad1ebb022d86bf5f719a035873d5912246a09741cf",
+   "size": 18005
   },
   {
    "path": "core/reup.py",
@@ -605,8 +605,8 @@
   },
   {
    "path": "core/ui.py",
-   "sha256": "fd3d11c01a94c31f9846f73ffce5037d2c6185747049f5cd101c351a26b7f975",
-   "size": 27612
+   "sha256": "7c65c860de0845da5df7a54af61c0ccb8c4ece1424daccd3d002ed06563b6f68",
+   "size": 28201
   },
   {
    "path": "core/updater.py",

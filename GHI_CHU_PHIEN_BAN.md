@@ -1,5 +1,8 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.17.8
+- **Hàng chờ**: chọn kênh chia 2 hàng TikTok / Facebook, có ảnh đại diện, nhiều kênh thì tự xuống dòng, không còn bị khuất. Các hàng chọn kênh khác cũng tự xuống dòng.
+
 ## 2.17.7
 - **TikTok, tab Duyệt**: sửa nút «Giữ âm gốc» sáng mà video vẫn tắt tiếng. Bấm nhiều nút liên tiếp không còn bị trả về giá trị cũ.
 - Chọn «Không thêm nhạc» thì app tự giữ âm gốc. Có video vừa tắt âm gốc vừa không nhạc thì báo đỏ kèm nút **Bật lại âm gốc**.
