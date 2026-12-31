@@ -1,5 +1,10 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.17.2
+- Sửa **Tự tắt máy khi xong** không chạy: trước đây app chỉ tính video TikTok và dựng video, máy chỉ đăng Shopee / YouTube / Facebook thì không bao giờ tắt. Giờ kênh nào cũng tính.
+- Bấm bật sau khi việc đã xong hết thì máy cũng tắt (sau 5 phút không ai đụng chuột, phím, báo trước 2 phút).
+- Chờ tải hết video Shopee / YouTube hẹn trước rồi mới tắt. Kênh đang bị đăng xuất thì không giữ máy lại.
+
 ## 2.17.1
 - Sửa lỗi cập nhật «File app.py tải về bị sai mã kiểm tra».
 - **YouTube**: AI viết tiêu đề gây tò mò, không lặp kiểu câu, hashtag nằm sau tiêu đề, có nút viết tiêu đề khác.

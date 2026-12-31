@@ -22,7 +22,7 @@ os.environ.setdefault("PYTHONUTF8", "1")
 
 from core import channels as chs  # noqa: E402
 from core import db, facebook, fbq, lich, progress, sounds, stats, telegram, tiktok  # noqa: E402
-from core import tu_dong  # noqa: E402
+from core import tat_may, tu_dong  # noqa: E402
 from core.caption import build_text  # noqa: E402
 from core.config import (DATA_DIR, FOLDER_DONE, FOLDER_ERR, FOLDER_TODO, HEARTBEAT_FILE, RUNNER_LOG, WORK_DIR,  # noqa: E402
                          ensure_dirs, get_channel, load_settings, save_settings, slug)
@@ -486,6 +486,7 @@ def _run_once():
         if job["platform"] == "facebook":
             if not due_facebook(job, now, settings) or not db.claim_job(job["id"]):
                 continue
+            tat_may.ghi_viec()
             log(f"▶ #{job['id']} FACEBOOK · {job['channel']} · {Path(job['video_path']).name}")
             try:
                 run_facebook(db.get_job(job["id"]), settings)
@@ -524,6 +525,7 @@ def _run_once():
                 time.sleep(5)
         if not db.claim_job(job["id"]):
             continue
+        tat_may.ghi_viec()
         job = db.get_job(job["id"])
         log(f"▶ #{job['id']} TIKTOK · {job['channel']} · {Path(job['video_path']).name}")
         try:
@@ -847,6 +849,7 @@ def main():
             from core import vq
             kq = vq.chay_den_gio(load_settings(), log)
             if kq:
+                tat_may.ghi_viec()
                 job, r = kq
                 job = db.get_job(job["id"]) or job
                 if r.get("ok"):
@@ -863,7 +866,6 @@ def main():
         except Exception as e:
             log(f"! Lỗi đăng Shopee/YouTube: {e}")
         try:  # nút «Tự tắt máy khi xong» ở Trang chủ
-            from core import tat_may
             tat_may.kiem_tra(load_settings(), log, bo=blocked_channels())
         except Exception as e:
             log(f"! Lỗi tự tắt máy: {e}")

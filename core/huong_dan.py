@@ -34,7 +34,7 @@ STEPS = [
          c="Nên bật cho máy dùng hằng ngày, đỡ quên bật bộ đăng."),
     dict(go="home", sel=".st-key-top_tatmay", t="Tự tắt máy khi xong",
          b="Bật thì khi xong hết việc và 5 phút không ai đụng chuột, phím, app tự tắt máy (báo trước 2 phút).",
-         c="Còn video chờ tải lên hoặc bài hẹn trong hôm nay thì chưa tắt. Bấm lại nút để hủy."),
+         c="Còn video chờ tải lên hoặc bài hẹn trong hôm nay thì chưa tắt. Việc đã xong hết từ trước thì bấm bật là 5 phút sau tắt. Bấm lại nút để hủy."),
     dict(go="home", sel=".hv-hero", t="Hôm nay làm được gì",
          b="Mỗi thẻ là một nền tảng: số video đã đăng / hẹn hôm nay, vòng tròn bên phải là số việc đã xong.",
          c="Thẻ màu hồng nhạt <b>Chưa làm gì hôm nay</b> là chỗ cần vào xem."),

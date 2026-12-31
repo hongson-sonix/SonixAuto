@@ -1,7 +1,7 @@
 {
- "version": "2.17.1",
- "built_at": "2026-12-30T13:12:10Z",
- "notes": "- Sửa lỗi cập nhật «File app.py tải về bị sai mã kiểm tra».\n- **YouTube**: AI viết tiêu đề gây tò mò, không lặp kiểu câu, hashtag nằm sau tiêu đề, có nút viết tiêu đề khác.\n- **Shopee**: tài khoản mới phải chấp nhận điều khoản Shopee Video thì app hỏi bác 1 lần rồi tự đăng tiếp.\n- **Xếp lịch TikTok**: ngày đầu bắt đầu đúng giờ đã đặt, còn giờ trong hôm nay thì không bỏ hôm nay.",
+ "version": "2.17.2",
+ "built_at": "2026-12-31T00:35:55Z",
+ "notes": "- Sửa **Tự tắt máy khi xong** không chạy: trước đây app chỉ tính video TikTok và dựng video, máy chỉ đăng Shopee / YouTube / Facebook thì không bao giờ tắt. Giờ kênh nào cũng tính.\n- Bấm bật sau khi việc đã xong hết thì máy cũng tắt (sau 5 phút không ai đụng chuột, phím, báo trước 2 phút).\n- Chờ tải hết video Shopee / YouTube hẹn trước rồi mới tắt. Kênh đang bị đăng xuất thì không giữ máy lại.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "009bfcbd145beec95dddc260d4e7f531c36cf0ceb538d401d3670a1fdd5b90d6",
-   "size": 80109
+   "sha256": "666b9d426e9d53062fe35f9e7d9d86a568bee11380b890436990a6d9cd1c5612",
+   "size": 80615
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "8eec80aaadd8d27ed7c2c7ec6874fb199df44092a8924a28254cb3acf177f610",
+   "sha256": "42c943dd85e10f1a0717dc89583e767a7c50865baece9a16360f028c4b78e436",
    "size": 7
   },
   {
@@ -85,8 +85,8 @@
   },
   {
    "path": "app.py",
-   "sha256": "b687eeb2179f2c3c1500407a22a93cadf61f11cbc8c467f600d011794d57dad9",
-   "size": 158187
+   "sha256": "866160b1082ba92672efb02c36239a1ecbe8d31a913022fbdfae954683eb9ca5",
+   "size": 158240
   },
   {
    "path": "assets/icons/capcut.png",
@@ -330,8 +330,8 @@
   },
   {
    "path": "core/huong_dan.py",
-   "sha256": "110e2f676558c301c22431fc14b12edbdc76b86523acb4a74dfa7b6a1e1934df",
-   "size": 15874
+   "sha256": "7b8ae1967ec88e766294a2c36b6e1ec10ed34156a580e8b3aff9a4d1c9f2d54e",
+   "size": 15951
   },
   {
    "path": "core/kho.py",
@@ -560,8 +560,8 @@
   },
   {
    "path": "core/tat_may.py",
-   "sha256": "45aad765632ffaa9a44696dbd4250e0437554fa56f9a89eea435db585b38ca33",
-   "size": 5460
+   "sha256": "257baf4918cc6dd47d79b1fbcc87a41beeb3879fee4274c4f5d1c89e14539425",
+   "size": 6311
   },
   {
    "path": "core/telegram.py",
@@ -630,8 +630,8 @@
   },
   {
    "path": "core/vq.py",
-   "sha256": "7cf4e24b1125ad81046d04a653a697a470f6891febe0b501dfaccdf4cc33fb2f",
-   "size": 95998
+   "sha256": "b296f907908577c2641c973d024e98b62692b9e174e45a3fd8ae2c89ee5d20e2",
+   "size": 97261
   },
   {
    "path": "core/vq_ui.py",
@@ -670,8 +670,8 @@
   },
   {
    "path": "runner.py",
-   "sha256": "8838091077952948040d54c44d658e2fd96c57f83cd0fe0db769e1e5046bcf9b",
-   "size": 47278
+   "sha256": "db1062f263b63fc5f94f78c861d54941483465d6630cddcc87663b66bbdcf176",
+   "size": 47343
   },
   {
    "path": "tao_manifest.py",

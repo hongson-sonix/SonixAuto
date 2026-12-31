@@ -850,6 +850,7 @@ if _mc.button(("Tự tắt máy khi xong: " if _sec == SEC_HOME else "Tự tắt
               help="Bật: khi làm xong hết việc (Xưởng Reup, dựng video, tải video lên kênh, bài hẹn trong hôm nay) và "
                    "5 phút không ai đụng chuột, phím thì tắt Windows, báo trước 2 phút. Bấm TẮT để hủy."):
     S["tat_may_xong"] = not _tat_on
+    S["tat_may_luc"] = 0 if _tat_on else time.time()
     save_settings(S)
     if _tat_on:
         tat_may.huy()

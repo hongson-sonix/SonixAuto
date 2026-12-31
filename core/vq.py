@@ -1878,14 +1878,8 @@ def doi_lich_lo(now=None, log=print) -> int:
     return n
 
 
-def chay_den_gio(S, log=print):
-    """Bộ đăng tự động gọi mỗi vòng (mỗi lần làm 1 video).
-    Shopee và YouTube: như TikTok, video đã duyệt được tải lên sớm và HẸN GIỜ ngay trên kênh (tới giờ kênh tự đăng)."""
-    now = datetime.now()
-    hom = now.strftime("%Y-%m-%d")
-    with db.conn() as c:  # video đã hẹn trên kênh, qua giờ hẹn -> coi như đã đăng
-        c.execute("UPDATE jobs SET status='vq_xong', updated_at=? WHERE status='vq_hen' AND scheduled_at!='' AND scheduled_at<=?",
-                  (db.now_str(), now.strftime(FMT)))
+def _kenh_nghi(now) -> tuple:
+    """(kênh vừa lỗi: tạm không tải hẹn lịch, kênh hết lượt / đăng xuất / chờ điều khoản: tạm không đăng gì)."""
     moc = (now - timedelta(minutes=30)).strftime(FMT)
     with db.conn() as c:  # kênh vừa lỗi trong 30 phút -> tạm ngưng tải hẹn lịch (tránh lỗi dây chuyền cả loạt video)
         hen_loi = {(r[0], r[1]) for r in c.execute("SELECT DISTINCT platform, channel FROM jobs WHERE status='vq_loi' AND updated_at>=?", (moc,))}
@@ -1896,6 +1890,37 @@ def chay_den_gio(S, log=print):
                                                         (CHO_DN + "%",))}  # kênh đã đăng xuất: chờ bác đăng nhập lại
         het_luot |= {(r[0], r[1]) for r in c.execute("SELECT DISTINCT platform, channel FROM jobs WHERE status='vq_cho' AND result LIKE ?",
                                                         (CHO_DK + "%",))}
+    return hen_loi, het_luot
+
+
+def con_viec(S, now=None) -> str:
+    """Shopee / YouTube / Trang còn việc cần máy mở trong hôm nay? (nút Tự tắt máy hỏi). Bỏ qua kênh đang phải chờ bác."""
+    now = now or datetime.now()
+    gan = (now - timedelta(hours=1)).strftime(FMT)
+    if any(str(j.get("updated_at") or "") >= gan for j in db.list_jobs(["vq_dang", "vq_ai"])):
+        return "đang đăng / viết nội dung Shopee, YouTube"
+    het_luot = _kenh_nghi(now)[1]
+    n = 0
+    for j in db.list_jobs(["vq_cho"]):
+        k = (j.get("platform"), j.get("channel"))
+        if k[0] not in PF or not j.get("scheduled_at") or k in het_luot or not acc(S, *k):
+            continue
+        t = datetime.strptime(j["scheduled_at"], FMT)
+        som = (k[0] in HEN_NGAY and t <= now + timedelta(days=HEN_NGAY[k[0]])
+               and not str(j.get("result") or "").startswith("Không hẹn được"))
+        n += som or t.date() <= now.date()
+    return f"còn {n} video Shopee / YouTube chưa tải lên" if n else ""
+
+
+def chay_den_gio(S, log=print):
+    """Bộ đăng tự động gọi mỗi vòng (mỗi lần làm 1 video).
+    Shopee và YouTube: như TikTok, video đã duyệt được tải lên sớm và HẸN GIỜ ngay trên kênh (tới giờ kênh tự đăng)."""
+    now = datetime.now()
+    hom = now.strftime("%Y-%m-%d")
+    with db.conn() as c:  # video đã hẹn trên kênh, qua giờ hẹn -> coi như đã đăng
+        c.execute("UPDATE jobs SET status='vq_xong', updated_at=? WHERE status='vq_hen' AND scheduled_at!='' AND scheduled_at<=?",
+                  (db.now_str(), now.strftime(FMT)))
+    hen_loi, het_luot = _kenh_nghi(now)
     doi_lich_lo(now, log)
     for j in sorted(db.list_jobs(["vq_cho"]), key=lambda x: x.get("scheduled_at") or ""):
         if j.get("platform") not in PF or not j.get("scheduled_at"):
