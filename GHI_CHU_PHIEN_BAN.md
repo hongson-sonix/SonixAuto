@@ -1,5 +1,9 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.17.17
+- **Sửa lỗi bộ đăng tự tắt**: tắt hẳn tool lúc đang tải video rồi mở lại ngay thì bộ đăng không chạy tiếp.
+- **Các điểm mới từ bản 2.17.2**: hashtag và mô tả đúng nội dung từng video; Telegram báo 1 tin cho cả lượt, lỗi mới báo riêng; chia lịch đều theo kênh TikTok; đăng ngầm không phát tiếng; hàng chờ hiện hết kênh; chuông báo ở Vườn Facebook; dùng được thêm ChatGPT.
+
 ## 2.17.16
 - **Thêm ChatGPT**: ai có OpenAI API key thì dán ở Cài đặt, bấm «Thử key ChatGPT», rồi chọn mức ChatGPT ở mọi chỗ dùng AI (duyệt đăng, viết bài, kịch bản, reup). Gemini miễn phí vẫn là mặc định. Gói ChatGPT Plus không dùng được cho tool, OpenAI tính tiền API riêng.
 

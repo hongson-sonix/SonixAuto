@@ -1,7 +1,7 @@
 {
- "version": "2.17.16",
- "built_at": "2026-12-31T03:37:01Z",
- "notes": "- **Thêm ChatGPT**: ai có OpenAI API key thì dán ở Cài đặt, bấm «Thử key ChatGPT», rồi chọn mức ChatGPT ở mọi chỗ dùng AI (duyệt đăng, viết bài, kịch bản, reup). Gemini miễn phí vẫn là mặc định. Gói ChatGPT Plus không dùng được cho tool, OpenAI tính tiền API riêng.",
+ "version": "2.17.17",
+ "built_at": "2026-12-31T03:59:44Z",
+ "notes": "- **Sửa lỗi bộ đăng tự tắt**: tắt hẳn tool lúc đang tải video rồi mở lại ngay thì bộ đăng không chạy tiếp.\n- **Các điểm mới từ bản 2.17.2**: hashtag và mô tả đúng nội dung từng video; Telegram báo 1 tin cho cả lượt, lỗi mới báo riêng; chia lịch đều theo kênh TikTok; đăng ngầm không phát tiếng; hàng chờ hiện hết kênh; chuông báo ở Vườn Facebook; dùng được thêm ChatGPT.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "41d772565ad8a2f57862eae5ea3da8b4b1310870176e421c16e1d14493f34a94",
-   "size": 84323
+   "sha256": "8918b8e322074b4a7338ab031d62ff62cf9cf4c57b9890d3bd7cdfbd2f32e03c",
+   "size": 84809
   },
   {
    "path": "HUONG_DAN.md",
@@ -70,12 +70,12 @@
   },
   {
    "path": "SonixDangVideo.pyw",
-   "sha256": "e3f3285eaa61eccd526a796859a6e673a48bc876a098df9c80c647d22d0a2892",
-   "size": 6049
+   "sha256": "32fafffc97cbe277cedc9159957ad555955daf6ce1d818aeb44cbf08cb97fe98",
+   "size": 6522
   },
   {
    "path": "VERSION",
-   "sha256": "501bcb212d6f903c294d4f525c10d82b3632a9cd07ea0c8acaa68832fee60199",
+   "sha256": "fb8d63178692634b7037539d7d8d5a15bffb0fb7684fa82b2f187ba3a6fc2369",
    "size": 8
   },
   {

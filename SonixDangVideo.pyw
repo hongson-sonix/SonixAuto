@@ -85,16 +85,29 @@ def refresh_shortcuts_once():
         pass
 
 
+CO_DOI = "nap code moi"
+
+
+def dang_doi(co) -> bool:
+    """Đã có lần mở trước đang chờ thay bộ đăng. Cờ do «Tắt hẳn tool» ghi thì KHÔNG phải: mở lại tool là phải bật lại bộ đăng."""
+    try:
+        return co.read_text(encoding="utf-8") == CO_DOI and time.time() - co.stat().st_mtime < 1800
+    except OSError:
+        return False
+
+
 def doi_bo_dang():
     """Bộ đăng đang chạy code cũ: nhờ nó tự dừng (đăng xong video đang dở mới dừng) rồi bật bộ mới."""
     co = DATA_DIR / "stop_runner.flag"
-    co.write_text("nap code moi", encoding="utf-8")
+    co.write_text(CO_DOI, encoding="utf-8")
     het = time.time() + 1800
-    while HEARTBEAT_FILE.exists() and runner_alive() and time.time() < het:
+    chet = 0  # đọc nhịp tim đúng lúc file đang ghi thì tưởng đã dừng: phải thấy dừng 3 lần liền mới tin
+    while chet < 3 and time.time() < het:
+        chet = 0 if runner_alive() else chet + 1
         time.sleep(2)
     for _ in range(4):
         time.sleep(4)
-        if runner_alive():
+        if runner_alive() and not co.exists():
             return
         start_runner()
         time.sleep(12)
@@ -132,7 +145,7 @@ if __name__ == "__main__":
     bo_dang_cu = runner_alive() and desktop.ui_cu(desktop.RUN_MARK)
     if not bo_dang_cu:
         start_runner()
-    elif not (DATA_DIR / "stop_runner.flag").exists():  # đã có cờ dừng = lần mở trước đang đổi rồi
+    elif not dang_doi(DATA_DIR / "stop_runner.flag"):
         subprocess.Popen([PY, str(Path(__file__).resolve()), "--doi-bo-dang"], cwd=str(BASE), env=desktop.env(),
                          creationflags=desktop.no_window_flags(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if "--nen" in sys.argv:
