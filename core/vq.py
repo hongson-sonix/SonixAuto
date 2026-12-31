@@ -617,6 +617,31 @@ def viet_tieu_de(S, job) -> str:
     return t
 
 
+def gan_lai_tag(S, ids) -> tuple:
+    """AI chọn lại hashtag cho các video (tiêu đề, mô tả, giờ đăng giữ nguyên). Trả về (số video xong, lỗi đầu tiên)."""
+    from concurrent.futures import ThreadPoolExecutor
+    from . import analyze, fb_post
+    from . import caption as cap
+    from .config import MODELS, NO_AI, ai_key
+
+    def lam(i):
+        j = db.get_job(i)
+        m = j.get("ai_model") or ""
+        if m == NO_AI or m not in MODELS or not ai_key(S, m):
+            m = fb_post.fb_model(S)
+        if not m or not ai_key(S, m):
+            return "Chưa có API key AI, bác vào Cài đặt dán key."
+        try:
+            a = acc(S, j["platform"], j["channel"]) or {}
+            db.update_job(i, hashtags=analyze.tag_lai(j, S, m, cap.tag_luon_gan(a.get("hashtags")), nen_tang(j["platform"])))
+            return ""
+        except Exception as e:
+            return str(e)[:150] or type(e).__name__
+    with ThreadPoolExecutor(3) as ex:
+        kq = list(ex.map(lam, ids))
+    return kq.count(""), next((x for x in kq if x), "")
+
+
 def viet_noi_dung(S, job, log=print) -> str:
     """AI xem khung hình video và viết tiêu đề + mô tả. Trả về '' nếu ổn, hoặc nội dung lỗi."""
     from . import analyze, fb_post
@@ -627,7 +652,7 @@ def viet_noi_dung(S, job, log=print) -> str:
     if model == NO_AI or model not in MODELS or not ai_key(S, model):
         model = fb_post.fb_model(S)
     a = acc(S, pf, job["channel"]) or {}
-    fixed = cap.parse_tags(a["hashtags"] if a.get("hashtags") is not None else cap.TAG_GOI_Y.get(nen_tang(pf), ""))
+    fixed = cap.tag_luon_gan(a.get("hashtags"))
     try:  # pg={}: không lấy cài đặt của trang Facebook trùng tên (trước bị dính hashtag «reels» của trang FB)
         r = analyze.analyze_fb(job["id"], job["video_path"], job["channel"], S, model, nen_tang=nen_tang(pf), fixed=fixed, pg={},
                                luat_tieu_de=_luat_td(job["channel"]) if pf == "youtube" else "")

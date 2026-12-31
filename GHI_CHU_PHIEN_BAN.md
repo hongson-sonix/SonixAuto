@@ -1,5 +1,10 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.17.13
+- **Hashtag đúng nội dung từng video**: AI xem tên file, tiêu đề, hình để chọn thẻ nội dung + thể loại, không gắn lamvuon, nongnghiep cho mọi video nữa. Tự thêm: TikTok #xh #trend (video gắn giỏ thì không), YouTube #short #viral, Facebook #reels, Shopee #shopeevideo.
+- **Mô tả Facebook, YouTube, Shopee** viết theo đúng loại nội dung, không coi kênh nào cũng là kênh làm vườn.
+- Tab Duyệt có thêm nút **AI gắn lại hashtag** (giữ nguyên tiêu đề, mô tả, giờ đăng).
+
 ## 2.17.12
 - **Chia lịch đều theo kênh TikTok** (tài khoản YouTube, Trang, Shopee gom từ 2 kênh trở lên): mỗi ngày mỗi kênh đăng đúng số video đã đặt, kênh hết video thì để trống, không lấy kênh khác bù. Chỉnh ở mục Xếp lịch tự động.
 - **Telegram**: tin cuối lượt chỉ còn tổng số từng kênh; chỉ video lỗi mới báo chi tiết, lý do viết bằng tiếng Việt.

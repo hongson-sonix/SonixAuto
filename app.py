@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 # Máy chủ giao diện chạy lâu nên giữ bản cũ của các file giao diện trong bộ nhớ: file nào vừa đổi trên đĩa thì nạp lại
 # (để cập nhật xong không phải tắt hẳn tool mới thấy giao diện mới).
 import importlib  # noqa: E402
-_UI_MODS = ("schedule", "analyze", "ui", "queue_ui", "home_ui", "tong_quan", "tg_ui", "fb_parse", "fb_nick", "fb_inbox_ai", "fb_post", "fb_nhom", "fb_ui", "vq", "vq_ui", "edit_ui", "lich")  # file nào dùng file nào thì đứng sau
+_UI_MODS = ("schedule", "caption", "analyze", "ui", "queue_ui", "home_ui", "tong_quan", "tg_ui", "fb_parse", "fb_nick", "fb_inbox_ai", "fb_post", "fb_nhom", "fb_ui", "vq", "vq_ui", "edit_ui", "lich")  # file nào dùng file nào thì đứng sau
 _mt = sys.modules.setdefault("_sx_mtimes", type(sys)("_sx_mtimes"))
 for _m in _UI_MODS:
     _name = "core." + _m
@@ -318,11 +318,21 @@ def save(jid, field, f, conv=lambda v: v):
     db.update_job(jid, **{field: conv(st.session_state[k(f, jid)])})
 
 
+def _tag_theo_gio(jid, products) -> dict:
+    """Vừa gắn giỏ thì bỏ #xh #trend, vừa bỏ hết giỏ thì thêm lại."""
+    j = db.get_job(jid) or {}
+    if bool(j.get("products")) == bool(products):
+        return {}
+    from core import caption as _cap
+    forget(jid, ("tag",))
+    return {"hashtags": _cap.doi_gio(j.get("hashtags"), bool(products))}
+
+
 @quiet_cb
 def save_products(jid, channel):
     names = {p["id"]: p.get("name", "") for p in prod.load_showcase(channel)["products"]}
     products = [{"id": i, "name": names.get(i, "")} for i in st.session_state[k("pr", jid)]]
-    upd = {"products": products}
+    upd = {"products": products, **_tag_theo_gio(jid, products)}
     key = prod.item_for(S, channel, products)  # đổi giỏ -> sản phẩm của video đổi theo (ảnh bìa, âm thanh theo đó)
     if key:
         upd["item_key"] = key
@@ -339,7 +349,7 @@ def toggle_product(jid, channel, pid):
     cur = [p["id"] for p in (j.get("products") or [])]
     cur = [x for x in cur if x != pid] if pid in cur else cur + [pid]
     products = [{"id": i, "name": names.get(i, "")} for i in cur]
-    upd = {"products": products}
+    upd = {"products": products, **_tag_theo_gio(jid, products)}
     key = prod.item_for(S, channel, products)
     if key:
         upd["item_key"] = key
@@ -362,7 +372,7 @@ def pick_shop(jid, channel, item_key, shop):
 def save_item(jid, channel):
     key = st.session_state[k("it", jid)]
     products, cart = prod.resolve(S, channel, key)
-    db.update_job(jid, item_key=key, products=products, cart_name=cart, reviewed=1)
+    db.update_job(jid, item_key=key, products=products, cart_name=cart, reviewed=1, **_tag_theo_gio(jid, products))
     forget(jid, ("pr", "cart", "rev"))
 
 

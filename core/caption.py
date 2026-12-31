@@ -11,38 +11,57 @@ RISKY_WORDS = [
 ]
 
 
-# Hashtag theo nền tảng: tên nền tảng khác / tag rác không giúp gì, có khi còn bị coi là spam
+# Hashtag = đúng nội dung video (AI xem tiêu đề, tên file, khung hình) + thể loại + thẻ riêng của nơi đăng.
 TAG_RAC = {"reels", "reel", "fbreels", "facebookreels", "reelsfacebook", "tiktok", "tiktokvietnam", "fyp", "foryou", "foryoupage",
-           "fypシ", "xuhuong", "trending", "viral", "capcut", "shorts", "youtubeshorts", "ytshorts", "shopee", "shopeevideo", "shopeevn"}
-TAG_RIENG = {"youtube": {"shorts"}}  # tag của chính nền tảng đó thì giữ
-SO_TAG = {"facebook": 5, "youtube": 5, "shopee": 5}
-TAG_GOI_Y = {  # gợi ý sẵn cho ô «Hashtag luôn gắn» trong cài đặt
-    "facebook": "lamvuon, meolamvuon, nongnghiep",
-    "youtube": "lamvuon, meolamvuon, nongnghiep, shorts",
-    "shopee": "lamvuon, meolamvuon, phanbon",
-}
-TAG_LUAT = {  # dặn AI cách chọn hashtag cho từng nền tảng
-    "facebook": "3-5 hashtag cho Facebook Reels: 1-2 cái chung (lamvuon, meolamvuon) + 2-3 cái đúng cây/việc trong video "
-                "(vd trongot, tiacanhot, bonphansaurieng). KHÔNG dùng: reels, fyp, xuhuong, viral, tên nền tảng khác.",
-    "youtube": "3-4 hashtag cho YouTube Shorts (YouTube hiện 3 cái đầu phía trên tiêu đề, nên 3 cái đầu phải là từ khóa bà con hay tìm): "
-               "đúng cây/việc trong video trước (vd trongot, tiacanhot), rồi 1 cái chung (lamvuon). KHÔNG dùng: reels, fyp, tiktok, xuhuong, viral.",
-    "shopee": "3-4 hashtag cho Shopee Video: từ khóa người mua hay tìm trên Shopee về cây/vấn đề trong video "
-              "(vd phanbonchoot, kichre, trisaubenh, meolamvuon). KHÔNG dùng: reels, fyp, tiktok, shorts, xuhuong, viral.",
-}
+           "xuhuong", "trending", "viral", "capcut", "short", "shorts", "youtubeshorts", "ytshorts", "shopee", "shopeevideo", "shopeevn"}
+TAG_NEN = {"tiktok": ["xh", "trend"], "youtube": ["short", "viral"], "facebook": ["reels"], "shopee": ["shopeevideo"]}  # tự gắn ở cuối
+TAG_RIENG = {"youtube": {"short", "shorts", "viral"}, "facebook": {"reels"}, "shopee": {"shopeevideo"}, "tiktok": {"xuhuong"}}  # thẻ hợp nơi đăng
+TAG_XU_HUONG = {"xh", "trend", "viral", "xuhuong", "trending"}  # video bán hàng (có gắn giỏ) thì bỏ
+TAG_NONG = {"lamvuon", "meolamvuon", "nongnghiep", "nongdan", "phanbon", "trongtrot", "chamcay", "nhanong", "nhanviennongnghiep", "bacnongdan"}
+_GOI_Y_CU = ({"lamvuon", "meolamvuon", "nongnghiep"}, {"lamvuon", "meolamvuon", "nongnghiep", "shorts"}, {"lamvuon", "meolamvuon", "phanbon"})
+SO_TAG = 5
+LUAT_TAG = ("3-4 cái, chọn theo ĐÚNG nội dung video (đọc tên file, tiêu đề, chữ trên hình): 1-2 cái là con vật / cây / đồ vật / việc chính "
+            "được nói tới (vd cangu, cuhanh, trongot), rồi 1-2 cái là THỂ LOẠI (vd hoathinh, giaitri, kienthucthuvi, haihuoc, amthuc, dongvat, "
+            "meovat, lamvuon). Chỉ dùng lamvuon, nongnghiep, phanbon khi video thật sự hướng dẫn trồng trọt, chăm cây, bón phân. "
+            "KHÔNG dùng tên nền tảng và thẻ xu hướng (reels, shorts, tiktok, fyp, xuhuong, viral): tool tự gắn thẻ hợp nơi đăng.")
+LUAT_LOAI = ("nong_nghiep: true chỉ khi video chủ yếu hướng dẫn trồng trọt, chăm cây, bón phân, trị sâu bệnh, chăn nuôi; chuyện lạ, hoạt hình, "
+             "kiến thức vui về con vật / cây / món ăn là false. ban_hang: true chỉ khi video giới thiệu hoặc mời mua 1 sản phẩm.")
 
 
-def loc_tag(tags, nen_tang="facebook", toi_da=None) -> list:
-    """Chuẩn hoá + bỏ trùng + bỏ tag sai nền tảng; YouTube luôn có «shorts» ở cuối."""
+def tag_luon_gan(v) -> list:
+    """Hashtag chủ kênh tự đặt «luôn gắn». Bộ gợi ý cũ (lamvuon, meolamvuon...) app tự điền trước đây thì coi như chưa đặt."""
+    t = parse_tags(v or "")
+    return [] if set(t) in _GOI_Y_CU else t
+
+
+def loc_tag(tags, nen_tang="facebook", toi_da=99) -> list:
+    """Chuẩn hoá + bỏ trùng + bỏ thẻ của nền tảng khác."""
     giu = TAG_RIENG.get(nen_tang, set())
     out = []
     for t in tags if isinstance(tags, (list, tuple)) else parse_tags(tags):
         t = clean_tag(t)
         if t and t not in out and (t not in TAG_RAC or t in giu):
             out.append(t)
-    n = toi_da or SO_TAG.get(nen_tang, 6)
-    if nen_tang == "youtube":
-        out = [t for t in out if t != "shorts"][: n - 1] + ["shorts"]
-    return out[:n]
+    return out[:toi_da]
+
+
+def ghep_tag(ai_tags, nen_tang, co_dinh=(), nong=True, ban_hang=False, ngang=False) -> list:
+    """Hashtag hoàn chỉnh của 1 video: nội dung + thể loại trước, thẻ chủ kênh đặt, cuối cùng là thẻ của nơi đăng.
+    nong=False: bỏ thẻ nông nghiệp. ban_hang: bỏ thẻ xu hướng. ngang: video ngang dài trên YouTube không phải Short."""
+    def sach(ds):
+        return [t for t in loc_tag(list(ds), nen_tang) if (nong or t not in TAG_NONG) and not (ban_hang and t in TAG_XU_HUONG)]
+    cuoi = [t for t in TAG_NEN.get(nen_tang, []) if not (ban_hang and t in TAG_XU_HUONG) and not (ngang and t == "short")]
+    cd = [t for t in sach(co_dinh) if t not in cuoi and t != "shorts"]
+    nd = [t for t in sach(ai_tags) if t not in cuoi and t not in cd and t != "shorts" and t not in TAG_XU_HUONG]
+    return nd[:max(2, SO_TAG - len(cuoi) - len(cd))] + cd + cuoi
+
+
+def doi_gio(tags, co_gio) -> str:
+    """TikTok: vừa gắn giỏ thì bỏ thẻ xu hướng, vừa bỏ giỏ thì thêm lại xh, trend."""
+    t = parse_tags(tags or "")
+    if co_gio:
+        return ", ".join(x for x in t if x not in TAG_XU_HUONG)
+    return ", ".join(t + [x for x in TAG_NEN["tiktok"] if x not in t])
 
 
 def check_policy(text: str) -> list:

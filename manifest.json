@@ -1,7 +1,7 @@
 {
- "version": "2.17.12",
- "built_at": "2026-12-31T03:14:32Z",
- "notes": "- **Chia lịch đều theo kênh TikTok** (tài khoản YouTube, Trang, Shopee gom từ 2 kênh trở lên): mỗi ngày mỗi kênh đăng đúng số video đã đặt, kênh hết video thì để trống, không lấy kênh khác bù. Chỉnh ở mục Xếp lịch tự động.\n- **Telegram**: tin cuối lượt chỉ còn tổng số từng kênh; chỉ video lỗi mới báo chi tiết, lý do viết bằng tiếng Việt.\n- **Trang Facebook**: chờ Facebook mở xong bước Lên lịch, chưa được thì tự thử lại.",
+ "version": "2.17.13",
+ "built_at": "2026-12-31T03:26:23Z",
+ "notes": "- **Hashtag đúng nội dung từng video**: AI xem tên file, tiêu đề, hình để chọn thẻ nội dung + thể loại, không gắn lamvuon, nongnghiep cho mọi video nữa. Tự thêm: TikTok #xh #trend (video gắn giỏ thì không), YouTube #short #viral, Facebook #reels, Shopee #shopeevideo.\n- **Mô tả Facebook, YouTube, Shopee** viết theo đúng loại nội dung, không coi kênh nào cũng là kênh làm vườn.\n- Tab Duyệt có thêm nút **AI gắn lại hashtag** (giữ nguyên tiêu đề, mô tả, giờ đăng).",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "f70f4df2578a07bb101e58fe444806d510e8ba09b27bce177a762f28af51f5dd",
-   "size": 83422
+   "sha256": "a05e429cbfccf6ac4900351672f2a5622e8b8dc0e4097c73cf0cd6d1bf386870",
+   "size": 83983
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "c5c71fc4617a7e639a1f6def08626c20809283f694add2894eecd45cf19fdd50",
+   "sha256": "a135511559cb3f169fdf694fbf304d8e9e3031f0a8a538d279dbde2d5471c98e",
    "size": 8
   },
   {
@@ -85,8 +85,8 @@
   },
   {
    "path": "app.py",
-   "sha256": "d362aeeaf5cdf64514def35ce82a408af56a93d4d5ee55dc1a0f72c8cf380b65",
-   "size": 160214
+   "sha256": "659ab1e2efecdcfe7ab2f5306909a158c7f4b690256f3a5c7dfec41cb4b80209",
+   "size": 160690
   },
   {
    "path": "assets/icons/capcut.png",
@@ -140,8 +140,8 @@
   },
   {
    "path": "core/analyze.py",
-   "sha256": "d1c66e6946c14b6a977c9276a03c03e7561adcb7ea997dcaec9729674c60ab73",
-   "size": 40908
+   "sha256": "f37868ebe57d03c642d1a28f528da40e44c86144d7f90eb0a0fe3f651c280af1",
+   "size": 42477
   },
   {
    "path": "core/anh_dai_dien.py",
@@ -160,8 +160,8 @@
   },
   {
    "path": "core/caption.py",
-   "sha256": "d84455426b8c4a714619b1a9c91f75ceadfeb6f2f4cd0a33b0e74775bb6ce643",
-   "size": 7537
+   "sha256": "589f3330ce6e708af5a11f2307b51d2b8338ab9dd775f884dde544a6885f0094",
+   "size": 9271
   },
   {
    "path": "core/cat_tho.py",
@@ -295,8 +295,8 @@
   },
   {
    "path": "core/fb_ui.py",
-   "sha256": "f0724865883b5cce8a7c631c0b5cbf4e8fe22e2c61227164df0f08635a0dd9b5",
-   "size": 113832
+   "sha256": "8163d81e7ffc99685c89676abf052dfe4d4e54b25f678808787520b18f2d32c7",
+   "size": 113799
   },
   {
    "path": "core/fbq.py",
@@ -630,13 +630,13 @@
   },
   {
    "path": "core/vq.py",
-   "sha256": "9ecf2486410f81d295792073c2f50ea460399a55199fe9df0d7c1541c26c2062",
-   "size": 103805
+   "sha256": "00db23710e376edc2f966bce1f9fe3d6e47b20331b9f151546588321cb5ed6a9",
+   "size": 104815
   },
   {
    "path": "core/vq_ui.py",
-   "sha256": "e01349f4348a0fcd4f590d3d8f1b6dfdf6f415e8b92092843656bfef240cdc04",
-   "size": 72266
+   "sha256": "0d937f7663dbe41ca3b4614d1563f96e9d5f8e0cf885d777525188874e13b715",
+   "size": 72587
   },
   {
    "path": "core/worker.py",

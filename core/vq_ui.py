@@ -816,13 +816,21 @@ def _duyet_acc(S, pf, a, jobs):
     mk = ck + "_thmsg"
     with st.container(border=True, key=f"vqbulk_{ck}"):
         st.markdown(f"**Thao tác hàng loạt** · đang chọn **{len(sel_ids)}/{len(jobs)}** video")
-        r1 = st.columns([1, 1, 1.5, 1.4])
+        r1 = st.columns([1, 1, 1.5, 1.2, 1.1])
         r1[0].button("Chọn tất cả", key=ck + "_sa", on_click=_sel_all, width="stretch",
                      type="primary" if len(sel_ids) == len(jobs) else "secondary")
         r1[1].button("Bỏ chọn", key=ck + "_sn", on_click=_sel_all, kwargs={"v": False}, width="stretch", disabled=not sel_ids)
         r1[2].button("AI viết lại tiêu đề & mô tả", key=ck + "_redo", disabled=not sel_ids, width="stretch",
                      on_click=_redo, args=(sel_ids,), help="Giữ nguyên ảnh bìa và giờ đăng")
-        with r1[3].popover("Bỏ video", disabled=not sel_ids, width="stretch"):
+        if r1[3].button("AI gắn lại hashtag", key=ck + "_retag", disabled=not sel_ids, width="stretch",
+                        help="Chỉ đổi hashtag theo đúng nội dung video. Tiêu đề, mô tả, giờ đăng giữ nguyên."):
+            with st.spinner(f"AI đang chọn hashtag cho {len(sel_ids)} video..."):
+                n_, loi_ = vq.gan_lai_tag(S, sel_ids)
+            for i in sel_ids:
+                _forget(i)
+            st.session_state[mk] = f"Đã gắn lại hashtag cho {n_} video." + (f" Lỗi: {loi_}" if loi_ else "")
+            st.rerun()
+        with r1[4].popover("Bỏ video", disabled=not sel_ids, width="stretch"):
             st.write(f"Bỏ **{len(sel_ids)}** video đang chọn?")
             st.button("Chuyển vào VIDEO LỖI", key=ck + "_delx", type="primary", on_click=_bo, args=(sel_ids,))
             st.button("Chỉ bỏ khỏi danh sách (để lại thư mục)", key=ck + "_del", on_click=_bo, args=(sel_ids, False))
@@ -1174,25 +1182,19 @@ def _tab_tai_khoan(S, pf, accs):
 
 
 def _o_hashtag(pf, cur, k):
-    """Ô «Hashtag luôn gắn» + gợi ý theo nền tảng. Trả về chuỗi đã lọc (bỏ tag sai nền tảng như «reels» trên YouTube)."""
+    """Ô «Hashtag luôn gắn» (không bắt buộc). Trả về chuỗi đã lọc (bỏ thẻ của nền tảng khác)."""
     from . import caption as cap
     pf = vq.nen_tang(pf)
-    goi_y = cap.TAG_GOI_Y.get(pf, "")
-    if st.session_state.pop(k + "_tag_goiy", False):
-        st.session_state[k + "_tag"] = goi_y
     if k + "_tag" not in st.session_state:
-        st.session_state[k + "_tag"] = goi_y if cur is None else cur
-    v = st.text_input("Hashtag luôn gắn (cách nhau dấu phẩy, không cần dấu #)", key=k + "_tag",
-                      help="AI viết thêm 2-3 hashtag đúng chủ đề từng video. Tool tự bỏ tag sai nền tảng (reels, fyp, tiktok...).")
-    c1, c2 = st.columns([3, 1])
-    c1.caption(f"💡 Gợi ý cho {_TEN_NT.get(pf, pf)}: " + " ".join("#" + t for t in cap.parse_tags(goi_y)) + " · " + cap.TAG_LUAT.get(pf, "").split(" KHÔNG")[0])
-    if c2.button("Dùng gợi ý", key=k + "_tag_btn"):
-        st.session_state[k + "_tag_goiy"] = True
-        st.rerun()
-    bo = [t for t in cap.parse_tags(v) if t not in cap.loc_tag(v, pf, 99)]
+        st.session_state[k + "_tag"] = ", ".join(cap.tag_luon_gan(cur))
+    v = st.text_input("Hashtag luôn gắn thêm (không bắt buộc, cách nhau dấu phẩy)", key=k + "_tag", placeholder="để trống: AI tự chọn theo từng video",
+                      help="Thẻ nông nghiệp (lamvuon, nongnghiep...) đặt ở đây chỉ gắn khi video đúng là về nông nghiệp.")
+    st.caption(f"💡 AI xem tên file, tiêu đề và hình để chọn hashtag đúng nội dung + thể loại (vd #cangu #hoathinh #giaitri). "
+               f"{_TEN_NT.get(pf, pf)} tự thêm: " + " ".join("#" + t for t in cap.TAG_NEN.get(pf, [])) + ".")
+    bo = [t for t in cap.parse_tags(v) if t not in cap.loc_tag(v, pf)]
     if bo:
-        st.warning("Tool sẽ bỏ hashtag không hợp nền tảng này: " + ", ".join("#" + t for t in bo))
-    return ", ".join(t for t in cap.loc_tag(v, pf, 99) if not (pf == "youtube" and t == "shorts" and "shorts" not in cap.parse_tags(v)))
+        st.warning("Tool sẽ bỏ hashtag của nền tảng khác: " + ", ".join("#" + t for t in bo))
+    return ", ".join(cap.loc_tag(v, pf))
 
 
 _TEN_NT = {"youtube": "YouTube Shorts", "shopee": "Shopee Video", "facebook": "Facebook Reels"}

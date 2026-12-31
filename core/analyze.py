@@ -281,7 +281,7 @@ def _ai(frames, video_name, channel, settings, model, known_item=None, nhac_dau=
     hashtags = []
     for t in tags + tail + data.get("hashtags", []):
         t = cap.clean_tag(t)
-        if t and t not in hashtags:
+        if t and t not in hashtags and (t in tags or t not in cap.TAG_XU_HUONG):  # video bán hàng: không gắn xh, trend
             hashtags.append(t)
     return {"item_key": key, "confidence": max(0, min(100, int(data["confidence"]))),
             "best": max(0, min(len(frames) - 1, int(data["best_frame"]))),
@@ -300,7 +300,8 @@ CÁCH VIẾT:
 6. KHÔNG nhắc sản phẩm, giá, giỏ hàng, mua bán, phân bón, thuốc. Không bịa số liệu hay kiến thức không có trong video.
 7. Không lặp câu mở đầu, kiểu câu của các mô tả gần đây.
 
-HASHTAG: 4-5 cái, VIẾT CÓ DẤU, đúng chủ đề video (con vật, cây, hiện tượng được nói tới) và 1-2 cái chung như "kiến thức thú vị", "khám phá". Không dùng: phân bón, nông nghiệp (trừ khi video nói về cây trồng), xu hướng, giải trí."""
+HASHTAG (không dấu, viết liền): {luat_tag}
+{luat_loai}"""
 
 _EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2190-\u21FF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D\u20E3]+")
 
@@ -325,7 +326,7 @@ def ten_chu_de(video_path) -> str:
 def viet_kien_thuc(frames, video_path, channel, settings, model) -> dict:
     """Mô tả + hashtag cho video không gắn sản phẩm. Không dùng lời dặn bán hàng chung; lời dặn riêng của kênh vẫn theo."""
     mx = int(settings.get("caption_max_chars") or 150)
-    system = KIEN_THUC.replace("{mx}", str(mx))
+    system = KIEN_THUC.replace("{mx}", str(mx)).replace("{luat_tag}", cap.LUAT_TAG).replace("{luat_loai}", cap.LUAT_LOAI)
     gc = ((settings.get("caption_guide_by_channel") or {}).get(channel) or "").strip()
     if gc:
         system += f"\n\nLỜI DẶN RIÊNG CỦA KÊNH {channel} (ưu tiên hơn các ý trên):\n{gc}"
@@ -334,8 +335,9 @@ def viet_kien_thuc(frames, video_path, channel, settings, model) -> dict:
                 + ("Mô tả gần đây của kênh, đừng viết giống:\n- " + "\n- ".join(gan) if gan else "")}]
     for f in frames[::2]:
         content.append(_img(f["thumb"]))
-    schema = {"type": "object", "properties": {"caption": {"type": "string"}, "hashtags": {"type": "array", "items": {"type": "string"}}},
-              "required": ["caption", "hashtags"], "additionalProperties": False}
+    schema = {"type": "object", "properties": {"caption": {"type": "string"}, "hashtags": {"type": "array", "items": {"type": "string"}},
+                                                  "nong_nghiep": {"type": "boolean"}},
+              "required": ["caption", "hashtags", "nong_nghiep"], "additionalProperties": False}
     goi = _gemini if str(model).startswith("gemini") else _claude
     for lan in range(3):
         data = goi(content, schema, settings, model, system)
@@ -346,12 +348,29 @@ def viet_kien_thuc(frames, video_path, channel, settings, model) -> dict:
         content.append({"type": "text", "text": "Lần trước bạn viết THIẾU DẤU tiếng Việt. Viết lại, mọi chữ phải có dấu đầy đủ."})
     else:
         raise RuntimeError("AI viết thiếu dấu 3 lần")
-    tags = []
-    for t in list(data.get("hashtags") or []) + tail:
-        t = cap.clean_tag(t)
-        if t and t not in tags:
-            tags.append(t)
-    return {"caption": _trim(text, mx), "hashtags": tags[:5]}
+    return {"caption": _trim(text, mx),
+            "hashtags": cap.ghep_tag(list(data.get("hashtags") or []) + tail, "tiktok", nong=bool(data.get("nong_nghiep")))}
+
+
+def tag_lai(job, settings, model, co_dinh=(), nen_tang="tiktok") -> str:
+    """AI chọn lại riêng hashtag theo tên file + tiêu đề + mô tả đã có (nội dung khác giữ nguyên)."""
+    system = f"Bạn chọn hashtag tiếng Việt cho 1 video ngắn. Đọc tên file, tiêu đề, mô tả để xác định video nói về cái gì, thuộc thể loại nào.\nhashtags: {cap.LUAT_TAG}\n{cap.LUAT_LOAI}"
+    nd = [{"type": "text", "text": f"Tên file: {Path(job['video_path']).stem}\nTiêu đề: {job.get('cart_name') or ''}\nMô tả: {job.get('caption') or ''}"}]
+    for f in sorted((WORK_DIR / str(job["id"])).glob("f[0-9].jpg"))[::3]:
+        nd.append(_img(str(f)))
+    schema = {"type": "object", "properties": {"hashtags": {"type": "array", "items": {"type": "string"}}, "nong_nghiep": {"type": "boolean"},
+                                               "ban_hang": {"type": "boolean"}},
+              "required": ["hashtags", "nong_nghiep", "ban_hang"], "additionalProperties": False}
+    d = (_gemini if str(model).startswith("gemini") else _claude)(nd, schema, settings, model, system)
+    ngang = False
+    if nen_tang == "youtube":
+        try:
+            from .video_utils import la_ngang
+            ngang = la_ngang(job["video_path"])
+        except Exception:
+            pass
+    return ", ".join(cap.ghep_tag(d.get("hashtags") or [], nen_tang, co_dinh, nong=bool(d.get("nong_nghiep")),
+                                  ban_hang=bool(d.get("ban_hang")), ngang=ngang))
 
 
 def _kien_thuc_du_phong(video_path) -> dict:
@@ -360,7 +379,7 @@ def _kien_thuc_du_phong(video_path) -> dict:
     if not t:
         return {}
     hoi = re.search(r"\b(sao|gì|nào|không|ai|đâu)\b", t.lower())
-    return {"caption": t + ("?" if hoi and t[-1] not in "?!." else ""), "hashtags": ["kienthucthuvi", "khampha"]}
+    return {"caption": t + ("?" if hoi and t[-1] not in "?!." else ""), "hashtags": cap.ghep_tag(["kienthucthuvi", "khampha"], "tiktok")}
 
 
 def _cau_dau(info: str) -> str:
@@ -573,27 +592,29 @@ def set_cover(job, frame_index) -> str:
 
 
 # ======================= Facebook: video chia sẻ kiến thức (chưa gắn sản phẩm) =======================
-FB_SYSTEM = """Bạn viết caption cho Reels của trang Facebook «{page}», trang chia sẻ mẹo và kiến thức làm vườn, trồng trọt cho bà con nông dân Việt Nam. Mục tiêu: người xem dừng lại xem hết, bình luận, và bấm theo dõi trang.
+FB_SYSTEM = """Bạn viết caption cho Reels của trang Facebook «{page}». Mục tiêu: người xem dừng lại xem hết, bình luận, và bấm theo dõi trang.
 
-Bạn được xem các khung hình đánh số của 1 video. Trong video có phụ đề tiếng Việt: đọc kỹ phụ đề để hiểu đúng mẹo/kiến thức.
+Bạn được xem các khung hình đánh số của 1 video. Trong video có phụ đề tiếng Việt: đọc kỹ phụ đề để hiểu đúng nội dung.
+Trang đăng NHIỀU LOẠI nội dung (kiến thức, chuyện lạ, hoạt hình, giải trí, mẹo làm vườn...). Dựa vào tên file, chữ trên hình và khung hình để xác định video thuộc loại nào, rồi viết ĐÚNG chủ đề đó. Video về cá, muỗi, củ hành thì nói về cá, muỗi, củ hành; không lái sang làm vườn, bón phân, không gọi là «mẹo» nếu video không phải mẹo.
 
 Viết:
 1. caption:
    - Giọng miền Nam, gần gũi, xưng "em", gọi người xem là "bác". Câu ngắn, dễ hiểu. Không dùng từ tiếng Anh.
-   - Dòng 1: câu móc dưới 80 ký tự, gây tò mò hoặc chạm đúng cái sai bà con hay mắc (vd "Tỉa ngọn ớt sai lúc này là mất cả lứa trái"), có thể 1 emoji.
-   - 1-3 dòng thân: mẹo chính trong video, đúng những gì thấy/đọc được. Không bịa số liệu, liều lượng, giống cây.
-   - Dòng cuối: mời bình luận hoặc theo dõi trang (vd "Bác thấy mẹo này được không? Theo dõi trang để xem mẹo mỗi ngày nha").
+   - Dòng 1: câu móc dưới 80 ký tự, gây tò mò, đúng loại nội dung (vd mẹo vườn: "Tỉa ngọn ớt sai lúc này là mất cả lứa trái"; chuyện lạ: "Con cá này bơi cả đời không dám dừng"), có thể 1 emoji.
+   - 1-3 dòng thân: ý chính trong video, đúng những gì thấy/đọc được. Không bịa số liệu, liều lượng, giống cây.
+   - Dòng cuối: hỏi 1 câu hợp nội dung video để người xem bình luận, rồi mời theo dõi trang (vd "Theo dõi trang để xem thêm mỗi ngày nha").
    - Tối đa {mx} ký tự, không chứa hashtag.
    - Cấm dùng: tốt nhất, số 1, 100%, cam kết, thần kỳ, chữa khỏi, vĩnh viễn, rẻ nhất, duy nhất, diệt sạch, trị dứt điểm. Không hứa năng suất bằng con số.
 2. title: tên ngắn của video 3-8 chữ (vd "Mẹo tỉa ngọn ớt"), để chủ trang dễ nhận ra.
 3. best_frame: số thứ tự khung hình đẹp, rõ nội dung nhất.
-4. hashtags: tiếng Việt không dấu, viết liền, chữ thường, không có dấu #. {luat_tag}"""
+4. hashtags: tiếng Việt không dấu, viết liền, chữ thường, không có dấu #. {luat_tag}
+5. {luat_loai}"""
 
 NEN_TANG_MO = {  # đổi câu mở đầu + câu mời cuối cho đúng nền tảng
-    "youtube": ("Bạn viết mô tả cho video YouTube Shorts của kênh «{page}», kênh chia sẻ mẹo và kiến thức làm vườn, trồng trọt cho bà con nông dân Việt Nam. Mục tiêu: người xem xem hết, bình luận, và bấm đăng ký kênh.",
-                "Theo dõi trang để xem mẹo mỗi ngày nha", "Bấm đăng ký kênh để xem mẹo mỗi ngày nha", "theo dõi trang", "đăng ký kênh"),
-    "shopee": ("Bạn viết chú thích cho Shopee Video của shop «{page}», shop chia sẻ mẹo làm vườn, trồng trọt cho bà con nông dân Việt Nam. Mục tiêu: người xem xem hết, bình luận, và bấm theo dõi shop.",
-               "Theo dõi trang để xem mẹo mỗi ngày nha", "Theo dõi shop để xem mẹo mỗi ngày nha", "theo dõi trang", "theo dõi shop"),
+    "youtube": ("Bạn viết mô tả cho video YouTube Shorts của kênh «{page}». Mục tiêu: người xem xem hết, bình luận, và bấm đăng ký kênh.",
+                "Theo dõi trang để xem thêm mỗi ngày nha", "Bấm đăng ký kênh để xem thêm mỗi ngày nha", "theo dõi trang", "đăng ký kênh"),
+    "shopee": ("Bạn viết chú thích cho Shopee Video của shop «{page}». Mục tiêu: người xem xem hết, bình luận, và bấm theo dõi shop.",
+               "Theo dõi trang để xem thêm mỗi ngày nha", "Theo dõi shop để xem thêm mỗi ngày nha", "theo dõi trang", "theo dõi shop"),
 }
 
 
@@ -606,11 +627,11 @@ def _fb_system(settings, page, nen_tang="facebook", pg=None) -> str:
         mo, c1, c2, c3, c4 = NEN_TANG_MO[nen_tang]
         s = mo + s[s.index("\n"):]
         s = s.replace(c1, c2).replace(c3, c4)
-    s = s.replace("{page}", page).replace("{mx}", str(mx)).replace("{luat_tag}", cap.TAG_LUAT.get(nen_tang, cap.TAG_LUAT["facebook"]))
+    s = s.replace("{page}", page).replace("{mx}", str(mx)).replace("{luat_tag}", cap.LUAT_TAG).replace("{luat_loai}", cap.LUAT_LOAI)
     if mx <= 160:  # caption ngắn: bỏ khuôn 3 phần, chỉ 1-2 câu
         a = s.index("   - Dòng 1:")
         b = s.index("   - Tối đa")
-        s = s[:a] + ("   - CHỈ 1-2 câu ngắn trên 1 dòng: nói mẹo chính hoặc đặt câu hỏi gây tò mò mà lời giải nằm "
+        s = s[:a] + ("   - CHỈ 1-2 câu ngắn trên 1 dòng: nói ý chính hoặc đặt câu hỏi gây tò mò mà lời giải nằm "
                      "trong video. Không thêm câu mời theo dõi, không giải thích dài. Có thể 1 emoji.\n") + s[b:]
         s = s.replace(f"Tối đa {mx} ký tự", f"TUYỆT ĐỐI không quá {mx} ký tự")
     g = (pg.get("caption_guide") or "").strip()
@@ -643,8 +664,14 @@ def analyze_fb(job_id, video_path, page, settings, model, nen_tang="facebook", f
     if pg is None:
         pg = next((p for p in settings.get("facebook_pages", []) if p.get("name") == page), {}) or {}
     if fixed is None:
-        fixed = cap.parse_tags(pg.get("hashtags") or "")
-    fixed = [t for t in cap.loc_tag(fixed, nen_tang, 99) if t != "shorts"]  # bỏ tag sai nền tảng (vd «reels» trên YouTube)
+        fixed = cap.tag_luon_gan(pg.get("hashtags"))
+    ngang = False
+    if nen_tang == "youtube":
+        try:
+            from .video_utils import la_ngang
+            ngang = la_ngang(video_path)
+        except Exception:
+            pass
     system, mx = _fb_system(settings, page, nen_tang, pg)
     if luat_tieu_de:
         system += "\n\nVIẾT THÊM TRƯỜNG «tieu_de» (khác trường title):\n" + luat_tieu_de
@@ -654,12 +681,12 @@ def analyze_fb(job_id, video_path, page, settings, model, nen_tang="facebook", f
         for i, f in enumerate(frames):
             content.append({"type": "text", "text": f"Khung {i}:"})
             content.append(_img(f["thumb"]))
-        content.append({"type": "text", "text": "Hashtag bắt buộc phải có: " + ", ".join(fixed) if fixed
-                        else "Trả lời theo đúng định dạng."})
+        content.append({"type": "text", "text": "Trả lời theo đúng định dạng."})
         schema = {"type": "object", "properties": {
             "caption": {"type": "string"}, "title": {"type": "string"}, "best_frame": {"type": "integer"},
-            "hashtags": {"type": "array", "items": {"type": "string"}}},
-            "required": ["caption", "title", "best_frame", "hashtags"], "additionalProperties": False}
+            "hashtags": {"type": "array", "items": {"type": "string"}},
+            "nong_nghiep": {"type": "boolean"}, "ban_hang": {"type": "boolean"}},
+            "required": ["caption", "title", "best_frame", "hashtags", "nong_nghiep", "ban_hang"], "additionalProperties": False}
         if luat_tieu_de:
             schema["properties"]["tieu_de"] = {"type": "string"}
             schema["required"].append("tieu_de")
@@ -667,9 +694,7 @@ def analyze_fb(job_id, video_path, page, settings, model, nen_tang="facebook", f
             data = (_gemini if str(model).startswith("gemini") else _claude)(content, schema, settings, model, system)
             text, tail = cap.split_tail_tags(data["caption"])
             ai_tags = tail + data.get("hashtags", [])
-            n = max(cap.SO_TAG.get(nen_tang, 5), len(fixed) + 2 + (nen_tang == "youtube"))  # luôn còn chỗ cho 2 tag đúng chủ đề video
-            # YouTube hiện 3 tag đầu phía trên tiêu đề -> tag đúng chủ đề video đứng trước
-            tags = cap.loc_tag((ai_tags + fixed) if nen_tang == "youtube" else (fixed + ai_tags), nen_tang, n)
+            tags = cap.ghep_tag(ai_tags, nen_tang, fixed, nong=bool(data.get("nong_nghiep")), ban_hang=bool(data.get("ban_hang")), ngang=ngang)
             res = {"caption": _trim_fb(text.strip(), mx), "hashtags": tags,
                    "best": max(0, min(len(frames) - 1, int(data["best_frame"]))),
                    "note": "AI: " + (data.get("title") or "").strip(), "tieu_de": (data.get("tieu_de") or "").strip()}
@@ -677,8 +702,8 @@ def analyze_fb(job_id, video_path, page, settings, model, nen_tang="facebook", f
             note = f"AI lỗi ({type(e).__name__}: {str(e)[:120]}) → dùng caption mẫu. "
     if res is None:
         name = pg.get("name") or page
-        res = {"caption": f"Mẹo làm vườn hay, bác xem tới cuối nha 🌱\nTheo dõi {name} để xem mẹo mỗi ngày.",
-               "hashtags": cap.loc_tag(fixed or cap.parse_tags(cap.TAG_GOI_Y.get(nen_tang, "")), nen_tang), "best": len(frames) // 2,
+        res = {"caption": f"{ten_chu_de(video_path) or 'Chuyện này hay nha'}, bác xem tới cuối nha.\nTheo dõi {name} để xem thêm mỗi ngày.",
+               "hashtags": cap.ghep_tag([], nen_tang, fixed, ngang=ngang), "best": len(frames) // 2,
                "note": note + "Caption mẫu"}
     res["best"] = bo_mui_ten(frames, res["best"], settings)
     cover = work / "cover.jpg"

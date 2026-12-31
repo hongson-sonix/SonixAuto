@@ -190,12 +190,12 @@ def _settings(S, pg):
                           help="Giúp làm nhiệm vụ 'Tạo tin mới'. Tin không hẹn giờ trước được nên máy phải bật lúc "
                                "tới giờ. Chỉ video từ 60 giây trở xuống.")
         from . import caption as cap
-        tags = c2.text_input("Hashtag luôn có (cách nhau dấu phẩy)", pg.get("hashtags") or cap.TAG_GOI_Y["facebook"],
-                             help="AI viết thêm 2-3 hashtag đúng chủ đề từng video. Tool tự bỏ tag vô ích trên Facebook (reels, fyp, tiktok...).")
-        c2.caption("💡 Gợi ý: " + " ".join("#" + t for t in cap.parse_tags(cap.TAG_GOI_Y["facebook"])) + " + 2-3 tag đúng cây/việc trong video")
+        tags = c2.text_input("Hashtag luôn gắn thêm (không bắt buộc)", ", ".join(cap.tag_luon_gan(pg.get("hashtags"))),
+                             help="Để trống thì AI tự chọn theo từng video. Thẻ nông nghiệp đặt ở đây chỉ gắn khi video đúng là về nông nghiệp.")
+        c2.caption("💡 AI chọn hashtag đúng nội dung + thể loại từng video, tự thêm #reels ở cuối.")
         bo = [t for t in cap.parse_tags(tags) if t not in cap.loc_tag(tags, "facebook", 99)]
         if bo:
-            c2.warning("Khi lưu, tool bỏ: " + ", ".join("#" + t for t in bo) + " (không giúp video lên xu hướng trên Facebook).")
+            c2.warning("Khi lưu, tool bỏ: " + ", ".join("#" + t for t in bo) + " (thẻ của nền tảng khác).")
         tags = ", ".join(cap.loc_tag(tags, "facebook", 99))
         guide = st.text_area("Hướng dẫn riêng cho AI viết caption trang này (không bắt buộc)",
                              pg.get("caption_guide") or "", height=80,
