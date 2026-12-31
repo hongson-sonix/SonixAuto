@@ -160,6 +160,8 @@ def open_chrome(settings, channel, chrome, url=URL_START, wait=20, hidden=False)
             _an_flag(channel).unlink(missing_ok=True)
     except Exception:
         pass
+    if hidden:  # chạy ngầm: tắt loa cửa sổ này (trang hay tự phát video đang tải lên); file video đăng lên vẫn đủ tiếng
+        extra.append("--mute-audio")
     pr = subprocess.Popen([chrome] + extra + args(settings, channel, url), creationflags=flags,
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
     end = time.time() + wait

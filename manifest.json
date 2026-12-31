@@ -1,7 +1,7 @@
 {
- "version": "2.17.10",
- "built_at": "2026-12-31T02:53:59Z",
- "notes": "- **Hàng chờ TikTok**: chỉ còn kênh TikTok, hiện hết các kênh, tự xuống dòng, không phải cuộn ngang. Shopee, YouTube, Facebook xem ở hàng chờ trong vườn của từng nền tảng.",
+ "version": "2.17.11",
+ "built_at": "2026-12-31T03:05:39Z",
+ "notes": "- **Đăng video chạy ngầm không còn phát tiếng ra loa** (Facebook, Shopee, YouTube, TikTok). Video đăng lên vẫn đủ tiếng.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "81d8cc1aee8ce5c527761517918e13c0e60e8eb88167a9a8983de7c82d20bb22",
-   "size": 82715
+   "sha256": "50b5a9da4dbf9e59dfa0607da03542d10e6b5b9ab127d1f9c2abfc1e2df18acb",
+   "size": 82869
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "519d21f0cb338ed695072e3417025aa4c15db6eadf1c9c40c4830341b27cabdf",
+   "sha256": "cc6b159d17794a4b38003ca52306ae8b8af5d31b1c02b8ccfd1cf8c6cd84add6",
    "size": 8
   },
   {
@@ -180,8 +180,8 @@
   },
   {
    "path": "core/chrome_kenh.py",
-   "sha256": "641343d412fd5c195423a84da245146bde7d16147823a9f272333924a2b16160",
-   "size": 8382
+   "sha256": "3befa4b0d46ce660bc245424e0087c827621ec72dd79060b13f0a5342783d15b",
+   "size": 8568
   },
   {
    "path": "core/config.py",

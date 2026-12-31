@@ -1,5 +1,8 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.17.11
+- **Đăng video chạy ngầm không còn phát tiếng ra loa** (Facebook, Shopee, YouTube, TikTok). Video đăng lên vẫn đủ tiếng.
+
 ## 2.17.10
 - **Hàng chờ TikTok**: chỉ còn kênh TikTok, hiện hết các kênh, tự xuống dòng, không phải cuộn ngang. Shopee, YouTube, Facebook xem ở hàng chờ trong vườn của từng nền tảng.
 
