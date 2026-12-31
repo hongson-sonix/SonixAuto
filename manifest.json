@@ -1,6 +1,6 @@
 {
- "version": "2.17.5",
- "built_at": "2026-12-31T02:04:53Z",
+ "version": "2.17.6",
+ "built_at": "2026-12-31T02:05:09Z",
  "notes": "- **Mô tả TikTok cho video kiến thức** (không gắn sản phẩm): AI viết đúng chủ đề video, không emoji, không lái sang bán phân thuốc, hashtag theo chủ đề. Hướng dẫn chung và hashtag luôn gắn trong Cài đặt chỉ còn áp cho video bán hàng.\n- AI viết tiếng Việt thiếu dấu thì app tự bắt viết lại.",
  "files": [
   {
@@ -45,7 +45,7 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "9c88ffbdaa7dd9960d12ef8d5c9ccd1b571a186487641dbd94c29354fb05b39a",
+   "sha256": "8ce0df6f43c07a336ac0b25c869bff41f3b5417f01e2276193babbd9628a0592",
    "size": 81506
   },
   {
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "06930571e9c0be0c681d24b6a72f1ee0d2a6ebce662e58a2a3499553ec92010e",
+   "sha256": "ecb75184b870a3f7041901f9cc6bc79f3ae31eeb92658a720434da264f15cb0f",
    "size": 7
   },
   {
@@ -85,8 +85,8 @@
   },
   {
    "path": "app.py",
-   "sha256": "022bd37373b834bdc024291656a0d871835e17f2c5236e17fbf46b0cb32f0367",
-   "size": 158477
+   "sha256": "a2e837983ff9e97b4e70428f7011827d530fc5fb037d47f8570636dad45b5b8b",
+   "size": 158488
   },
   {
    "path": "assets/icons/capcut.png",
