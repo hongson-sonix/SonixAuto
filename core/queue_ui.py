@@ -275,41 +275,25 @@ KENH_CSS = """<style>
 [class*="st-key-q_ch_"] [data-testid="stButtonGroup"],[class*="st-key-q_ch_"] [data-testid="stButtonGroup"] div{flex-wrap:wrap!important;overflow:visible!important;
   mask-image:none!important;-webkit-mask-image:none!important}
 [class*="st-key-q_ch_"] [data-testid="stButtonGroup"] button{flex:none;min-height:36px;padding:3px 14px}
-.qx-nen{font:800 13px/1.2 Montserrat,sans-serif;padding-top:9px;white-space:nowrap}.qx-nen i{font-style:normal;opacity:.6;font-weight:600}
 </style>"""
 
 
 def _chon_kenh(jobs):
-    """Chọn kênh / Trang cần xem: mỗi nền tảng 1 hàng, nhiều kênh thì tự xuống dòng. Trả về (nền tảng, kênh) hoặc None = tất cả."""
-    ss = st.session_state
+    """Chọn kênh TikTok cần xem: hiện hết các kênh, nhiều thì tự xuống dòng (không cuộn ngang). Trả về tên kênh hoặc None = tất cả."""
     dem = {}
     for j in jobs:
-        d = dem.setdefault(_nen(j), {})
-        d[j["channel"]] = d.get(j["channel"], 0) + 1
-    hang = [(n, sorted(dem[n])) for n in ("TikTok", "Facebook", "Shopee", "YouTube") if n in dem]
-    css = "".join(ad.css(n.lower(), ks, f"q_ch_{n}") for n, ks in hang)
-    st.markdown(KENH_CSS + css, unsafe_allow_html=True)
-    keys = {n: f"q_ch_{n}" for n, _ in hang}
-    for n, ks in hang:  # kênh đang chọn không còn video thì bỏ chọn
-        if ss.get(keys[n]) not in [None] + ks:
-            ss[keys[n]] = None
-
-    def _chon(n):  # chọn ở hàng này thì bỏ chọn hàng kia
-        for x, k_ in keys.items():
-            if x != n:
-                ss[k_] = None
-
-    dang = next(((n, ss[keys[n]]) for n, _ in hang if ss.get(keys[n])), None)
-    c = st.columns([1.5, 6, 1], vertical_alignment="center")
-    c[0].button(f"Tất cả kênh ({len(jobs)})", key="q_tatca", type="secondary" if dang else "primary", width="stretch", on_click=_chon, args=("",))
-    c[1].caption(f"Đang xem: **{dang[0]} · {dang[1]}**. Bấm lại kênh đó để bỏ chọn." if dang else "Đang xem tất cả. Bấm 1 kênh bên dưới để chỉ xem kênh đó.")
-    if c[2].button("Làm mới", key="q_ref", width="stretch"):
+        dem[j["channel"]] = dem.get(j["channel"], 0) + 1
+    ks = sorted(dem)
+    key, tat = "q_ch_kenh", "Tất cả"
+    st.markdown(KENH_CSS + ad.css("tiktok", [tat] + ks, key), unsafe_allow_html=True)
+    if st.session_state.get(key) not in [tat] + ks:  # chưa chọn, bấm bỏ chọn, hoặc kênh không còn video
+        st.session_state[key] = tat
+    c = st.columns([9, 1], vertical_alignment="top")
+    chon = c[0].pills("Kênh", [tat] + ks, key=key, label_visibility="collapsed",
+                      format_func=lambda o: f"{o} ({len(jobs) if o == tat else dem[o]})")
+    if c[1].button("Làm mới", key="q_ref", width="stretch"):
         st.rerun()
-    for n, ks in hang:
-        a, b = st.columns([1, 9])
-        a.markdown(f'<div class="qx-nen">{n} <i>({sum(dem[n].values())})</i></div>', unsafe_allow_html=True)
-        b.pills(n, ks, key=keys[n], label_visibility="collapsed", on_change=_chon, args=(n,), format_func=lambda o, n=n: f"{o} ({dem[n][o]})")
-    return dang
+    return None if chon in (None, tat) else chon
 
 
 def render(S, ROOT):
@@ -317,16 +301,16 @@ def render(S, ROOT):
     live = bool(db.list_jobs(["running"]))
     st.fragment(run_every=2 if live else 15)(_live_panel)(S)
     now = datetime.now()
-    jobs = [j for j in db.list_jobs(None) if j["status"] not in ("draft", "analyzing", "vq_ai", "vq_nhap")]
-    st.markdown("".join(ad.css(p, sorted({j["channel"] for j in jobs if j["platform"] == p})) for p in NEN), unsafe_allow_html=True)
+    jobs = [j for j in db.list_jobs(None) if j["platform"] == "tiktok" and j["status"] not in ("draft", "analyzing")]  # nền tảng khác có hàng chờ riêng trong vườn của nó
+    st.markdown("".join(ad.css(p, sorted({j["channel"] for j in jobs if j["platform"] == p})) for p in ("tiktok",)), unsafe_allow_html=True)
     pick = _chon_kenh(jobs)
     st.session_state.setdefault("q_grp", "sap")
     if pick != st.session_state.get("_q_pick"):  # vừa đổi kênh mà mục đang xem trống -> nhảy sang mục có video
         st.session_state["_q_pick"] = pick
-        cua = [j for j in jobs if not pick or (_nen(j) == pick[0] and j["channel"] == pick[1])]
+        cua = [j for j in jobs if not pick or j["channel"] == pick]
         if not any(_in_group(j, st.session_state["q_grp"] or "sap", now) for j in cua):
             st.session_state["q_grp"] = next((g for g in ("sap", "loi", "hen", "da") if any(_in_group(j, g, now) for j in cua)), "sap")
-    js = jobs if not pick else [j for j in jobs if _nen(j) == pick[0] and (not pick[1] or j["channel"] == pick[1])]
+    js = jobs if not pick else [j for j in jobs if j["channel"] == pick]
 
     gcount = {g: sum(_in_group(j, g, now) for j in js) for g in GROUPS}
     f1, f2, f3 = st.columns([2.6, 1, 1.4])

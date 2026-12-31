@@ -1,5 +1,8 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.17.10
+- **Hàng chờ TikTok**: chỉ còn kênh TikTok, hiện hết các kênh, tự xuống dòng, không phải cuộn ngang. Shopee, YouTube, Facebook xem ở hàng chờ trong vườn của từng nền tảng.
+
 ## 2.17.9
 - **Telegram**: đăng xong cả lượt mới báo 1 tin tổng kết (TikTok, Shopee, YouTube, Facebook). Video nào lỗi thì báo riêng ngay video đó.
 - **Hàng chờ**: tách đúng TikTok, Facebook, Shopee, YouTube (trước đây Shopee, YouTube bị ghi là Facebook và mở ra trống trơn). Bấm vào kênh là tự nhảy tới mục đang có video, trong nút ⋯ có **Xem video**.

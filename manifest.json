@@ -1,7 +1,7 @@
 {
- "version": "2.17.9",
- "built_at": "2026-12-31T02:45:39Z",
- "notes": "- **Telegram**: đăng xong cả lượt mới báo 1 tin tổng kết (TikTok, Shopee, YouTube, Facebook). Video nào lỗi thì báo riêng ngay video đó.\n- **Hàng chờ**: tách đúng TikTok, Facebook, Shopee, YouTube (trước đây Shopee, YouTube bị ghi là Facebook và mở ra trống trơn). Bấm vào kênh là tự nhảy tới mục đang có video, trong nút ⋯ có **Xem video**.",
+ "version": "2.17.10",
+ "built_at": "2026-12-31T02:53:59Z",
+ "notes": "- **Hàng chờ TikTok**: chỉ còn kênh TikTok, hiện hết các kênh, tự xuống dòng, không phải cuộn ngang. Shopee, YouTube, Facebook xem ở hàng chờ trong vườn của từng nền tảng.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "96ac449d2d4ee4b31cbc80bb8f34896b1cd930428d9f28564c345fb363b9bcd0",
-   "size": 82492
+   "sha256": "81d8cc1aee8ce5c527761517918e13c0e60e8eb88167a9a8983de7c82d20bb22",
+   "size": 82715
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,8 +75,8 @@
   },
   {
    "path": "VERSION",
-   "sha256": "8c6394e922da61d04428e8401c40c725cd4a2e3932104a8b533b037b3d2b785c",
-   "size": 7
+   "sha256": "519d21f0cb338ed695072e3417025aa4c15db6eadf1c9c40c4830341b27cabdf",
+   "size": 8
   },
   {
    "path": "XUONG_REUP.md",
@@ -425,8 +425,8 @@
   },
   {
    "path": "core/queue_ui.py",
-   "sha256": "ec50dcfd05695920db02427554a7709c61536bf14e788da32f823a391b9725d5",
-   "size": 20978
+   "sha256": "0de5efbcdefcaf54272fd96a89a414159d476bbe761eaba9c90fb0df4a1cd7c6",
+   "size": 19972
   },
   {
    "path": "core/reup.py",
@@ -605,8 +605,8 @@
   },
   {
    "path": "core/ui.py",
-   "sha256": "7c65c860de0845da5df7a54af61c0ccb8c4ece1424daccd3d002ed06563b6f68",
-   "size": 28201
+   "sha256": "800c797571446cef3e3146e087e5a37c7c728a79d78a46958b06d125f00389d4",
+   "size": 28317
   },
   {
    "path": "core/updater.py",
