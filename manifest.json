@@ -1,7 +1,7 @@
 {
- "version": "2.17.6",
- "built_at": "2026-12-31T02:05:09Z",
- "notes": "- **Mô tả TikTok cho video kiến thức** (không gắn sản phẩm): AI viết đúng chủ đề video, không emoji, không lái sang bán phân thuốc, hashtag theo chủ đề. Hướng dẫn chung và hashtag luôn gắn trong Cài đặt chỉ còn áp cho video bán hàng.\n- AI viết tiếng Việt thiếu dấu thì app tự bắt viết lại.",
+ "version": "2.17.7",
+ "built_at": "2026-12-31T02:29:15Z",
+ "notes": "- **TikTok, tab Duyệt**: sửa nút «Giữ âm gốc» sáng mà video vẫn tắt tiếng. Bấm nhiều nút liên tiếp không còn bị trả về giá trị cũ.\n- Chọn «Không thêm nhạc» thì app tự giữ âm gốc. Có video vừa tắt âm gốc vừa không nhạc thì báo đỏ kèm nút **Bật lại âm gốc**.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "8ce0df6f43c07a336ac0b25c869bff41f3b5417f01e2276193babbd9628a0592",
-   "size": 81506
+   "sha256": "1629a507609b4c6004498b6a342140e34385c06561344ffcc9af1e166a0f4ef2",
+   "size": 81857
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "ecb75184b870a3f7041901f9cc6bc79f3ae31eeb92658a720434da264f15cb0f",
+   "sha256": "4d94decf412612fef61b06c2fa8297af6d8939d3d8f72726d34af33d7f86c546",
    "size": 7
   },
   {
@@ -85,8 +85,8 @@
   },
   {
    "path": "app.py",
-   "sha256": "a2e837983ff9e97b4e70428f7011827d530fc5fb037d47f8570636dad45b5b8b",
-   "size": 158488
+   "sha256": "4a3cdea5b5e4ba5bda76c29b729821014dfe37fca3a78b0b6cabe4b813637244",
+   "size": 160202
   },
   {
    "path": "assets/icons/capcut.png",

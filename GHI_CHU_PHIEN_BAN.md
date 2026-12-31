@@ -1,5 +1,9 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.17.7
+- **TikTok, tab Duyệt**: sửa nút «Giữ âm gốc» sáng mà video vẫn tắt tiếng. Bấm nhiều nút liên tiếp không còn bị trả về giá trị cũ.
+- Chọn «Không thêm nhạc» thì app tự giữ âm gốc. Có video vừa tắt âm gốc vừa không nhạc thì báo đỏ kèm nút **Bật lại âm gốc**.
+
 ## 2.17.6
 - **Mô tả TikTok cho video kiến thức** (không gắn sản phẩm): AI viết đúng chủ đề video, không emoji, không lái sang bán phân thuốc, hashtag theo chủ đề. Hướng dẫn chung và hashtag luôn gắn trong Cài đặt chỉ còn áp cho video bán hàng.
 - AI viết tiếng Việt thiếu dấu thì app tự bắt viết lại.

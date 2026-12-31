@@ -252,12 +252,17 @@ FIELDS = ("it", "pr", "cart", "cap", "tag", "d", "t", "mu", "vis", "rev", "ka")
 
 
 def k(f, jid):
-    return f"{f}_{jid}"
+    """Tên ô nhập của 1 video. Mỗi lần dữ liệu đổi từ chỗ khác (forget) thì đổi sang tên mới."""
+    v = st.session_state.get(f"_v_{f}_{jid}")
+    return f"{f}_{jid}_v{v}" if v else f"{f}_{jid}"
 
 
 def forget(jid, fields=FIELDS):
+    # Không chỉ xoá giá trị cũ: bấm nút khác lúc trang đang tải thì trình duyệt gửi lại giá trị cũ của ô, app tưởng bác vừa sửa
+    # và ghi đè (bấm «Giữ âm gốc» xong lại thành tắt). Đổi tên ô thì giá trị cũ gửi về không còn ăn vào đâu.
     for f in fields:
         st.session_state.pop(k(f, jid), None)
+        st.session_state[f"_v_{f}_{jid}"] = st.session_state.get(f"_v_{f}_{jid}", 0) + 1
 
 
 def auto_music_opts():
@@ -371,7 +376,10 @@ def save_time(jid):
 def save_music(jid):
     v = st.session_state[k("mu", jid)]
     mode, _, ref = v.partition("::")
-    db.update_job(jid, music_mode=mode if ref else "none", music_ref=ref, music_by_user=1)
+    db.update_job(jid, music_mode=mode if ref else "none", music_ref=ref, music_by_user=1,
+                  **({} if ref else {"keep_audio": 1}))  # không nhạc thì phải giữ âm gốc, kẻo video câm
+    if not ref:
+        forget(jid, ("ka",))
 
 
 def next_fav(jid, channel):
@@ -1134,7 +1142,7 @@ D:\\SONIX_UP_VIDEO\\
             for n in sel:
                 for v in counts[n]:
                     db.add_job(platform="tiktok", channel=n, video_path=str(v), status="analyzing", ai_model=model,
-                               keep_audio=int(ka0),
+                               keep_audio=int(ka0 or mus0 == "none"),
                                visibility=vis0, ai_content=int(ai0), disclosure=disc0,
                                music_mode=mus0.partition("::")[0] if mus0 != "none" else "none",
                                music_ref=mus0.partition("::")[2],
@@ -1378,10 +1386,12 @@ for _ in _show(tabs[1]):
 
             def _seg(label, opts, cur, fmt, key, apply, help_=None):
                 """Lựa chọn áp dụng NGAY cho video đang chọn; lựa chọn đang đúng với các video đó được tô màu."""
-                wk = f"{key}_{_ck}_{_sig}_{cur}"
+                lan = f"_n_{key}_{_ck}"
+                wk = f"{key}_{_ck}_{_sig}_{cur}_{st.session_state.get(lan, 0)}"
 
                 def _cb():
                     v = st.session_state.get(wk)
+                    st.session_state[lan] = st.session_state.get(lan, 0) + 1  # vẽ lại nút theo trạng thái thật của video
                     if v is not None and sel_ids:
                         apply(sel_ids, v)
                 st.segmented_control(label, opts, default=cur, format_func=fmt, key=wk, on_change=_cb,
@@ -1476,7 +1486,8 @@ for _ in _show(tabs[1]):
                          on_click=lambda ids=sel_ids, v=bm, them=_dang_pt: (
                              _bulk_fav(ids) if v == "auto::favitem" else _bulk(
                                  ids + them, music_mode=v.partition("::")[0] if v != "none" else "none",
-                                 music_ref=v.partition("::")[2], music_by_user=1)))
+                                 music_ref=v.partition("::")[2], music_by_user=1,
+                                 **({"keep_audio": 1} if v == "none" else {}))))  # không nhạc -> giữ âm gốc, kẻo video câm
             with r3[2]:
                 _seg("Âm gốc của video đang chọn", [0, 1], _same("keep_audio", lambda v: 1 if v is None else int(v)),
                      {0: "Tắt âm gốc", 1: "Giữ âm gốc"}.get, "ka_bulk", lambda ids, v: _bulk(ids, keep_audio=int(v)),
@@ -1527,6 +1538,14 @@ for _ in _show(tabs[1]):
                 st.caption(f"Âm thanh Yêu thích đúng sản phẩm: chọn «Tự động: âm thanh Yêu thích đúng sản phẩm» rồi Áp dụng "
                            f"nhạc ({len(favs)} âm thanh, {n_lab} cái đã gắn sản phẩm; thiếu thì mượn kênh khác). "
                            f"{n_mute}/{len(jobs)} video đang tắt âm gốc.")
+
+            _cam = [j["id"] for j in jobs if j.get("keep_audio") is not None and int(j["keep_audio"]) == 0
+                    and (j.get("music_mode") or "none") == "none"]
+            if _cam:
+                cw = st.columns([3.2, 1.4], vertical_alignment="center")
+                cw[0].error(f"{len(_cam)} video vừa tắt âm gốc vừa không có nhạc: đăng lên sẽ KHÔNG có tiếng.")
+                cw[1].button("Bật lại âm gốc", key=f"camfix_{_ck}", type="primary", width="stretch",
+                             on_click=lambda ids=_cam: _bulk(ids, keep_audio=1))
 
             # ----- Người xem -----
             st.markdown('<div class="sx-grp" style="--c:#0891b2">Người xem</div>', unsafe_allow_html=True)
