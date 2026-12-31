@@ -139,17 +139,24 @@ def goi_y_viet(S: dict, co_phong_cach: bool, chi_tieu_de: bool = False) -> str:
 
 def tao_giong(loi: str, out: Path, S: dict, log=print) -> dict:
     """Theo Cài đặt: edit_voice_engine = 'omnivoice' | 'vbee' | 'eleven' | 'mien_phi'.
-    Giọng của tôi (OmniVoice) lỗi thì tự chuyển sang Vbee (nếu có mã), không thì giọng miễn phí."""
+    Giọng của tôi (OmniVoice) lỗi thì thử lại 1 lần, vẫn lỗi thì BÁO LỖI, không tự đổi sang giọng khác
+    (anh Sơn 31/12: đổi giọng âm thầm làm video ra sai giọng và tốn lượt Vbee)."""
     out = Path(out)
     eng = S.get("edit_voice_engine", "vbee")
     if eng == "omnivoice":
         from core import giong_cua_toi as omnivoice
-        try:
-            log("Giọng của tôi (OmniVoice) đang đọc...")
-            return omnivoice.tao_giong(loi, out, S, log)
-        except Exception as e:
-            log(f"Giọng của tôi lỗi ({str(e)[:200]}), chuyển sang giọng dự phòng...")
-            eng = "vbee"
+        ly_do = omnivoice.kiem_tra(S)
+        for lan in (1, 2):
+            if ly_do and lan == 1:  # chưa cài / thiếu giọng: thử lại cũng vô ích
+                break
+            try:
+                log("Giọng của tôi (OmniVoice) đang đọc...")
+                return omnivoice.tao_giong(loi, out, S, log)
+            except omnivoice.OmniError as e:
+                ly_do = str(e)
+                if lan == 1:
+                    log(f"!! Giọng của tôi lỗi ({ly_do[-200:]}), thử lại...")
+        raise RuntimeError(f"Giọng của tôi (OmniVoice) không đọc được, KHÔNG đổi sang giọng khác: {ly_do[-300:]}")
     if eng == "eleven":
         from core import elevenlabs
         k = elevenlabs.key(S)
@@ -175,6 +182,20 @@ def tao_giong(loi: str, out: Path, S: dict, log=print) -> dict:
                               tries=int(S.get("_free_thu") or 15))
     g["nguon"] = "mien_phi"
     return g
+
+
+TEN_GIONG = {"omnivoice": "Giọng của tôi (OmniVoice, miễn phí)", "vbee": "Vbee (trả phí)",
+             "eleven": "ElevenLabs (trả phí)", "mien_phi": "Miễn phí (Microsoft)"}
+
+
+def ten_giong_dung(S: dict) -> str:
+    """Tên giọng sẽ dùng để lồng tiếng theo Cài đặt (ghi nhật ký, hiện ở màn hình Tự động)."""
+    eng = S.get("edit_voice_engine", "vbee")
+    ten = TEN_GIONG.get(eng, TEN_GIONG["mien_phi"])
+    if eng == "omnivoice":
+        from core import giong_cua_toi
+        ten += f": {giong_cua_toi.thu_muc_giong(S).name}"
+    return ten
 
 
 def ten_an_toan(s: str) -> str:
@@ -303,6 +324,7 @@ def hang_loat(sp_key: str, n: int, S: dict, y_tuong: str = "", nhac: str = "", l
     files: (không bắt buộc) danh sách nhận đường dẫn các video đã xuất vào kênh."""
     pc, mau_loi, them, ten_viet = nguon_viet(S)
     log(f"Viết theo {ten_viet}")
+    log(f"Giọng đọc: {ten_giong_dung(S)}")
     da, out = [], []
     loi_truoc, lap = "", 0
     stamp = time.strftime("%d-%m %H%M")

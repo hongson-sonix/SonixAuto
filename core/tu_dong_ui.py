@@ -289,6 +289,27 @@ def _mo_ta_lich(c):
     return " + ".join(o) or "chưa lên lịch"
 
 
+def _o_giong(S, cot, key):
+    """Giọng đọc khi dựng tự động: cùng 1 cài đặt với tab 2. Lồng tiếng, hiện ngay đây để khỏi dựng nhầm giọng."""
+    from . import edit_video, giong_cua_toi
+    ten = edit_video.TEN_GIONG
+    dang = S.get("edit_voice_engine") if S.get("edit_voice_engine") in ten else "vbee"
+    if st.session_state.get(key) != dang:
+        st.session_state[key] = dang
+
+    def doi():
+        S["edit_voice_engine"] = st.session_state[key]
+        save_settings(S)
+    cot.selectbox("Giọng đọc (chung mọi kênh)", list(ten), key=key, format_func=ten.get, on_change=doi,
+                  help="Dùng chung với tab 2. Lồng tiếng. Đổi giọng chỉ ăn từ lượt dựng sau, lượt đang chạy giữ giọng cũ.")
+    if dang == "omnivoice":
+        ly_do = giong_cua_toi.kiem_tra(S)
+        if ly_do:
+            cot.error(f"Giọng của tôi chưa dùng được: {ly_do}")
+        else:
+            cot.caption(f"Đang dùng giọng: {giong_cua_toi.thu_muc_giong(S).name}")
+
+
 def tab_dung(S):
     """Lệnh DỰNG tự động theo kênh (tối đa 5 kênh): mỗi kênh 1 lệnh (phong cách, giờ, số video, khuôn, nhạc, tắt máy)."""
     from . import edit_video, phong_cach
@@ -363,6 +384,7 @@ def tab_dung(S):
                 save_settings(S)
             from .edit_ui import o_nhan_kenh
             o_nhan_kenh(S, kenh, m1, f"{k}_nhan")
+            _o_giong(S, m1, f"{k}_giong")
             loi_khuon = capcut_draft.kiem_khuon(khuon)
             if loi_khuon:
                 st.error(f"Khuôn **{khuon}**: {loi_khuon}")

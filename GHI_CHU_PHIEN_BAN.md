@@ -1,5 +1,9 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.17.18
+- **Lồng tiếng không tự đổi giọng nữa**: chọn «Giọng của tôi» (OmniVoice) mà giọng lỗi thì app thử lại 1 lần, vẫn lỗi thì báo lỗi rõ, không âm thầm đọc bằng Vbee.
+- **Thấy và chọn được giọng đọc ngay trong lệnh dựng Tự động** (dùng chung với tab 2. Lồng tiếng). Nhật ký ghi rõ đang dựng bằng giọng nào.
+
 ## 2.17.17
 - **Sửa lỗi bộ đăng tự tắt**: tắt hẳn tool lúc đang tải video rồi mở lại ngay thì bộ đăng không chạy tiếp.
 - **Các điểm mới từ bản 2.17.2**: hashtag và mô tả đúng nội dung từng video; Telegram báo 1 tin cho cả lượt, lỗi mới báo riêng; chia lịch đều theo kênh TikTok; đăng ngầm không phát tiếng; hàng chờ hiện hết kênh; chuông báo ở Vườn Facebook; dùng được thêm ChatGPT.

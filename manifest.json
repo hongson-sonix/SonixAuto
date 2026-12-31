@@ -1,7 +1,7 @@
 {
- "version": "2.17.17",
- "built_at": "2026-12-31T03:59:44Z",
- "notes": "- **Sửa lỗi bộ đăng tự tắt**: tắt hẳn tool lúc đang tải video rồi mở lại ngay thì bộ đăng không chạy tiếp.\n- **Các điểm mới từ bản 2.17.2**: hashtag và mô tả đúng nội dung từng video; Telegram báo 1 tin cho cả lượt, lỗi mới báo riêng; chia lịch đều theo kênh TikTok; đăng ngầm không phát tiếng; hàng chờ hiện hết kênh; chuông báo ở Vườn Facebook; dùng được thêm ChatGPT.",
+ "version": "2.17.18",
+ "built_at": "2026-12-31T04:33:21Z",
+ "notes": "- **Lồng tiếng không tự đổi giọng nữa**: chọn «Giọng của tôi» (OmniVoice) mà giọng lỗi thì app thử lại 1 lần, vẫn lỗi thì báo lỗi rõ, không âm thầm đọc bằng Vbee.\n- **Thấy và chọn được giọng đọc ngay trong lệnh dựng Tự động** (dùng chung với tab 2. Lồng tiếng). Nhật ký ghi rõ đang dựng bằng giọng nào.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "8918b8e322074b4a7338ab031d62ff62cf9cf4c57b9890d3bd7cdfbd2f32e03c",
-   "size": 84809
+   "sha256": "bae06a77f5db2af8346fc3cd0ec9a227bf2a5a7ef3961479558757516ab4a2be",
+   "size": 85219
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "fb8d63178692634b7037539d7d8d5a15bffb0fb7684fa82b2f187ba3a6fc2369",
+   "sha256": "3fd7871deb7ff2c347b8d72868096dac23ff39e1d5a8a2cee08fb0a75f3cdd2e",
    "size": 8
   },
   {
@@ -230,13 +230,13 @@
   },
   {
    "path": "core/edit_ui.py",
-   "sha256": "d66a8dd93f84635a6c943b31203581e71ff552c7447149f86f7e21a02f6da6ff",
-   "size": 69308
+   "sha256": "124fa037348b5b256d3fa16a6a76bdddceda53340a3d17587071b94133aa71eb",
+   "size": 69394
   },
   {
    "path": "core/edit_video.py",
-   "sha256": "9c3f7cc995a6b9d5aa9e4d525f3927bbd75188aa7e8f8702dc7df879438a5c02",
-   "size": 17990
+   "sha256": "4b671be9004fc4db86883a52c1346edfe9d396693ae1e9ef3f788b182d15b3e3",
+   "size": 19110
   },
   {
    "path": "core/elevenlabs.py",
@@ -600,8 +600,8 @@
   },
   {
    "path": "core/tu_dong_ui.py",
-   "sha256": "ce7d94a8633b5d5808fbaa5270599613f4302e8751e5093b7bbe675b9982f252",
-   "size": 47740
+   "sha256": "7923533703ec6861fb1644202511733d0d9367c066c6f9955ebb1d799fb3efd5",
+   "size": 48834
   },
   {
    "path": "core/ui.py",

@@ -338,9 +338,10 @@ def _voice_settings(S):
            "mien_phi": "Miễn phí (Microsoft)"}
     cur_eng = S.get("edit_voice_engine", "vbee")
     _o_mau("ev_engine")
+    if cur_eng in ten and st.session_state.get("ev_engine") != cur_eng:  # luôn hiện đúng giọng đang lưu
+        st.session_state["ev_engine"] = cur_eng
     eng = st.radio("Giọng đọc", list(ten), horizontal=True, key="ev_engine",
-                   index=list(ten).index(cur_eng) if cur_eng in ten else 1, format_func=ten.get,
-                   on_change=_set, args=(S, "edit_voice_engine", "ev_engine"))
+                   format_func=ten.get, on_change=_set, args=(S, "edit_voice_engine", "ev_engine"))
     if eng == "eleven":
         _eleven(S)
         return
