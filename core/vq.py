@@ -682,6 +682,69 @@ def next_slots(a, n, start=None, exclude=()) -> list:
                     int(a.get("golden_per_slot") or 1), taken=taken(a["pf"], a["name"], exclude))
 
 
+def nguon_tt(S, a, path) -> str:
+    """Video lấy từ kênh TikTok nào (trong các kênh gom vào tài khoản này); thư mục riêng của tài khoản thì ''."""
+    from . import channels
+    x = str(path).lower().replace("\\", "/")
+    for k in kenh_gom(S, a):
+        if x.startswith(str(channels.channel_dir(S.get("root_folder") or "", k)).lower().replace("\\", "/") + "/"):
+            return k
+    return ""
+
+
+def chia_kenh(S, a) -> dict:
+    """{kênh TikTok: số video/ngày} khi tài khoản gom từ 2 kênh trở lên và đang bật «Chia đều theo kênh TikTok» (mặc định bật); không thì {}."""
+    ks = kenh_gom(S, a)
+    if len(ks) < 2 or not a.get("chia_kenh", True):
+        return {}
+    cu = a.get("kenh_ngay") or {}
+    mac = max(1, int(a.get("per_day") or PF[a["pf"]]["tối_đa"]) // len(ks))
+    return {k: max(1, int(cu.get(k) or mac)) for k in ks}
+
+
+def xep_khung(S, a, js, start=None, p=None, dung_gio=False) -> list:
+    """[(video, giờ)] theo cài đặt «Xếp lịch tự động». Đang chia theo kênh TikTok: mỗi ngày mỗi kênh chỉ đăng đúng số video đã đặt,
+    kênh nào hết video thì ngày đó để trống phần của kênh đó, KHÔNG lấy video kênh khác bù vào."""
+    from . import schedule as sch
+    p = p or {"per_day": int(a.get("per_day") or PF[a["pf"]]["tối_đa"]), "gap_min": int(a.get("gap_min") or 120),
+              "start": a.get("p_start") or "07:00", "end": a.get("p_end") or "21:30",
+              "golden_first": bool(a.get("golden_first", True)), "golden_per_slot": int(a.get("golden_per_slot") or 1)}
+    soon = datetime.now() + timedelta(minutes=5 if dung_gio else 30)
+    start = max(start or soon, soon)
+    ids = {j["id"] for j in js}
+    ban = taken(a["pf"], a["name"], ids)
+
+    def _plan(n, st, dg, bd, per):
+        return sch.plan(n, st, S.get("golden_hours") or [], per, p["gap_min"], p["start"], p["end"], p["golden_first"],
+                        p["golden_per_slot"], taken=bd, dung_gio=dg)
+    chia = chia_kenh(S, a)
+    if not chia:
+        return list(zip(js, _plan(len(js), start, dung_gio, ban, p["per_day"])))
+    cho = {}
+    for j in js:
+        cho.setdefault(nguon_tt(S, a, j["video_path"]), []).append(j)
+    moi = {**chia, **({"": 1} if "" in cho else {})}  # video để riêng trong CHƯA UP của tài khoản: 1 video/ngày
+    da = {}  # (ngày, kênh) -> số video đã có lịch
+    for j in jobs(a["pf"], a["name"], ["vq_nhap", "vq_cho", "vq_dang", "vq_hen", "vq_xong"]):
+        if j["id"] not in ids and j.get("scheduled_at"):
+            k = (j["scheduled_at"][:10], nguon_tt(S, a, j["video_path"]))
+            da[k] = da.get(k, 0) + 1
+    out, ngay = [], start.date()
+    for _ in range(400):
+        if not any(cho.values()):
+            break
+        d = ngay.strftime("%Y-%m-%d")
+        lay = _xen_ke([(cho.get(k) or [])[:max(0, n - da.get((d, k), 0))] for k, n in moi.items()])
+        if lay:
+            st = start if ngay == start.date() else datetime.combine(ngay, datetime.min.time())
+            co = [t for t in _plan(len(lay), st, dung_gio and ngay == start.date(), ban, 99) if t.date() == ngay]
+            for j, t in zip(lay, co):
+                out.append((j, t))
+                cho[nguon_tt(S, a, j["video_path"])].remove(j)
+        ngay += timedelta(days=1)
+    return out
+
+
 def xep_lai(S, a, tu_ngay=None) -> int:
     """Xếp lại giờ cho các video CHỜ DUYỆT bác chưa tự đặt giờ (video đã duyệt hoặc bác tự đặt giờ thì giữ nguyên).
     tu_ngay: bắt đầu xếp từ ngày này (date); không có thì từ lịch muộn nhất / bây giờ."""
@@ -696,13 +759,13 @@ def xep_gio(S, a, start=None) -> int:
     """Xếp giờ cho video chờ duyệt chưa có giờ (nối tiếp sau video có lịch muộn nhất, hoặc từ ngày `start`)."""
     todo = [j for j in jobs(a["pf"], a["name"], ["vq_nhap"]) if not j.get("scheduled_at")]
     todo.sort(key=(lambda j: j["id"]) if kenh_gom(S, a) else (lambda j: _natural(Path(j["video_path"]))))  # gom nhiều kênh: giữ thứ tự xen kẽ
-    if start is None:
+    if start is None and not chia_kenh(S, a):  # chia theo kênh: xếp từ hôm nay để lấp đúng ngày kênh đó còn thiếu
         last = max(taken(a["pf"], a["name"]) or [""])
         start = datetime.strptime(last, FMT) + timedelta(minutes=1) if last else None
-    slots = next_slots(a, len(todo), start)
-    for j, t in zip(todo, slots):
+    ds = xep_khung(S, a, todo, start)
+    for j, t in ds:
         db.update_job(j["id"], scheduled_at=t.strftime(FMT))
-    return len(slots)
+    return len(ds)
 
 
 def xac_nhan(job_id):
@@ -1665,18 +1728,30 @@ def _dang_fb(page, a, job, che_do, res, hen=None):
             _nhap(page, box, text)
         except Exception:
             res["thieu"].append("mô tả")
-    for _ in range(3):  # Tạo -> Chỉnh sửa -> Chia sẻ
+    het, bam = time.time() + 90, 0
+    while time.time() < het and bam < 5:  # Tạo -> Chỉnh sửa -> Chia sẻ (nút Tiếp có lúc khoá tạm vì Facebook còn xử lý video: đợi, không bỏ)
         if page.get_by_role("button", name=re.compile(r"^(Chia sẻ ngay|Share now)$")).count():  # đã tới bước Chia sẻ
             break
         try:
             b = _fb_tiep(page)
-            if not b.count() or b.get_attribute("aria-disabled") == "true":
-                break
+            if not b.count():
+                if pf != "fbpage":
+                    break
+                time.sleep(2)
+                continue
+            if b.get_attribute("aria-disabled") == "true":
+                time.sleep(2)
+                continue
             b.click(timeout=8000)
+            bam += 1
             _pause(4, 6)
         except Exception:
-            break
+            bam += 1
+            time.sleep(2)
     _shot(page, pf, a["name"], "3_chia_se")
+    if pf == "fbpage" and hen and not page.get_by_role("button", name=re.compile(r"^(Chia sẻ ngay|Share now|Lên lịch|Schedule)$")).count():
+        _shot(page, pf, a["name"], "3_loi")
+        raise VqError(FB_CHUA_TOI + ". Video chưa được đăng.")
     if che_do == "soan":
         res["ok"] = True
         return
@@ -1795,6 +1870,10 @@ def claim(job_id) -> bool:
 def reset_stuck():
     """Bộ đăng khởi động lại: video đang đăng dở → vq_loi để bác kiểm tra (tránh đăng trùng)."""
     with db.conn() as c:
+        # lỗi cũ «không thấy nút Lên lịch» của Trang: chưa bấm đăng nên đưa lại hàng chờ, giữ giờ hẹn
+        c.execute("UPDATE jobs SET status='vq_cho', result='', attempts=0, updated_at=? WHERE status='vq_loi' AND platform='fbpage' "
+                  "AND scheduled_at>? AND result LIKE 'Locator.click%' AND result LIKE '%^Lên lịch$%'",
+                  (db.now_str(), datetime.now().strftime(FMT)))
         c.execute("UPDATE jobs SET status='vq_loi', result='Tool bị tắt giữa chừng. Bác mở kênh xem video đã lên chưa; chưa lên thì bấm Đăng lại.' "
                   "WHERE status='vq_dang'")
 
@@ -1816,8 +1895,14 @@ def _cho_dang_nhap(S, j, loi):
 TRINH_DUYET_DONG = ("has been closed", "Target closed", "Browser closed", "browser has disconnected")
 
 
+FB_CHUA_TOI = "Facebook chưa mở tới bước Chia sẻ / Lên lịch"
+
+
 def _thu_lai_khi_dong(j, loi) -> bool:
     """Chrome bị đóng giữa chừng (bác lỡ tắt cửa sổ, Chrome tự thoát): đưa video về hàng chờ, thử lại tối đa 3 lần."""
+    if (loi or "").startswith(FB_CHUA_TOI) and int(j.get("attempts") or 0) < 3:  # chưa bấm đăng nên thử lại an toàn
+        db.update_job(j["id"], status="vq_cho", result="Facebook mở chậm, tool tự thử lại.")
+        return True
     if not any(k in (loi or "") for k in TRINH_DUYET_DONG) or int(j.get("attempts") or 0) >= 3:
         return False
     db.update_job(j["id"], status="vq_cho", result="Cửa sổ Chrome bị đóng giữa chừng, tool tự thử lại.")

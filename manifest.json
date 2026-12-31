@@ -1,7 +1,7 @@
 {
- "version": "2.17.11",
- "built_at": "2026-12-31T03:05:39Z",
- "notes": "- **Đăng video chạy ngầm không còn phát tiếng ra loa** (Facebook, Shopee, YouTube, TikTok). Video đăng lên vẫn đủ tiếng.",
+ "version": "2.17.12",
+ "built_at": "2026-12-31T03:14:32Z",
+ "notes": "- **Chia lịch đều theo kênh TikTok** (tài khoản YouTube, Trang, Shopee gom từ 2 kênh trở lên): mỗi ngày mỗi kênh đăng đúng số video đã đặt, kênh hết video thì để trống, không lấy kênh khác bù. Chỉnh ở mục Xếp lịch tự động.\n- **Telegram**: tin cuối lượt chỉ còn tổng số từng kênh; chỉ video lỗi mới báo chi tiết, lý do viết bằng tiếng Việt.\n- **Trang Facebook**: chờ Facebook mở xong bước Lên lịch, chưa được thì tự thử lại.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "50b5a9da4dbf9e59dfa0607da03542d10e6b5b9ab127d1f9c2abfc1e2df18acb",
-   "size": 82869
+   "sha256": "f70f4df2578a07bb101e58fe444806d510e8ba09b27bce177a762f28af51f5dd",
+   "size": 83422
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "cc6b159d17794a4b38003ca52306ae8b8af5d31b1c02b8ccfd1cf8c6cd84add6",
+   "sha256": "c5c71fc4617a7e639a1f6def08626c20809283f694add2894eecd45cf19fdd50",
    "size": 8
   },
   {
@@ -630,13 +630,13 @@
   },
   {
    "path": "core/vq.py",
-   "sha256": "ccba177e04e3a6ff4487804e34d5bf807af8b66525648cfcf8521d5d8390d584",
-   "size": 98979
+   "sha256": "9ecf2486410f81d295792073c2f50ea460399a55199fe9df0d7c1541c26c2062",
+   "size": 103805
   },
   {
    "path": "core/vq_ui.py",
-   "sha256": "f5f4b8b4467294da58519de920c12ba02dedc5d9ff3726d1902c7c7410716dfd",
-   "size": 70852
+   "sha256": "e01349f4348a0fcd4f590d3d8f1b6dfdf6f415e8b92092843656bfef240cdc04",
+   "size": 72266
   },
   {
    "path": "core/worker.py",
@@ -670,8 +670,8 @@
   },
   {
    "path": "runner.py",
-   "sha256": "e8a42e1ef0f32a6f9b3edf66de3b57517333f6a8f09fbb22e02ffbfe82f9d454",
-   "size": 49204
+   "sha256": "ce99f86dc5d50b6255f2635148db88fcc4a1bba823b4e30c17fc48456daf8928",
+   "size": 49812
   },
   {
    "path": "tao_manifest.py",

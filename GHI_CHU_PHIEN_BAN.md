@@ -1,5 +1,10 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.17.12
+- **Chia lịch đều theo kênh TikTok** (tài khoản YouTube, Trang, Shopee gom từ 2 kênh trở lên): mỗi ngày mỗi kênh đăng đúng số video đã đặt, kênh hết video thì để trống, không lấy kênh khác bù. Chỉnh ở mục Xếp lịch tự động.
+- **Telegram**: tin cuối lượt chỉ còn tổng số từng kênh; chỉ video lỗi mới báo chi tiết, lý do viết bằng tiếng Việt.
+- **Trang Facebook**: chờ Facebook mở xong bước Lên lịch, chưa được thì tự thử lại.
+
 ## 2.17.11
 - **Đăng video chạy ngầm không còn phát tiếng ra loa** (Facebook, Shopee, YouTube, TikTok). Video đăng lên vẫn đủ tiếng.
 

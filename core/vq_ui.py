@@ -605,16 +605,12 @@ def _plan(a):
 
 def _xep(S, a, target, start_dt, p):
     """Xếp giờ như TikTok: ưu tiên giờ vàng, mỗi ngày tối đa N video, cách nhau ít nhất X phút."""
-    from . import schedule as sch
-    ids = {j["id"] for j in target}
     target = sorted(target, key=(lambda j: j["id"]) if vq.kenh_gom(S, a) else (lambda j: vq._natural(Path(j["video_path"]))))
-    start_dt = max(start_dt, datetime.now() + timedelta(minutes=5))  # giờ đặt vừa trôi qua: lấy sớm nhất có thể
-    times = sch.plan(len(target), start_dt, S.get("golden_hours") or [], p["per_day"], p["gap_min"], p["start"], p["end"],
-                     p["golden_first"], p["golden_per_slot"], taken=vq.taken(a["pf"], a["name"], exclude=ids), dung_gio=True)
-    for j, t in zip(target, times):
+    ds = vq.xep_khung(S, vq.acc(S, a["pf"], a["name"]) or a, target, start_dt, p, dung_gio=True)
+    for j, t in ds:
         db.update_job(j["id"], scheduled_at=t.strftime(FMT), time_by_user=0)
         _forget(j["id"])
-    return len(times)
+    return len(ds)
 
 
 def _gold(S, s):
@@ -729,11 +725,28 @@ def _duyet_acc(S, pf, a, jobs):
     # ----- Xếp lịch -----
     with st.expander("Xếp lịch tự động (ưu tiên giờ vàng)", expanded=False):
         st.caption(f"Cài đặt này **lưu riêng cho {name}**: lần sau tự điền sẵn. Giờ vàng ngoài khung 'Đăng từ - Đến' không dùng.")
+        gom, chia = vq.kenh_gom(S, a), {}
+        if len(gom) >= 2:
+            with st.container(border=True):
+                bat = st.toggle("**Chia đều theo kênh TikTok** (mỗi ngày mỗi kênh đăng đúng số video bên dưới)",
+                                value=bool(a.get("chia_kenh", True)), key=ck + "_plck")
+                if bat:
+                    cu = vq.chia_kenh(S, dict(a, chia_kenh=True))
+                    for o, k_ in zip(st.columns(max(4, len(gom))), gom):
+                        chia[k_] = int(o.number_input(f"{k_}: video/ngày", 1, 10, min(10, cu[k_]), key=f"{ck}_plck_{k_}"))
+                    st.caption(f"Tổng **{sum(chia.values())} video/ngày**. Kênh nào hết video thì ngày đó để trống phần của kênh đó, "
+                               "**không lấy video kênh khác bù vào**. Khi kênh đó có video mới, app tự xếp vào đúng ngày còn thiếu.")
+                else:
+                    st.caption("Đang tắt: app xếp cho đủ số video/ngày, một ngày có thể đăng nhiều video cùng 1 kênh TikTok.")
         a1, a2, a3, a4 = st.columns(4)
         sd = a1.date_input("Từ ngày", datetime.now().date(), key=ck + "_pld", format="DD/MM/YYYY")
         stt = a2.time_input("Ngày đầu: bắt đầu lúc", sch.round5(datetime.now() + timedelta(minutes=30)).time(),
                             key=ck + "_plt", step=300)
-        per_day = a3.number_input("Số video/ngày", 1, 30, p["per_day"], key=ck + "_pln")
+        if chia:
+            per_day = sum(chia.values())
+            a3.text_input("Số video/ngày", f"{per_day} (tính theo kênh ở trên)", disabled=True, key=f"{ck}_pln_{per_day}")
+        else:
+            per_day = a3.number_input("Số video/ngày", 1, 30, p["per_day"], key=ck + "_pln")
         gap = a4.number_input("Cách nhau ít nhất (phút)", 5, 1440, p["gap_min"], 5, key=ck + "_plg")
         b1, b2, b3, b4 = st.columns(4)
         w0 = b1.text_input("Mỗi ngày chỉ đăng từ (giờ)", p["start"], key=ck + "_plw0")
@@ -754,6 +767,8 @@ def _duyet_acc(S, pf, a, jobs):
         if st.button("Xếp lịch", key=ck + "_plgo", disabled=bool(bad_w), type="primary"):
             np_ = dict(per_day=int(per_day), gap_min=int(gap), start=w0.strip(), end=w1.strip(), golden_first=bool(gf),
                        golden_per_slot=int(gps))
+            if len(gom) >= 2:
+                vq.set_acc(S, pf, name, chia_kenh=bool(chia), **({"kenh_ngay": chia} if chia else {}))
             vq.set_acc(S, pf, name, per_day=np_["per_day"], gap_min=np_["gap_min"], p_start=np_["start"], p_end=np_["end"],
                        golden_first=np_["golden_first"], golden_per_slot=np_["golden_per_slot"])
             target = jobs if scope == "all" else [j for j in jobs if j["id"] in sel_ids]
@@ -768,7 +783,8 @@ def _duyet_acc(S, pf, a, jobs):
         for j in jobs:
             if j.get("scheduled_at"):
                 d, t = j["scheduled_at"].split(" ")
-                rows.setdefault(d, []).append(t)
+                tk = vq.nguon_tt(S, a, j["video_path"]) if len(gom) >= 2 else ""
+                rows.setdefault(d, []).append(t + (f" {tk}" if tk else ""))
         if rows:
             import pandas as pd
             st.dataframe(pd.DataFrame([{"Ngày": datetime.strptime(d, "%Y-%m-%d").strftime("%d/%m"), "Số video": len(v),
@@ -1064,12 +1080,15 @@ def _tab_hang_cho(S, pf, accs):
             if db.get_job(i)["status"] in ("vq_cho", "vq_loi", "vq_lo"):
                 db.update_job(i, status="vq_nhap")
         st.rerun()
-    if c[4].button("Đăng lại (giờ mới)", key=f"vqq_retry_{pf}", disabled=not sel):
+    if c[4].button("Đăng lại", key=f"vqq_retry_{pf}", disabled=not sel):
         for i in sel:
             j = db.get_job(i)
             if j["status"] in ("vq_loi", "vq_lo"):
-                t = vq.next_slots(vq.acc(S, pf, j["channel"]), 1, exclude=[i])
-                db.update_job(i, status="vq_cho", result="", scheduled_at=t[0].strftime(FMT) if t else now.strftime(FMT))
+                if (j.get("scheduled_at") or "") > (now + timedelta(minutes=30)).strftime(FMT):  # giờ cũ chưa tới: giữ nguyên lịch
+                    db.update_job(i, status="vq_cho", result="", attempts=0)
+                    continue
+                t = vq.xep_khung(S, vq.acc(S, pf, j["channel"]), [j])
+                db.update_job(i, status="vq_cho", result="", attempts=0, scheduled_at=(t[0][1] if t else now).strftime(FMT))
         st.rerun()
     if c[5].button("Xoá", key=f"vqq_del_{pf}", disabled=not sel, help="Bỏ khỏi hàng chờ (file video giữ nguyên)"):
         db.delete_jobs([i for i in sel if db.get_job(i)["status"] != "vq_dang"])

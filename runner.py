@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import random
+import re
 import sys
 import threading
 import time
@@ -130,10 +131,19 @@ def _tg_muc(job, trang_thai, ghi_chu=""):
             "tt": trang_thai, "ghi": str(ghi_chu or "")[:220], "luc": datetime.now().strftime("%H:%M")}
 
 
+def _loi_de_hieu(err) -> str:
+    """Lỗi máy tiếng Anh của trình duyệt -> câu tiếng Việt ngắn (bản gốc vẫn nằm trong nhật ký runner.log)."""
+    e = str(err or "").strip()
+    if "Timeout" in e and ("Locator" in e or "Page." in e or "waiting for" in e):
+        nut = re.search(r'name=(?:re\.compile\(r?)?["\']\^?\(?([^"\'|)$]+)', e)
+        return "Trang mở chậm, tool chờ mà không thấy nút" + (f" «{nut.group(1).strip()}»" if nut else " cần bấm") + ". Video chưa chắc đã đăng, bác xem lại trong Hàng chờ."
+    return e.split("Call log:")[0].strip()
+
+
 def tg_su_co(job, title, err, since=None):
     """Video lỗi: báo NGAY 1 tin riêng (kèm ảnh chụp lỗi, video quay màn hình), và đếm vào báo cáo cả lượt."""
     try:
-        m = _tg_muc(job, title, err)
+        m = _tg_muc(job, title, _loi_de_hieu(err))
         _phien_them("loi", m)
         telegram.notify("up", "su_co", f"{VUON.get(m['nen'], m['nen'])} · {m['kenh']}",
                         f"❌ {m['gio'] + ' · ' if m['gio'] else ''}{m['ten']}\n{title}\nLý do: {m['ghi'] or 'không rõ'}\nFile: {m['file']}",
@@ -152,7 +162,7 @@ def tg_xong(job, note, trang_thai=None):
 
 
 def _tg_noi_dung(ok, loi, late):
-    """Chia theo Vườn → tài khoản → từng video (giờ · tên · trạng thái)."""
+    """Tổng kết cả lượt, chia theo Vườn → tài khoản: chỉ số lượng và khoảng ngày (video lỗi đã báo riêng từng cái)."""
     from collections import OrderedDict
     nhom = OrderedDict()
     for x in ok:
@@ -166,15 +176,11 @@ def _tg_noi_dung(ok, loi, late):
         so_loi = sum(len(v) for v in kenhs.values()) - so_ok
         lines.append(f"\n{VUON.get(nen, nen.upper())}: ✅ {so_ok}" + (f" · ❌ {so_loi}" if so_loi else ""))
         for kenh, ds in kenhs.items():
-            lines.append(f"👤 {kenh}")
-            for dau, x in ds[:8]:
-                gio = f"{x['gio']} · " if x["gio"] else ""
-                lines.append(f"  {dau} {gio}{x['ten']}")
-                lines.append(f"      ↳ {x['tt']}" + (f" (lúc {x['luc']})" if x.get("luc") else ""))
-                if dau == "❌" and x.get("ghi"):
-                    lines.append(f"      Lý do: {x['ghi'][:160]}")
-            if len(ds) > 8:
-                lines.append(f"  ... và {len(ds) - 8} video khác (xem tab Hàng chờ)")
+            xong = [x for d, x in ds if d == "✅"]
+            hong = len(ds) - len(xong)
+            ngay = list(OrderedDict.fromkeys(x["gio"][-5:] for x in sorted(xong, key=lambda x: (x["gio"][-2:], x["gio"][-5:-3])) if x["gio"]))
+            lines.append(f"👤 {kenh}: {len(xong)} video xong" + (f", {hong} lỗi" if hong else "")
+                         + (f" · lịch {ngay[0]}" + (f" đến {ngay[-1]}" if len(ngay) > 1 else "") if ngay else ""))
     if late:
         lines.append(f"\n⏰ {len(late)} video lỡ giờ đăng, chờ bác chọn trong app (dời khung sau / đăng bù)")
     return lines
@@ -906,7 +912,7 @@ def main():
                 if r.get("ok"):
                     tg_xong(job, "", trang_thai=vq.nhan_trang_thai(job))
                 elif r.get("thu_lai"):
-                    log("  ↻ Chrome bị đóng giữa chừng, video về hàng chờ, tool tự thử lại")
+                    log("  ↻ Chưa đăng được, video về hàng chờ, tool tự thử lại")
                 elif "đã đăng xuất" in (r.get("loi") or ""):
                     tg_su_co(job, f"{vq.PF[job['platform']]['ten']} đã đăng xuất tài khoản «{job['channel']}»: bác đăng nhập lại, "
                                   "video vẫn giữ trong hàng chờ, đăng nhập xong app tự đăng tiếp", r["loi"])
