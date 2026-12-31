@@ -150,22 +150,11 @@ def render_trang(S, a):
 
 def _hop_chon_thu_muc(dang="", title="Chọn thư mục") -> str:
     """Mở hộp thoại chọn thư mục của Windows trên máy này, mở sẵn ở thư mục đang dùng. Bấm huỷ thì trả về chuỗi rỗng."""
-    code = ("import sys, tkinter as tk\nfrom tkinter import filedialog\nsys.stdout.reconfigure(encoding='utf-8')\n"
-            "r=tk.Tk();r.withdraw();r.attributes('-topmost',True)\n"
-            "print(filedialog.askdirectory(title=sys.argv[1],initialdir=sys.argv[2] or None,parent=r,mustexist=True))")
-    d = Path(dang) if dang else None
-    while d and not d.is_dir() and d != d.parent:
-        d = d.parent
-    try:
-        r = subprocess.run([sys.executable, "-c", code, title, str(d) if d and d.is_dir() else ""], capture_output=True, text=True,
-                           timeout=600, encoding="utf-8", creationflags=0x08000000 if sys.platform == "win32" else 0)
-    except Exception as e:
-        st.session_state["_loi_chon_tm"] = str(e)[:150]
-        return ""
-    if r.returncode:
-        st.session_state["_loi_chon_tm"] = (r.stderr or "").strip().splitlines()[-1:] or "không mở được"
-    f = r.stdout.strip()
-    return str(Path(f)) if f else ""
+    from .chon_thu_muc import chon
+    f, loi = chon(dang, title)
+    if loi:
+        st.session_state["_loi_chon_tm"] = loi
+    return f
 
 
 def _o_thu_muc(nhan, key, value="", **kw) -> str:

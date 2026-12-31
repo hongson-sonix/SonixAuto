@@ -1,7 +1,7 @@
 {
- "version": "2.17.18",
- "built_at": "2026-12-31T04:33:21Z",
- "notes": "- **Lồng tiếng không tự đổi giọng nữa**: chọn «Giọng của tôi» (OmniVoice) mà giọng lỗi thì app thử lại 1 lần, vẫn lỗi thì báo lỗi rõ, không âm thầm đọc bằng Vbee.\n- **Thấy và chọn được giọng đọc ngay trong lệnh dựng Tự động** (dùng chung với tab 2. Lồng tiếng). Nhật ký ghi rõ đang dựng bằng giọng nào.",
+ "version": "2.17.19",
+ "built_at": "2026-12-31T08:09:45Z",
+ "notes": "- **Sửa nút chọn thư mục** (Nguồn khác, thư mục gốc, thư mục xuất reup) báo «No module named tkinter» trên máy dùng bản Python kèm theo app: giờ mở thẳng cửa sổ chọn thư mục của Windows.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "bae06a77f5db2af8346fc3cd0ec9a227bf2a5a7ef3961479558757516ab4a2be",
-   "size": 85219
+   "sha256": "91a6af97d1c0348bf0668b89cb665b62e63f1b505814be32b6fd1275e198e33e",
+   "size": 85465
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "3fd7871deb7ff2c347b8d72868096dac23ff39e1d5a8a2cee08fb0a75f3cdd2e",
+   "sha256": "f00c37192ed3e4a197dacfad1baf5aff74a12efe3d95aa29e33b515b0f09399c",
    "size": 8
   },
   {
@@ -85,8 +85,8 @@
   },
   {
    "path": "app.py",
-   "sha256": "d01ce60cf877a4338bfd6196b9efc6499e47095469a89dde87c5089da2ab7ac8",
-   "size": 162428
+   "sha256": "483c2292c06b641646239593b837fbc3b8652f8b86a27ac03732efb4e53ebcf5",
+   "size": 162254
   },
   {
    "path": "assets/icons/capcut.png",
@@ -177,6 +177,16 @@
    "path": "core/chon_kenh.py",
    "sha256": "25d1cc218fe00f9cc614f26486f49818799fdfb4785a7cb2cc460ce1cacd25b1",
    "size": 1136
+  },
+  {
+   "path": "core/chon_thu_muc.ps1",
+   "sha256": "68b9850c13a0bff879ef4fdb10341e4cd51c7777e11b5e4b48774880883db735",
+   "size": 2771
+  },
+  {
+   "path": "core/chon_thu_muc.py",
+   "sha256": "8d546bd47493a18e26f756a04a0d20a1fce5df6e0e95f979e13c08fda3167305",
+   "size": 2041
   },
   {
    "path": "core/chrome_kenh.py",
@@ -635,8 +645,8 @@
   },
   {
    "path": "core/vq_ui.py",
-   "sha256": "0d937f7663dbe41ca3b4614d1563f96e9d5f8e0cf885d777525188874e13b715",
-   "size": 72587
+   "sha256": "3469702df395eff1bceb19876d9a15cc024e91e4eec05ad4534bf3f4d71e0392",
+   "size": 71757
   },
   {
    "path": "core/worker.py",

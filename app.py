@@ -145,13 +145,11 @@ def runner_alive():
 
 
 def pick_folder(title="Chọn thư mục"):
-    code = ("import tkinter as tk\nfrom tkinter import filedialog\nr=tk.Tk();r.withdraw();r.attributes('-topmost',True)\n"
-            f"print(filedialog.askdirectory(title={title!r}))")
-    try:
-        return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=600,
-                              encoding="utf-8").stdout.strip()
-    except Exception:
-        return ""
+    from core.chon_thu_muc import chon
+    f, loi = chon(S.get("root_folder", ""), title)
+    if loi:
+        st.toast(f"Không mở được cửa sổ chọn thư mục ({loi}). Bác dán đường dẫn vào ô.")
+    return f
 
 
 def open_folder(path):

@@ -1,5 +1,8 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.17.19
+- **Sửa nút chọn thư mục** (Nguồn khác, thư mục gốc, thư mục xuất reup) báo «No module named tkinter» trên máy dùng bản Python kèm theo app: giờ mở thẳng cửa sổ chọn thư mục của Windows.
+
 ## 2.17.18
 - **Lồng tiếng không tự đổi giọng nữa**: chọn «Giọng của tôi» (OmniVoice) mà giọng lỗi thì app thử lại 1 lần, vẫn lỗi thì báo lỗi rõ, không âm thầm đọc bằng Vbee.
 - **Thấy và chọn được giọng đọc ngay trong lệnh dựng Tự động** (dùng chung với tab 2. Lồng tiếng). Nhật ký ghi rõ đang dựng bằng giọng nào.
