@@ -2336,13 +2336,13 @@ Không dán key vào chat. Key nằm trong thư mục `data` trên máy bác."""
                          format_func=lambda m: MODELS.get(m, NO_AI_LABEL),
                          index=AI_DEFAULT_OPTS.index(S["ai_model"]) if S.get("ai_model") in AI_DEFAULT_OPTS else 0,
                          help="Mức được chọn sẵn ở Bước 2 mỗi lần phân tích. Chọn 'Không dùng AI' để không tốn tiền.")
-    tags = st.text_input("Hashtag luôn gắn", S.get("default_hashtags", ""))
+    tags = st.text_input("Hashtag luôn gắn (video bán hàng)", S.get("default_hashtags", ""))
     excl = st.text_input("Không gắn sản phẩm có nhãn (cách nhau dấu phẩy)",
                          ", ".join(S.get("exclude_tags", ["HÀNG TẶNG", "LIVESTREAM"])),
                          help="Sản phẩm tên bắt đầu bằng [HÀNG TẶNG...] hay [LIVESTREAM] sẽ không tự ghép, không hiện để chọn")
     st.subheader("Hướng dẫn AI viết caption")
     cg1, cg2 = st.columns([3, 1])
-    cguide = cg1.text_area("Hướng dẫn chung (AI làm theo cho mọi kênh)", S.get("caption_guide", ""), height=150,
+    cguide = cg1.text_area("Hướng dẫn chung cho video BÁN HÀNG (có gắn sản phẩm)", S.get("caption_guide", ""), height=150,
                            placeholder="Ví dụ:\n- Caption 2-3 dòng, ngắn gọn, dễ đọc.\n"
                                        "- Dòng 1 hỏi đúng nỗi lo của bà con (vàng lá, thối rễ, rụng trái...).\n"
                                        "- Dòng 2 nêu 1 lợi ích chính của sản phẩm.\n"
@@ -2353,7 +2353,8 @@ Không dán key vào chat. Key nằm trong thư mục `data` trên máy bác."""
         cg_by = {c["name"]: st.text_area(c["name"], (S.get("caption_guide_by_channel") or {}).get(c["name"], ""),
                                          key=f"cg_{slug(c['name'])}", height=80)
                  for c in S.get("channels", [])}
-    st.caption("Sửa xong bấm **Lưu cài đặt**. Video đã phân tích: vào tab Duyệt, chọn video → **Viết lại "
+    st.caption("Video chia sẻ kiến thức (không gắn sản phẩm) có lối viết riêng: đúng chủ đề video, không emoji, không dùng hướng dẫn và hashtag bán hàng ở trên. "
+               "Sửa xong bấm **Lưu cài đặt**. Video đã phân tích: vào tab Duyệt, chọn video → **Viết lại "
                "caption** (giữ nguyên sản phẩm, ảnh bìa, giờ đăng).")
     st.subheader("Nhạc nền TikTok")
     m1, m2 = st.columns(2)

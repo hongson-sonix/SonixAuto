@@ -1,5 +1,9 @@
 # Ghi chú phiên bản Sonix Auto
 
+## 2.17.5
+- **Mô tả TikTok cho video kiến thức** (không gắn sản phẩm): AI viết đúng chủ đề video, không emoji, không lái sang bán phân thuốc, hashtag theo chủ đề. Hướng dẫn chung và hashtag luôn gắn trong Cài đặt chỉ còn áp cho video bán hàng.
+- AI viết tiếng Việt thiếu dấu thì app tự bắt viết lại.
+
 ## 2.17.4
 - **Vườn Facebook**: thẻ nick và Trang hiện chuông đỏ + số bình luận, tin nhắn, hoạt động chưa xem, Reels lỗi. Trước đây Trang có hoạt động mới mà thẻ bên ngoài không báo. Trang chủ cũng đếm đủ cả Trang.
 

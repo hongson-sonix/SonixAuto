@@ -212,7 +212,7 @@ def _recent_captions(channel, n=8) -> list:
         return []
 
 
-def _ai(frames, video_name, channel, settings, model, known_item=None):
+def _ai(frames, video_name, channel, settings, model, known_item=None, nhac_dau=False):
     items = settings.get("items", [])
     keys = [it["key"] for it in items] + ["none"]
     content = []
@@ -255,6 +255,8 @@ def _ai(frames, video_name, channel, settings, model, known_item=None):
     tags = cap.parse_tags(settings.get("default_hashtags", ""))
     content.append({"type": "text", "text": "Hashtag bắt buộc phải có: " + ", ".join(tags) if tags else
                     "Trả lời theo đúng định dạng."})
+    content.append({"type": "text", "text": "tiktok_caption và evidence phải viết tiếng Việt CÓ DẤU đầy đủ, đúng chính tả (chỉ hashtag mới không dấu)."
+                    + (" Lần trước bạn viết thiếu dấu, lần này viết lại cho đúng." if nhac_dau else "")})
 
     schema = {
         "type": "object",
@@ -285,6 +287,80 @@ def _ai(frames, video_name, channel, settings, model, known_item=None):
             "best": max(0, min(len(frames) - 1, int(data["best_frame"]))),
             "note": "AI: " + data.get("evidence", ""), "caption": _trim(data["tiktok_caption"].strip(), int(settings.get("caption_max_chars") or 150)),
             "hashtags": hashtags[:8]}
+
+
+KIEN_THUC = """Bạn viết mô tả (caption) TikTok cho video CHIA SẺ KIẾN THỨC, chuyện lạ, chuyện vui. Video này KHÔNG bán hàng.
+
+CÁCH VIẾT:
+1. Nói ĐÚNG chủ đề của video. Tên file là chủ đề chính, khung hình để hiểu thêm. Video về cá, muỗi, gà thì nói về cá, muỗi, gà; tuyệt đối không lái sang bón phân, chăm cây, mùa vụ nếu video không nói tới.
+2. 1-2 câu ngắn, tổng cộng 40-{mx} ký tự. Câu đầu gây tò mò: câu hỏi hoặc điều bất ngờ có trong video. Câu sau (nếu có) gợi người xem coi tới cuối hoặc hỏi ý kiến họ. Không nói luôn đáp án.
+3. Giọng miền Nam tự nhiên, gọi người xem là "bác" hoặc "các bác". Không dùng từ tiếng Anh.
+4. TIẾNG VIỆT CÓ DẤU ĐẦY ĐỦ, đúng chính tả. Viết xong đọc lại từng chữ, sai thì sửa.
+5. KHÔNG dùng emoji, biểu tượng, mũi tên. KHÔNG viết hashtag trong mô tả.
+6. KHÔNG nhắc sản phẩm, giá, giỏ hàng, mua bán, phân bón, thuốc. Không bịa số liệu hay kiến thức không có trong video.
+7. Không lặp câu mở đầu, kiểu câu của các mô tả gần đây.
+
+HASHTAG: 4-5 cái, VIẾT CÓ DẤU, đúng chủ đề video (con vật, cây, hiện tượng được nói tới) và 1-2 cái chung như "kiến thức thú vị", "khám phá". Không dùng: phân bón, nông nghiệp (trừ khi video nói về cây trồng), xu hướng, giải trí."""
+
+_EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2190-\u21FF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D\u20E3]+")
+
+
+def mat_dau(text) -> bool:
+    """Câu tiếng Việt bị viết không dấu? Câu bình thường quá nửa số chữ có dấu; dưới 1/4 là AI viết mất dấu."""
+    tu = re.findall(r"[^\W\d_]+", text or "")
+    return len(tu) >= 4 and sum(not t.isascii() for t in tu) < len(tu) / 4
+
+
+def bo_emoji(text) -> str:
+    dong = [re.sub(r"[ \t]{2,}", " ", _EMOJI.sub(" ", d)).strip() for d in (text or "").split("\n")]
+    return re.sub(r" +([?!.,…])", r"\1", "\n".join(d for d in dong if d))
+
+
+def ten_chu_de(video_path) -> str:
+    """Chủ đề lấy từ tên file («04. Tại sao cá ngừ không ngủ.mp4»). Tên file không phải câu có nghĩa thì ''."""
+    t = re.sub(r"^\s*\d+\s*[.)_-]+\s*", "", Path(video_path).stem).replace("_", " ").strip()
+    return t[:1].upper() + t[1:] if len(t.split()) >= 4 and not mat_dau(t) else ""
+
+
+def viet_kien_thuc(frames, video_path, channel, settings, model) -> dict:
+    """Mô tả + hashtag cho video không gắn sản phẩm. Không dùng lời dặn bán hàng chung; lời dặn riêng của kênh vẫn theo."""
+    mx = int(settings.get("caption_max_chars") or 150)
+    system = KIEN_THUC.replace("{mx}", str(mx))
+    gc = ((settings.get("caption_guide_by_channel") or {}).get(channel) or "").strip()
+    if gc:
+        system += f"\n\nLỜI DẶN RIÊNG CỦA KÊNH {channel} (ưu tiên hơn các ý trên):\n{gc}"
+    gan = [bo_emoji(c) for c in _recent_captions(channel)]
+    content = [{"type": "text", "text": f"TÊN FILE (chủ đề video): {Path(video_path).stem}\n"
+                + ("Mô tả gần đây của kênh, đừng viết giống:\n- " + "\n- ".join(gan) if gan else "")}]
+    for f in frames[::2]:
+        content.append(_img(f["thumb"]))
+    schema = {"type": "object", "properties": {"caption": {"type": "string"}, "hashtags": {"type": "array", "items": {"type": "string"}}},
+              "required": ["caption", "hashtags"], "additionalProperties": False}
+    goi = _gemini if str(model).startswith("gemini") else _claude
+    for lan in range(3):
+        data = goi(content, schema, settings, model, system)
+        text, tail = cap.split_tail_tags(data["caption"])
+        text = text if gc else bo_emoji(text)
+        if text and not mat_dau(text):
+            break
+        content.append({"type": "text", "text": "Lần trước bạn viết THIẾU DẤU tiếng Việt. Viết lại, mọi chữ phải có dấu đầy đủ."})
+    else:
+        raise RuntimeError("AI viết thiếu dấu 3 lần")
+    tags = []
+    for t in list(data.get("hashtags") or []) + tail:
+        t = cap.clean_tag(t)
+        if t and t not in tags:
+            tags.append(t)
+    return {"caption": _trim(text, mx), "hashtags": tags[:5]}
+
+
+def _kien_thuc_du_phong(video_path) -> dict:
+    """Không có AI: lấy tên file làm mô tả (tên file là câu có nghĩa). Không được thì {}."""
+    t = ten_chu_de(video_path)
+    if not t:
+        return {}
+    hoi = re.search(r"\b(sao|gì|nào|không|ai|đâu)\b", t.lower())
+    return {"caption": t + ("?" if hoi and t[-1] not in "?!." else ""), "hashtags": ["kienthucthuvi", "khampha"]}
 
 
 def _cau_dau(info: str) -> str:
@@ -362,10 +438,18 @@ def analyze(job_id, video_path, channel, settings, model, caption_only=False, kn
         ocr = {**(ocr or {}), "item": chac_item, "conf": 100, "why": "video tự dựng ở Edit Video",
                "best": (ocr or {}).get("best")}
         sure = chac_item
-    if model and model != "khong_ai" and ai_key(settings, model):
+    kt = caption_only and not known_item  # viết lại mô tả cho video đã biết là không gắn sản phẩm
+    if kt:
+        res = {"item_key": "", "confidence": 100, "best": len(frames) // 2, "note": "Video kiến thức, không gắn sản phẩm",
+               "caption": "", "hashtags": []}
+    elif model and model != "khong_ai" and ai_key(settings, model):
         try:
             res = _ai(frames, Path(video_path).name, channel, settings, model,
                       known_item=(known_item or "") if caption_only else (sure or None))
+            if mat_dau(res["caption"]):  # AI viết không dấu -> viết lại 1 lần
+                r2 = _ai(frames, Path(video_path).name, channel, settings, model, known_item=res["item_key"], nhac_dau=True)
+                if not mat_dau(r2["caption"]):
+                    res.update(caption=r2["caption"], hashtags=r2["hashtags"])
             if sure:
                 res["item_key"], res["confidence"] = sure, max(int(res.get("confidence") or 0), ocr["conf"])
                 res["note"] = f"Máy đọc nhãn: {ocr['why']}. " + res.get("note", "")
@@ -400,6 +484,20 @@ def analyze(job_id, video_path, channel, settings, model, caption_only=False, kn
         res = {"item_key": key, "confidence": 40 if key else 30,
                "best": (ocr or {}).get("best") if (ocr or {}).get("best") is not None else len(frames) // 2,
                "note": error + why, "caption": tpl["tiktok"], "hashtags": tpl["hashtags"]}
+
+    if not res.get("item_key"):  # video kiến thức: viết riêng, không theo lời dặn bán hàng
+        moi = {}
+        if model and model != "khong_ai" and ai_key(settings, model):
+            try:
+                moi = viet_kien_thuc(frames, video_path, channel, settings, model)
+            except Exception as e:
+                if kt:
+                    raise  # viết lại mà lỗi thì giữ mô tả cũ
+                res["note"] += f" | AI viết mô tả kiến thức lỗi: {str(e)[:100]}"
+        moi = moi or _kien_thuc_du_phong(video_path)
+        if kt and not moi:
+            raise RuntimeError("Chưa bật AI và tên file không có chủ đề, bác gõ tay mô tả giúp em")
+        res.update(moi)
 
     if caption_only:
         warn = cap.check_policy(res["caption"])

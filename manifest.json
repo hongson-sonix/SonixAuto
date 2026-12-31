@@ -1,7 +1,7 @@
 {
- "version": "2.17.4",
- "built_at": "2026-12-31T01:44:32Z",
- "notes": "- **Vườn Facebook**: thẻ nick và Trang hiện chuông đỏ + số bình luận, tin nhắn, hoạt động chưa xem, Reels lỗi. Trước đây Trang có hoạt động mới mà thẻ bên ngoài không báo. Trang chủ cũng đếm đủ cả Trang.",
+ "version": "2.17.5",
+ "built_at": "2026-12-31T02:04:53Z",
+ "notes": "- **Mô tả TikTok cho video kiến thức** (không gắn sản phẩm): AI viết đúng chủ đề video, không emoji, không lái sang bán phân thuốc, hashtag theo chủ đề. Hướng dẫn chung và hashtag luôn gắn trong Cài đặt chỉ còn áp cho video bán hàng.\n- AI viết tiếng Việt thiếu dấu thì app tự bắt viết lại.",
  "files": [
   {
    "path": ".gitattributes",
@@ -45,8 +45,8 @@
   },
   {
    "path": "GHI_CHU_PHIEN_BAN.md",
-   "sha256": "586ae590547e48fa06a17545062ac5c8136e044acc8c714f7a86f3c82805264e",
-   "size": 81132
+   "sha256": "9c88ffbdaa7dd9960d12ef8d5c9ccd1b571a186487641dbd94c29354fb05b39a",
+   "size": 81506
   },
   {
    "path": "HUONG_DAN.md",
@@ -75,7 +75,7 @@
   },
   {
    "path": "VERSION",
-   "sha256": "472325bcfe39aaa130b8eaa31f9223d084a023904967dd4457babef1ea3c9f1a",
+   "sha256": "06930571e9c0be0c681d24b6a72f1ee0d2a6ebce662e58a2a3499553ec92010e",
    "size": 7
   },
   {
@@ -85,8 +85,8 @@
   },
   {
    "path": "app.py",
-   "sha256": "866160b1082ba92672efb02c36239a1ecbe8d31a913022fbdfae954683eb9ca5",
-   "size": 158240
+   "sha256": "022bd37373b834bdc024291656a0d871835e17f2c5236e17fbf46b0cb32f0367",
+   "size": 158477
   },
   {
    "path": "assets/icons/capcut.png",
@@ -140,8 +140,8 @@
   },
   {
    "path": "core/analyze.py",
-   "sha256": "821cb0c07d3b4842b7b8f372c02d636e8a6e6fcda825523f9dd6192873dd0d25",
-   "size": 34413
+   "sha256": "d1c66e6946c14b6a977c9276a03c03e7561adcb7ea997dcaec9729674c60ab73",
+   "size": 40908
   },
   {
    "path": "core/anh_dai_dien.py",
